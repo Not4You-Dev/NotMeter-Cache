@@ -1,0 +1,14 @@
+{
+  "schema": "notmeter-control-endpoint-v1",
+  "version": 1,
+  "generation": "8b7a5654f2cfd8897459d026e36cb4bd",
+  "generatedAtUnixSeconds": 1796928859,
+  "validUntilUnixSeconds": 1797533659,
+  "primaryBaseUrl": "https://notmeter.59-27-108-81.sslip.io",
+  "fallbackBaseUrls": [
+    "https://notmeter.59-27-108-81.nip.io"
+  ],
+  "signatureAlgorithm": "RSA-SHA256-PKCS1-v1",
+  "keyId": "notmeter-ranking-2026-07",
+  "signature": "OWrifhNtfZyFmNUqJXYg5vwZ52KrmOQlyXO6tClo18erbW42r46ewr8TwFtMGJmICUbsPPTDyfyiCCPBvrlG6urWuqTS5PngELg3RHIu9PLuXY2pZLZxMCahRGXW8RWsYSc6sunW\u002B7zgnx5NRRoxkLX0JiVF5PCoLykOOy0Pu0RrTldoT\u002BAvXHKPzWorf3C1XZAaUB9kyNodf/O3GRVr8DlfvnqgV7/VnFTQY58gNLjbKo9t/8yAYlIA8bRP6sO5/A67wEDSlNAGnV\u002B3My4kkHh60gpo5\u002BIaY/aeD6KtxYkeeBT1zITOneM0q6Bw/Z25mfUFgSDkHQSJJuSSlS9PzNPIkrWZRhElcWftVRHU6prFG8yOLYTgwfxdOAwTj2qUHLr/NVY8CY6vvy4LysiGAuRE6UjqajA1cX5iQHfRVnn6\u002BG5nH5Dlu3UWeIiQnx8Mxve16b0Q/e/tJeyvqod1RAMHCb0g632Ftc7Qm4Z22neqRu0SohPClTIISy4Tpmvd"
+}
