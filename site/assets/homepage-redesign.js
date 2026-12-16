@@ -811,7 +811,7 @@
       <div class="t20-ctx${merged ? " all" : ""}"><span class="t20-ctx-l">${esc(label("기준 보스", "Boss scope"))}</span>
         <b>${snapshot.boss ? `<i class="t20-bdot" style="background:${bossColor(snapshot.boss)}"></i>` : ""}${esc(merged
           ? (locale === "ko" ? "전체 보스 " + bosses.length + "개 통합" : label("전체 보스", "All bosses")) : currentBoss)}</b>
-        <small>${[dungeon?.text, dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
+        <small>${[dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t(snapshot.dungeon === "global-sunken-temple-1" ? "stage1" : "stage2") : dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
         ${merged && top ? `<div class="t20-mix"><span class="t20-mixbar">${counts.filter(boss => boss.count).map(boss => `<i style="flex:${boss.count};background:${bossColor(boss.index)}"></i>`).join("")}</span>
           <div class="t20-mixleg">${counts.map(boss => button("only-boss", boss.index, "<i></i>" + esc(boss.name) + '<span class="mono">' + boss.count + '</span>',
             onlyBoss === boss.index, `style="--c:${bossColor(boss.index)}" ${boss.count ? "" : "disabled"}`)).join("")}</div></div>` : ""}
