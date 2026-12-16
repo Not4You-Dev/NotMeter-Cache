@@ -66,6 +66,69 @@ globalThis.NotMeterGlobalRankingCatalog = {
       ]
     },
     {
+      "key": "global-sunken-temple-3",
+      "mapId": 610013,
+      "kind": "stage3",
+      "names": {
+        "ko": "가라앉은 생명의 신전",
+        "en": "Submerged Life Temple",
+        "de-DE": "Versunkener Lebenstempel",
+        "es-ES": "Templo Divino de Vida Hundido",
+        "fr-FR": "Temple Divin de la Vie Englouti",
+        "ja-JP": "沈んだ生命の神殿",
+        "pt-BR": "Templo Divino da Vida Submerso",
+        "ru-RU": "Затонувший храм жизни",
+        "zh-TW": "沉沒的生命神殿"
+      },
+      "bosses": [
+        {
+          "code": 2300030,
+          "key": "global-sunken-temple-3:2300030",
+          "names": {
+            "ko": "가라앉은 에몬",
+            "en": "Submerged Emon",
+            "de-DE": "Versunkener Emon",
+            "es-ES": "Emon hundido",
+            "fr-FR": "Emon englouti",
+            "ja-JP": "沈んだエモン",
+            "pt-BR": "Emone Submerso",
+            "ru-RU": "Затонувший Эмон",
+            "zh-TW": "沉沒的艾蒙"
+          }
+        },
+        {
+          "code": 2300031,
+          "key": "global-sunken-temple-3:2300031",
+          "names": {
+            "ko": "심해의 파이디온",
+            "en": "Deep Sea Pydeon",
+            "de-DE": "Pydeon der Tiefsee",
+            "es-ES": "Pydeon del mar profundo",
+            "fr-FR": "Pydeon des profondeurs",
+            "ja-JP": "深海のパイディオン",
+            "pt-BR": "Pydeon Abissal",
+            "ru-RU": "Пайдион пучины",
+            "zh-TW": "深海帕伊迪溫"
+          }
+        },
+        {
+          "code": 2300032,
+          "key": "global-sunken-temple-3:2300032",
+          "names": {
+            "ko": "노래하는 엘라이드",
+            "en": "Singing Ellyde",
+            "de-DE": "Singende Ellyde",
+            "es-ES": "Ellyde del canto",
+            "fr-FR": "Ellyde chantant",
+            "ja-JP": "歌うエレイド",
+            "pt-BR": "Ellyde Cantante",
+            "ru-RU": "Поющий Элайд",
+            "zh-TW": "唱歌的艾拉伊德"
+          }
+        }
+      ]
+    },
+    {
       "key": "global-cradle-hard",
       "mapId": 600123,
       "kind": "expeditionHard",

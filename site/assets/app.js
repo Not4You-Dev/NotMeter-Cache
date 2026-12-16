@@ -273,7 +273,7 @@
     {key:"training-dummy-60s",displayName:"훈련용 허수아비 (1분)",bossNames:["훈련용 허수아비"]},
   ];
   const GLOBAL_DIFFICULTY_GROUPS = [
-    { key: "global-sunken-temple-stages", keys: ["global-sunken-temple-1", "global-sunken-temple-2"], kind: "stage2" },
+    { key: "global-sunken-temple-stages", keys: ["global-sunken-temple-1", "global-sunken-temple-2", "global-sunken-temple-3"], kind: "stage3" },
     { key: "global-cradle-difficulty", keys: ["global-cradle-normal", "global-cradle-hard"], kind: "expedition" },
     { key: "global-rudra-difficulty", keys: ["global-rudra-normal", "global-rudra-hard"], kind: "raid" },
   ];
@@ -2663,7 +2663,7 @@
   function applyDungeonSelection(dungeonKey) {
     if (dungeonKey === FIRE_TEMPLE_STAGE_GROUP.key || dungeonKey === FIRE_TEMPLE_STATISTICS_KEYS[1]) dungeonKey = FIRE_TEMPLE_STATISTICS_KEYS[0];
     const globalGroup = GLOBAL_DIFFICULTY_GROUPS.find(group => group.key === dungeonKey);
-    if (globalGroup) dungeonKey = globalGroup.keys[1];
+    if (globalGroup) dungeonKey = globalGroup.keys.at(-1);
     if (dungeonKey === URUGUGU_DUNGEON.key) dungeonKey = "urugugu-fanaticism-hard";
     if (dungeonKey === SNOWFIELD_DUNGEON.key) {
       dungeonKey = "sorrow-snowfield-hard";
@@ -6010,9 +6010,9 @@
     if (domesticChapterPaused()) return [];
     if (isGlobalRanking()) {
       const dungeons = globalThis.NotMeterGlobalRanking.catalog.dungeons;
-      return dungeons.filter(dungeon => !GLOBAL_DIFFICULTY_GROUPS.some(group => group.keys[0] === dungeon.key))
+      return dungeons.filter(dungeon => !GLOBAL_DIFFICULTY_GROUPS.some(group => group.keys.includes(dungeon.key) && group.keys.at(-1) !== dungeon.key))
         .map(dungeon => {
-          const group = GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys[1] === dungeon.key);
+          const group = GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.at(-1) === dungeon.key);
           return group ? { ...dungeon, key: group.key, kind: group.kind } : dungeon;
         });
     }
@@ -11070,7 +11070,7 @@
       .replace(/\s*[（(][^）)]+[）)]$/, "");
     if (dungeon?.key === "global-sunken-temple-stages") {
       const game = globalThis.NotMeterGlobalRanking;
-      return `${game.label(dungeon.names)} (${game.t("stage2").split("·")[0].trim()} · ${trialStageLabel("1")} · ${trialStageLabel("2")})`;
+      return `${game.label(dungeon.names)} (${game.t("stage2").split("·")[0].trim()} · ${trialStageLabel("1")} · ${trialStageLabel("2")} · ${trialStageLabel("3")})`;
     }
     if (dungeon?.names) return `${globalThis.NotMeterGlobalRanking.label(dungeon.names)} (${globalThis.NotMeterGlobalRanking.t(dungeon.kind)})`;
     if (dungeon && SUPPORTED_LOCALES.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(dungeon.displayName || DUNGEON_NAMES_EN[dungeon.key] || dungeon.key, locale);

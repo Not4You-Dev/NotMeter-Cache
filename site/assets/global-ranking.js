@@ -106,7 +106,7 @@
     copy[locale].eventDungeon = eventDungeon[locale] || eventDungeon.en;
     copy[locale].expeditionNormal = copy[locale].expedition + " · " + (catalog.normalDifficultyNames[locale] || catalog.normalDifficultyNames.en);
     const category = copy[locale].stage4.split(" · ")[0];
-    for (const stage of [1, 2]) copy[locale]["stage" + stage] = category + " · " +
+    for (const stage of [1, 2, 3]) copy[locale]["stage" + stage] = category + " · " +
       (catalog.stageNames[locale] || catalog.stageNames.en).replace("{0}", String(stage));
     copy[locale].raidNormal = copy[locale].raid + " · " + (catalog.raidDifficultyNames.normal[locale] || catalog.raidDifficultyNames.normal.en);
     copy[locale].raidHard = copy[locale].raid + " · " + (catalog.raidDifficultyNames.hard[locale] || catalog.raidDifficultyNames.hard.en);
@@ -158,12 +158,13 @@
         (data.hardDungeonRows !== undefined && !Array.isArray(data.hardDungeonRows)) ||
         (data.hardDungeonRowsV2 !== undefined && !Array.isArray(data.hardDungeonRowsV2)) ||
         (data.hardDungeonRowsV3 !== undefined && !Array.isArray(data.hardDungeonRowsV3)) ||
+        (data.seasonRowsV2 !== undefined && !Array.isArray(data.seasonRowsV2)) ||
         (data.seasonRows !== undefined && !Array.isArray(data.seasonRows)) ||
         (data.sanctuaryRows !== undefined && !Array.isArray(data.sanctuaryRows)) ||
         (data.expandedServerRows !== undefined && !Array.isArray(data.expandedServerRows)) ||
-        data.rows.length + (data.additionalRows?.length || 0) + (data.trainingDummyRows?.length || 0) + (data.expandedServerRows?.length || 0) + (data.hardDungeonRows?.length || 0) + (data.hardDungeonRowsV2?.length || 0) + (data.hardDungeonRowsV3?.length || 0) + (data.sanctuaryRows?.length || 0) + (data.seasonRows?.length || 0) > maxRows + retired.size * catalog.jobs.length * 50 * 2 || !Number.isFinite(data.generatedAt) || data.generatedAt > Date.now() / 1000 + 300 ||
+        data.rows.length + (data.additionalRows?.length || 0) + (data.trainingDummyRows?.length || 0) + (data.expandedServerRows?.length || 0) + (data.hardDungeonRows?.length || 0) + (data.hardDungeonRowsV2?.length || 0) + (data.hardDungeonRowsV3?.length || 0) + (data.sanctuaryRows?.length || 0) + (data.seasonRows?.length || 0) + (data.seasonRowsV2?.length || 0) > maxRows + retired.size * catalog.jobs.length * 50 * 2 || !Number.isFinite(data.generatedAt) || data.generatedAt > Date.now() / 1000 + 300 ||
         !Number.isFinite(data.weekStart) || data.weekStart * 1000 !== week.start || data.weekEnd * 1000 !== week.end) throw new Error("Invalid Global cache");
-    const rows = [...data.rows, ...(data.additionalRows || []), ...(data.trainingDummyRows || []), ...(data.expandedServerRows || []), ...(data.hardDungeonRows || []), ...(data.hardDungeonRowsV2 || []), ...(data.hardDungeonRowsV3 || []), ...(data.sanctuaryRows || []), ...(data.seasonRows || [])]
+    const rows = [...data.rows, ...(data.additionalRows || []), ...(data.trainingDummyRows || []), ...(data.expandedServerRows || []), ...(data.hardDungeonRows || []), ...(data.hardDungeonRowsV2 || []), ...(data.hardDungeonRowsV3 || []), ...(data.sanctuaryRows || []), ...(data.seasonRows || []), ...(data.seasonRowsV2 || [])]
       .filter(row => !retired.has(row?.bossKey));
     if (rows.length > maxRows) throw new Error("Oversized Global cache");
     const accepted = [];
@@ -198,7 +199,7 @@
         accepted.push(row);
       }
     }
-    const { additionalRows, trainingDummyRows, expandedServerRows, hardDungeonRows, hardDungeonRowsV2, hardDungeonRowsV3, sanctuaryRows, seasonRows, ...base } = data;
+    const { additionalRows, trainingDummyRows, expandedServerRows, hardDungeonRows, hardDungeonRowsV2, hardDungeonRowsV3, sanctuaryRows, seasonRows, seasonRowsV2, ...base } = data;
     return { ...base, rows: accepted };
   }
   let loadTask = null;
