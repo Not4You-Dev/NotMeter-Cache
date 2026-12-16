@@ -1,0 +1,121 @@
+.desktop-ad-rail {
+  position: absolute;
+  top: clamp(112px, calc(100dvh - 724px), 200px);
+  z-index: 1;
+  height: 624px;
+}
+
+.desktop-ad-rail[hidden] {
+  display: none;
+}
+
+.desktop-ad-caption {
+  display: block;
+  height: 24px;
+  color: #a2aab7;
+  font: 10px/24px Arial, sans-serif;
+  text-align: center;
+}
+
+.desktop-ad-rail[data-failed="true"],
+.desktop-ad-rail:has(ins[data-ad-status="unfilled"]),
+.desktop-ad-rail:has(ins[data-ad-status="unfill-optimized"]),
+body:is(.detail-open, .download-open) .desktop-ad-rail {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 1680px) and (hover: hover) and (pointer: fine) {
+  body.desktop-ads-ready :is(.creator-banner, .sponsor-rail) {
+    top: 872px;
+  }
+
+  body:has(.exitlag-dock.is-open) .desktop-ad-rail--left {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body.desktop-ads-ready :is(.nmba, .nmba-toast) {
+    right: max(24px, calc((100vw - 1260px) / 2 + 12px));
+  }
+
+  body.desktop-ads-ready :is(.nmba, .nmba-toast)[data-side="left"] {
+    right: auto;
+    left: max(24px, calc((100vw - 1260px) / 2 + 12px));
+  }
+}
+
+@media (max-width: 1679px), (hover: none), (pointer: coarse), print {
+  .desktop-ad-rail {
+    display: none;
+  }
+}
+
+.nm-inline-ad {
+  box-sizing: border-box;
+  display: grid;
+  container-type: inline-size;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  max-width: 728px;
+  margin: 24px auto 36px;
+}
+
+.nm-inline-ad:not(:has(ins)) .desktop-ad-caption { visibility: hidden; }
+.nm-inline-ad:not(:has(ins))::after { content: ""; }
+
+.nm-inline-ad::after,
+.nm-inline-ad > ins {
+  display: block;
+  width: 320px;
+  height: 50px;
+}
+
+.nm-inline-ad[data-failed="true"],
+.nm-inline-ad:has(ins[data-ad-status="unfilled"]),
+.nm-inline-ad:has(ins[data-ad-status="unfill-optimized"]),
+html[data-ad-loader="blocked"] .nm-inline-ad {
+  display: none;
+}
+
+body:has(.exitlag-dock.is-open) .nm-inline-ad,
+body:is(.detail-open, .download-open) .nm-inline-ad {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@container (min-width: 468px) {
+  .nm-inline-ad::after,
+  .nm-inline-ad > ins { width: 468px; height: 60px; }
+}
+
+@container (min-width: 728px) {
+  .nm-inline-ad::after,
+  .nm-inline-ad > ins { width: 728px; height: 90px; }
+}
+
+@media (min-width: 761px) and (max-width: 1583px) and (hover: hover) and (pointer: fine) {
+  body:has(.nmba.is-expanded:not([hidden]), .nmba-toast:not([hidden])) .nm-inline-ad {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  body:has(.nmba:not([hidden])) .nm-inline-ad {
+    max-width: min(728px, calc(100vw - 784px));
+  }
+
+  body:has(.nmba.is-compact:not([hidden])) .nm-inline-ad {
+    max-width: min(728px, calc(100vw - 632px));
+  }
+}
+
+@container (width < 320px) {
+  .nm-inline-ad::after, .nm-inline-ad > * { display: none; }
+}
+
+@media (max-width: 351px), print {
+  .nm-inline-ad { display: none; }
+}

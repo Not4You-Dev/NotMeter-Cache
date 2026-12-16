@@ -1,0 +1,18 @@
+.dg[data-value="rudra-challenge"] .dg-name > span { display: block; white-space: nowrap; }
+.rudra-ranking .nm-card { container-type: inline-size; }
+.nm-dist.rudra-dist { --cols: 34px minmax(90px, 140px) minmax(76px, 1fr) minmax(68px, .5fr) minmax(68px, .5fr) minmax(120px, 1fr); }
+.rudra-dist .dist-head, .rudra-dist .dist-row { min-width: 0; }
+.rudra-dist .dist-row { animation: none; }
+.rudra-dist .dist-head > span { white-space: normal; }
+@container (max-width: 620px) {
+  .nm-dist.rudra-dist { --cols: 2ch minmax(60px, 1fr) minmax(48px, .8fr) minmax(48px, .8fr) minmax(72px, 1.25fr); }
+  .rudra-dist .dist-row, .rudra-dist .dist-head { padding-inline: 8px; column-gap: 4px; }
+  .rudra-dist .dist-row .c-plot, .rudra-dist .dist-head .c-plot { display: none; }
+  .rudra-dist .c-cls { gap: 4px; }
+  .rudra-dist .c-cls img { width: 20px; height: 20px; }
+  .rudra-dist .c-cls b, .rudra-dist .c-num { font-size: 12px; }
+}
+.rudra-ranking .t20-entry { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.rudra-ranking .t20-bar { display: none; }
+.rudra-ranking .t20-big { font-size: 18px; }
+.rudra-ranking .t20-dps { max-width: 14ch; font-variant-numeric: tabular-nums; }

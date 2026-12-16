@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://notmeter.com/tutorial.html</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=artifact</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=optimization</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/privacy.html</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/terms.html</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/cookies.html</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/optimization.html</loc>
+  </url>
+  <url>
+    <loc>https://notmeter.com/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-top10</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-top10"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-top10&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-top10&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-top10&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-top10&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-top10"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-top10&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-top10&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-top10&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-top10&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-top10"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-top10&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-top10&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-top10&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-top10&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-top10"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-top10&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-top10&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-top10&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-performance</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-performance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-performance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-performance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-performance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-performance&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-performance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-performance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-performance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-performance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-performance&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-performance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-performance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-performance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-performance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=class-performance&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=class-performance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=class-performance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=class-performance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=class-performance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=setup-guide</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=setup-guide"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=setup-guide&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=setup-guide&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=setup-guide&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=setup-guide&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=setup-guide"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=setup-guide&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=setup-guide&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=setup-guide&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=setup-guide&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=setup-guide"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=setup-guide&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=setup-guide&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=setup-guide&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=setup-guide&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=setup-guide"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=setup-guide&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=setup-guide&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=setup-guide&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=character</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=character"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=character&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=character&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=character&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=character&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=character"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=character&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=character&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=character&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=character&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=character"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=character&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=character&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=character&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=character&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=character"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=character&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=character&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=character&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=field-boss</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=field-boss"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=field-boss&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=field-boss&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=field-boss&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=field-boss&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=field-boss"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=field-boss&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=field-boss&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=field-boss&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=field-boss&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=field-boss"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=field-boss&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=field-boss&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=field-boss&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=field-boss&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=field-boss"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=field-boss&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=field-boss&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=field-boss&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=boss-resistance</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=boss-resistance&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=boss-resistance&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=stat-efficiency</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=stat-efficiency"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=stat-efficiency&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=stat-efficiency&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=stat-efficiency&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=stat-efficiency&amp;lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=stat-efficiency"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=stat-efficiency&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=stat-efficiency&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=stat-efficiency&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=stat-efficiency&amp;lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=stat-efficiency"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=stat-efficiency&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=stat-efficiency&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=stat-efficiency&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/?view=stat-efficiency&amp;lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=stat-efficiency"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=stat-efficiency&amp;lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=stat-efficiency&amp;lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=stat-efficiency&amp;lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/pet-tracker.html</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/pet-tracker.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/pet-tracker.html?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/pet-tracker.html?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/pet-tracker.html?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/pet-tracker.html?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/pet-tracker.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/pet-tracker.html?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/pet-tracker.html?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/pet-tracker.html?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/pet-tracker.html?lang=ko</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/pet-tracker.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/pet-tracker.html?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/pet-tracker.html?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/pet-tracker.html?lang=zh-TW"/>
+  </url>
+  <url>
+    <loc>https://notmeter.com/pet-tracker.html?lang=zh-TW</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/pet-tracker.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/pet-tracker.html?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/pet-tracker.html?lang=ko"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/pet-tracker.html?lang=zh-TW"/>
+  </url>
+</urlset>
