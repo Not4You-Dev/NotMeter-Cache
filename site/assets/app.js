@@ -10779,8 +10779,6 @@
     const killDateFormat = isRudraChallenge() ? new Intl.DateTimeFormat(localeTag(), {
       year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
     }) : null;
-    const globalDistributionReady = global && ["summary", "class", "empty"].includes(name) &&
-      (cp ? selection : global.state.data && !global.weeklyResetPending(state.period));
     return {
       name, locale: state.locale, service: global ? "Global" : "KR/TW",
       rudraJobs: isRudraChallenge() ? JOB_ORDER.map(job => ({
@@ -10826,8 +10824,7 @@
       rankingJobs: [...new Set([...(view?.rankingJobs || []), ...(usesStageRanking() ? (view?.rows || []).map(row => row.jobName) : [])])].map(job => ({
         job, label: jobName(job), icon: jobIconUrl(job),
       })),
-      rows: summaries.filter(row => row?.sampleCount > 0 ||
-        (globalDistributionReady && row?.jobName === "권성" && row.sampleCount === 0)).map(row => ({
+      rows: summaries.filter(row => row?.sampleCount > 0).map(row => ({
         job: row.jobName, label: jobName(row.jobName), icon: jobIconUrl(row.jobName),
         n: row.sampleCount, stageValues: row.stageValues, min: row.minDps, med: row.medianDps, p25: row.p75Dps,
         p10: summaryP90Dps(row), max: row.maxDps,
