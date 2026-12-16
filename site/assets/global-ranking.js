@@ -420,6 +420,7 @@
   }
   function dungeon(key) { return catalog.dungeons.find(d => d.key === key) || catalog.dungeons.find(d => d.key === catalog.defaultDungeonKey) || catalog.dungeons[0]; }
   function rows(key, bossIndex, period) {
+    if (sourceCatalog.dungeons.some(d => d.available === false && d.key === key)) return [];
     const target = dungeon(key);
     if (period === "Weekly" && !isCurrentWeek()) return [];
     const bosses = new Set((bossIndex === 0 ? target.bosses : [target.bosses[bossIndex - 1] || target.bosses[0]]).map(boss => boss.key));

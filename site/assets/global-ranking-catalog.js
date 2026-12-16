@@ -68,6 +68,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-ferocious-horn-hard",
+      "available": false,
       "mapId": 600093,
       "kind": "expeditionHard",
       "names": {
@@ -131,6 +132,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-erosion-purifier",
+      "available": false,
       "mapId": 620011,
       "kind": "eventDungeon",
       "names": {
@@ -312,6 +314,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-urugugu-hard",
+      "available": false,
       "mapId": 600013,
       "kind": "expeditionHard",
       "names": {
@@ -438,6 +441,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-krao-hard",
+      "available": false,
       "mapId": 600004,
       "kind": "expeditionHard",
       "names": {
@@ -501,6 +505,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-draupnir-hard",
+      "available": false,
       "mapId": 600033,
       "kind": "expeditionHard",
       "names": {
@@ -564,6 +569,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-deus-4",
+      "available": false,
       "mapId": 610052,
       "kind": "stage4",
       "names": {
@@ -627,6 +633,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-arkanis-4",
+      "available": false,
       "mapId": 610062,
       "kind": "stage4",
       "names": {
