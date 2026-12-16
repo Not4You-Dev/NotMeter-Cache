@@ -42,6 +42,89 @@
       averageDamage: skill.hitCount > 0 ? skill.damage / skill.hitCount : 0, minHit: stats.minHit, maxHit: stats.maxHit,
       damagePercentage: phaseDamage > 0 ? skill.damage * 100 / phaseDamage : 0, averageUseIntervalMilliseconds: null };
   }
+  const guardLabels = {
+    "ko": [
+      "그로기 기여도",
+      "누적 그로기",
+      "발동 전",
+      "일부 감소량은 사용자를 확인할 수 없습니다. 개인 수치는 확인된 감소량만 포함합니다."
+    ],
+    "zh-TW": [
+      "眩暈貢獻率",
+      "累計眩暈值",
+      "尚未觸發",
+      "部分削減量來源不明，個人數值只計入已確認的削減量。"
+    ],
+    "ja-JP": [
+      "グロッキー貢献度",
+      "累計グロッキー",
+      "発動前",
+      "一部の減少量は付与者が不明です。個人値には確認済みの分のみ含まれます。"
+    ],
+    "th-TH": [
+      "สัดส่วน Stagger",
+      "Stagger สะสม",
+      "ก่อนเกิด",
+      "ไม่ทราบแหล่งที่มาของบางส่วน ตัวเลขส่วนบุคคลแสดงเฉพาะส่วนที่ยืนยันได้"
+    ],
+    "de-DE": [
+      "Benommenheitsanteil",
+      "Benommenheit gesamt",
+      "Noch nicht ausgelöst",
+      "Nur eindeutig zugeordnete Beiträge zählen zum persönlichen Wert."
+    ],
+    "fr-FR": [
+      "Part de déséquilibre",
+      "Déséquilibre cumulé",
+      "Non déclenché",
+      "Seules les contributions attribuées avec certitude sont incluses dans le total individuel."
+    ],
+    "es-ES": [
+      "Aporte al tambaleo",
+      "Tambaleo acumulado",
+      "Sin activar",
+      "La cifra individual solo incluye las reducciones de origen confirmado."
+    ],
+    "pt-BR": [
+      "Contrib. de desequilíbrio",
+      "Desequilíbrio total",
+      "Não ativado",
+      "O valor individual inclui apenas reduções de origem confirmada."
+    ],
+    "ru-RU": [
+      "Вклад в ошеломление",
+      "Всего ошеломления",
+      "Не сработало",
+      "В личном результате учтены только подтверждённые значения."
+    ],
+    "vi": [
+      "Tỷ lệ Stagger",
+      "Tổng Stagger",
+      "Chưa kích hoạt",
+      "Chỉ tính phần đóng góp cá nhân đã xác nhận."
+    ],
+    "en": [
+      "Stagger share",
+      "Total stagger",
+      "Not triggered",
+      "Some reductions are unattributed. Personal totals include only confirmed contributions."
+    ]
+  };
+  function guardModel(guard, durationSeconds) {
+    if (!guard || !integer(guard.total, 140737488289792) || !guard.total || !integer(guard.amount, guard.total) ||
+        !integer(guard.unassigned, guard.total - guard.amount) || !Array.isArray(guard.rounds) || guard.rounds.length > 128) return null;
+    let { amount, total, unassigned } = guard, last = 0;
+    for (const row of guard.rounds) {
+      if (!row || !integer(row.milliseconds, Math.ceil(durationSeconds * 1000)) || row.milliseconds < last ||
+          !integer(row.total, total) || !integer(row.amount, Math.min(amount, row.total)) ||
+          !integer(row.unassigned, Math.min(unassigned, row.total - row.amount))) return null;
+      total -= row.total;
+      amount -= row.amount;
+      unassigned -= row.unassigned;
+      last = row.milliseconds;
+    }
+    return amount + unassigned <= total ? guard : null;
+  }
   function model(analysis, durationSeconds, totalDamage) {
     if (!analysis || analysis.version !== 1 || !Array.isArray(analysis.phases) || analysis.phases.length > 128 ||
         !Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > 86400 || !integer(totalDamage)) return null;
@@ -69,7 +152,7 @@
         skills: [...phase.skills].sort((a, b) => b.damage - a.damage || b.hitCount - a.hitCount || a.skillCode - b.skillCode) });
       previousEnd = phase.endMilliseconds; damage += phase.damage; milliseconds += duration;
     }
-    return { phases, damage, milliseconds, dps: milliseconds > 0 ? damage * 1000 / milliseconds : null,
+    return { phases, damage, milliseconds, guard: guardModel(analysis.guard, durationSeconds), dps: milliseconds > 0 ? damage * 1000 / milliseconds : null,
       partial: analysis.complete !== true || phases.some(phase => phase.partial) };
   }
   function element(tag, className, content) {
@@ -159,7 +242,30 @@
       }
       return list;
     }
+    function showGuard(guard) {
+      const [share, cumulative, pending, partial] = guardLabels[options.locale] || guardLabels.en;
+      const area = element("div", "groggy-selected groggy-guard");
+      const rate = new Intl.NumberFormat(options.locale || "en", { style: "percent", maximumFractionDigits: 1 });
+      const display = row => {
+        const unknown = !row.amount && row.unassigned > 0;
+        return [unknown || !row.total ? "—" : rate.format(row.amount / row.total),
+          (unknown ? "—" : formatter.format(row.amount)) + " / " + formatter.format(row.total)];
+      };
+      const [percent, amount] = display(guard);
+      area.append(metricList("groggy-metrics", [[share, percent], [cumulative, amount]]));
+      if (guard.rounds.length) {
+        const rounds = element("select", "groggy-picker");
+        rounds.setAttribute("aria-label", share);
+        guard.rounds.forEach((row, i) => {
+          rounds.append(element("option", "", [t.phase + " " + (i + 1), timestamp(row.milliseconds), ...display(row)].join(" · ")));
+        });
+        area.append(rounds);
+      } else area.append(element("span", "groggy-partial", pending));
+      if (guard.unassigned > 0) area.append(element("div", "groggy-partial", partial));
+      host.append(area);
+    }
     function populate() {
+      if (data.guard) showGuard(data.guard);
       if (!data.phases.length) { host.append(element("p", "groggy-empty", t.empty)); return; }
       const total = element("div", "groggy-totals");
       total.title = t.help;

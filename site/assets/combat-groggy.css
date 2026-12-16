@@ -46,3 +46,9 @@
   #combat-detail-modal .groggy-legacy-skill { grid-template-columns: minmax(0, 1fr); }
   #combat-detail-modal .groggy-legacy-value { text-align: left; margin-left: 33px; }
 }
+
+#combat-detail-modal .groggy-guard { margin-top: 10px; }
+#combat-detail-modal .groggy-guard .groggy-metrics { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); margin: 0 0 8px; }
+#combat-detail-modal .groggy-guard .groggy-picker { font-variant-numeric: tabular-nums; }
+#combat-detail-modal .detail-groggy:has(.groggy-guard) { overflow-y: auto; }
+#combat-detail-modal .groggy-guard ~ .groggy-scroll { min-height: 120px; }

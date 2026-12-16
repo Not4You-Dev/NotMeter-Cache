@@ -13,7 +13,7 @@
   const TRANSIENT_CHARACTER_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
   const RECENT_KEY = "notmeter-character-recent-v1";
   const FAVORITE_KEY = "notmeter-character-favorites-v1";
-  const ENGLISH_NAME_CATALOG_URL = "./assets/character-names.en.json?v=20261008-client-terms";
+  const ENGLISH_NAME_CATALOG_URL = "./assets/character-names.en.json?v=20261216-global-brawler";
   const OFFICIAL_TERMS_KO_TO_ZH_TW = Object.freeze({
     "천족": "天族", "마족": "魔族",
     "공격력": "攻擊力", "추가 공격력": "額外攻擊力", "최대 공격력": "最大攻擊力",
@@ -3562,7 +3562,7 @@
     }
     for (const [english, korean] of Object.entries({ Elyos: "천족", Asmodian: "마족", Asmodians: "마족",
       Gladiator: "검성", Templar: "수호성", Assassin: "살성", Ranger: "궁성", Sorcerer: "마도성",
-      Spiritmaster: "정령성", Cleric: "치유성", Chanter: "호법성", Brawler: "권성" })) result.set(english, korean);
+      Spiritmaster: "정령성", Cleric: "치유성", Chanter: "호법성", Brawler: "권성", Fighter: "권성" })) result.set(english, korean);
     return result;
   }
   function buildKoreanOfficialNameIndex(payload) {
@@ -4004,7 +4004,7 @@
       "護法星": "호법성", "拳星": "권성",
       "Gladiator": "검성", "Templar": "수호성", "Assassin": "살성",
       "Ranger": "궁성", "Sorcerer": "마도성", "Spiritmaster": "정령성",
-      "Cleric": "치유성", "Chanter": "호법성", "Brawler": "권성",
+      "Cleric": "치유성", "Chanter": "호법성", "Brawler": "권성", "Fighter": "권성",
     };
     return aliases[value] || value;
   }

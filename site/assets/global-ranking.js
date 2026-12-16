@@ -17,7 +17,7 @@
     "ru-RU": ["Глобальный ТОП-50 по классам", "Все регионы · Личный рекорд DPS", "Эта неделя", "Всё время", "Подземелье", "Босс", "Класс", "Персонаж", "Длительность", "Время победы", "Записей пока нет.", "Загрузка рейтинга…", "Не удалось загрузить рейтинг. Повторите попытку чуть позже.", "Обновить", "Хранятся только 50 лучших результатов для каждого подземелья, босса и класса, без разделения по CP. Игроки с неизвестным CP исключаются из этой проверки. Имена персонажей открыты. Из личного рейтинга исключаются только персонажи, у которых CP ниже известного максимума группы на 200 000 или больше. Кто отправил запись, значения не имеет. В деталях боя остаются CP, урон и умения всех участников.", "Экспедиция", "Святилище", "Превосхождение · Этап 4", "Обновлено", "Сброс по средам в 05:00 KST (UTC+9)", "Регион рейтинга"],
   });
   const copy = Object.fromEntries(Object.entries(translations).map(([locale, values]) => [locale, Object.fromEntries(fields.map((key, i) => [key, values[i]]))]));
-  const nightmare10 = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({ ko: "악몽 · 10단계", en: "Nightmare · Stage 10", "zh-TW": "惡夢 · 第 10 階段", "ja-JP": "悪夢 · 段階10", "de-DE": "Albtraum · Stufe 10", "fr-FR": "Cauchemar · Palier 10", "es-ES": "Pesadilla · Nivel 10", "pt-BR": "Pesadelo · Etapa 10", "ru-RU": "Кошмар · Этап 10" });
+  const nightmare10 = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({ ko: "악몽 · 1–10단계", en: "Nightmare · Stage 1–10", "zh-TW": "惡夢 · 第 1–10 階段", "ja-JP": "悪夢 · 段階1–10", "de-DE": "Albtraum · Stufe 1–10", "fr-FR": "Cauchemar · Palier 1–10", "es-ES": "Pesadilla · Nivel 1–10", "pt-BR": "Pesadelo · Etapa 1–10", "ru-RU": "Кошмар · Этап 1–10" });
   for (const locale of Object.keys(copy)) copy[locale].nightmare10 = locale === "vi" ? nightmare10.en : nightmare10[locale];
   if (copy.vi) for (const key of ["expedition", "raid", "stage4"]) copy.vi[key] = copy.en[key];
   for (const locale of Object.keys(copy)) copy[locale].expeditionHard = copy[locale].expedition + " · " +
@@ -104,6 +104,10 @@
     "ru-RU": "Подземелье события", vi: "Phó bản sự kiện", th: "ดันเจี้ยนกิจกรรม" };
   for (const locale of Object.keys(copy)) {
     copy[locale].eventDungeon = eventDungeon[locale] || eventDungeon.en;
+    copy[locale].expeditionNormal = copy[locale].expedition + " · " + (catalog.normalDifficultyNames[locale] || catalog.normalDifficultyNames.en);
+    const category = copy[locale].stage4.split(" · ")[0];
+    for (const stage of [1, 2]) copy[locale]["stage" + stage] = category + " · " +
+      (catalog.stageNames[locale] || catalog.stageNames.en).replace("{0}", String(stage));
     copy[locale].raidNormal = copy[locale].raid + " · " + (catalog.raidDifficultyNames.normal[locale] || catalog.raidDifficultyNames.normal.en);
     copy[locale].raidHard = copy[locale].raid + " · " + (catalog.raidDifficultyNames.hard[locale] || catalog.raidDifficultyNames.hard.en);
   }
@@ -154,11 +158,12 @@
         (data.hardDungeonRows !== undefined && !Array.isArray(data.hardDungeonRows)) ||
         (data.hardDungeonRowsV2 !== undefined && !Array.isArray(data.hardDungeonRowsV2)) ||
         (data.hardDungeonRowsV3 !== undefined && !Array.isArray(data.hardDungeonRowsV3)) ||
+        (data.seasonRows !== undefined && !Array.isArray(data.seasonRows)) ||
         (data.sanctuaryRows !== undefined && !Array.isArray(data.sanctuaryRows)) ||
         (data.expandedServerRows !== undefined && !Array.isArray(data.expandedServerRows)) ||
-        data.rows.length + (data.additionalRows?.length || 0) + (data.trainingDummyRows?.length || 0) + (data.expandedServerRows?.length || 0) + (data.hardDungeonRows?.length || 0) + (data.hardDungeonRowsV2?.length || 0) + (data.hardDungeonRowsV3?.length || 0) + (data.sanctuaryRows?.length || 0) > maxRows + retired.size * catalog.jobs.length * 50 * 2 || !Number.isFinite(data.generatedAt) || data.generatedAt > Date.now() / 1000 + 300 ||
+        data.rows.length + (data.additionalRows?.length || 0) + (data.trainingDummyRows?.length || 0) + (data.expandedServerRows?.length || 0) + (data.hardDungeonRows?.length || 0) + (data.hardDungeonRowsV2?.length || 0) + (data.hardDungeonRowsV3?.length || 0) + (data.sanctuaryRows?.length || 0) + (data.seasonRows?.length || 0) > maxRows + retired.size * catalog.jobs.length * 50 * 2 || !Number.isFinite(data.generatedAt) || data.generatedAt > Date.now() / 1000 + 300 ||
         !Number.isFinite(data.weekStart) || data.weekStart * 1000 !== week.start || data.weekEnd * 1000 !== week.end) throw new Error("Invalid Global cache");
-    const rows = [...data.rows, ...(data.additionalRows || []), ...(data.trainingDummyRows || []), ...(data.expandedServerRows || []), ...(data.hardDungeonRows || []), ...(data.hardDungeonRowsV2 || []), ...(data.hardDungeonRowsV3 || []), ...(data.sanctuaryRows || [])]
+    const rows = [...data.rows, ...(data.additionalRows || []), ...(data.trainingDummyRows || []), ...(data.expandedServerRows || []), ...(data.hardDungeonRows || []), ...(data.hardDungeonRowsV2 || []), ...(data.hardDungeonRowsV3 || []), ...(data.sanctuaryRows || []), ...(data.seasonRows || [])]
       .filter(row => !retired.has(row?.bossKey));
     if (rows.length > maxRows) throw new Error("Oversized Global cache");
     const accepted = [];
@@ -166,6 +171,8 @@
       const world = worlds.find(w => w.key === row.globalRegion);
       if (row.bossKey === "global-training-dummy-60s:2400032" &&
           (![2400032, 2400035].includes(row.mobCode) || Math.abs(row.durationSeconds - 60) > 0.01)) throw new Error("Invalid training record");
+      if (row.bossKey === nightmareKey && (!Number.isInteger(row.mobCode) || row.mobCode < 2980130 ||
+          row.mobCode > 2980139 || row.durationSeconds > 7200)) throw new Error("Invalid Global Nightmare stage");
       if (!bosses.has(row.bossKey) || !catalog.jobs.includes(row.job) || !["weekly", "all"].includes(row.period) ||
           !world?.servers.some(s => s.id === row.serverId) || typeof row.name !== "string" || !row.name.trim() || row.name.length > 128 ||
           typeof row.characterId !== "string" || row.characterId.length > 512 || !Number.isFinite(row.dps) || row.dps <= 0 ||
@@ -184,14 +191,14 @@
             typeof row.recordedName !== "string" || !row.recordedName.trim() ||
             typeof previous.recordedName !== "string" || !previous.recordedName.trim() ||
             row.recordedName.normalize("NFC") === previous.recordedName.normalize("NFC")) throw new Error("Duplicate Global identity");
-        if (row.dps > previous.dps || row.dps === previous.dps &&
+        if (compareResults(row, previous) < 0 || compareResults(row, previous) === 0 &&
             (row.battleEnd < previous.battleEnd || row.battleEnd === previous.battleEnd && row.detailToken < previous.detailToken)) accepted[index] = row;
       } else {
         seen.set(identity, accepted.length);
         accepted.push(row);
       }
     }
-    const { additionalRows, trainingDummyRows, expandedServerRows, hardDungeonRows, hardDungeonRowsV2, hardDungeonRowsV3, sanctuaryRows, ...base } = data;
+    const { additionalRows, trainingDummyRows, expandedServerRows, hardDungeonRows, hardDungeonRowsV2, hardDungeonRowsV3, sanctuaryRows, seasonRows, ...base } = data;
     return { ...base, rows: accepted };
   }
   let loadTask = null;
@@ -237,9 +244,9 @@
   async function loadDetailLanguage(locale) {
     locale = globalThis.NotMeterI18n?.gameLocale(locale) || locale;
     if (!detailLanguages.has(locale)) {
-      const [names,icons,policy] = await Promise.all([fetch(`./assets/global-details/${locale}.json?v=20261008-client-terms`).then(r=>{if(!r.ok)throw new Error("Global language unavailable");return r.json();}),
-        detailIcons || fetch("./assets/global-details/icons.json?v=20261016-detail-icons").then(r=>{if(!r.ok)throw new Error("Global icons unavailable");return r.json();}),
-        detailPolicy || fetch("./assets/global-details/presentation.json?v=20261023-cold-wind-traits").then(r=>{if(!r.ok)throw new Error("Global detail policy unavailable");return r.json();})]);
+      const [names,icons,policy] = await Promise.all([fetch(`./assets/global-details/${locale}.json?v=20261216-global-brawler`).then(r=>{if(!r.ok)throw new Error("Global language unavailable");return r.json();}),
+        detailIcons || fetch("./assets/global-details/icons.json?v=20261216-global-brawler").then(r=>{if(!r.ok)throw new Error("Global icons unavailable");return r.json();}),
+        detailPolicy || fetch("./assets/global-details/presentation.json?v=20261216-global-brawler").then(r=>{if(!r.ok)throw new Error("Global detail policy unavailable");return r.json();})]);
       if (policy.version !== 1 || !policy.skills || !policy.buffs) throw new Error("Invalid Global detail policy");
       detailLanguages.set(locale,names); detailIcons=icons; detailPolicy=policy;
     }
@@ -284,7 +291,7 @@
     if (Number(skill?.healingAmount) > 0 || Number(skill?.drainHealingAmount) > 0) return shouldDisplayHealing(skill);
     const identity = detailIdentity("skill", [skill?.rawSkillCode, skill?.skillCode]);
     if (!identity || !detailName("skill", skill.rawSkillCode, skill.skillCode)) return false;
-    return identity.type === "skills" ? Boolean(identity.meta[1] && !identity.meta[2]) : Boolean(identity.meta[1]);
+    return identity.type === "skills" ? Boolean(identity.meta[1] && !identity.meta[2]) : Boolean(identity.meta[0] && identity.meta[1]);
   }
   function normalizeDetailSkill(skill) {
     const healingValid = shouldDisplayHealing(skill);
@@ -306,10 +313,10 @@
       healingHitCount: healingValid ? skill.healingHitCount : 0,
     };
   }
-  const stanceBuffSkills = new Map([[111100001,11110000],[121100001,12110000],[130800001,13080000],[181400001,18140000]]);
+  const stanceBuffSkills = new Map([[111100001,11110000],[121100001,12110000],[130800001,13080000],[181400001,18140000],[193500001,19350000]]);
   function normalizeDefenseRows(skills) {
     const observed = new Set(skills.filter(skill => skill.defenseUseCount != null &&
-      [11110000,12110000,13080000,18140000].includes(Number(skill.skillCode))).map(skill => Number(skill.skillCode)));
+      [11110000,12110000,13080000,18140000,19350000].includes(Number(skill.skillCode))).map(skill => Number(skill.skillCode)));
     if (!observed.size) return skills;
     return skills.filter(skill => skill.defenseUseCount != null ||
       ["totalDamage","periodicDamage","healingAmount","drainHealingAmount","hitCount","attemptCount","healingHitCount","periodicHitCount"]
@@ -319,7 +326,7 @@
     if (codes.map(Number).includes(2147483647)) return false;
     const index = lookupDetail(detailIcons, detailIdentity(type, codes));
     if(!Number.isInteger(index))return false;
-    element.style.backgroundImage='url("./assets/global-details/icons.webp?v=20261016-detail-icons")';
+    element.style.backgroundImage='url("./assets/global-details/icons.webp?v=20261216-global-brawler")';
     element.style.backgroundSize=`${detailIcons.columns*size}px ${detailIcons.rows*size}px`;
     element.style.backgroundPosition=`${-(index%detailIcons.columns)*size}px ${-Math.floor(index/detailIcons.columns)*size}px`;
     return true;
@@ -367,7 +374,7 @@
           doc.record.players.some(p => !Array.isArray(p.skills) || p.skills.length > 192 || !Array.isArray(p.buffs) || p.buffs.length > 80))
         throw new Error("Global detail does not match ranking");
       const dungeon = catalog.dungeons.find(d => d.bosses.some(b => b.key === row.bossKey));
-      if (dungeon.targets && Number(doc.record.mobCode) !== Number(row.mobCode))
+      if ((dungeon?.targets || row.bossKey === nightmareKey) && Number(doc.record.mobCode) !== Number(row.mobCode))
         throw new Error("Global detail target does not match ranking");
       doc.record.bossName = targetName(row);
       return doc;
@@ -427,10 +434,16 @@
     const selected = (state.data?.rows || []).filter(r => bosses.has(r.bossKey) && r.period === (period === "Weekly" ? "weekly" : "all"));
     return bossIndex === 0 ? catalog.jobs.flatMap(job => rankedRows(selected, job)) : selected;
   }
+  const nightmareKey = "global-nightmare-kaisinel-10:2980139";
+  function compareResults(a, b) {
+    if (a.bossKey === nightmareKey && b.bossKey === nightmareKey)
+      return b.mobCode - a.mobCode || Math.round(a.durationSeconds * 1000) - Math.round(b.durationSeconds * 1000);
+    return b.dps - a.dps;
+  }
   function rankedRows(input, job) {
     const seen = new Set();
     return input.filter(row => row.job === job)
-      .sort((a, b) => b.dps - a.dps || a.battleEnd - b.battleEnd || a.serverId - b.serverId ||
+      .sort((a, b) => compareResults(a, b) || a.battleEnd - b.battleEnd || a.serverId - b.serverId ||
         (Number.isInteger(a.privacyOrder) && Number.isInteger(b.privacyOrder) ? a.privacyOrder - b.privacyOrder : 0) ||
         (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) ||
         (a.bossKey < b.bossKey ? -1 : a.bossKey > b.bossKey ? 1 : 0))
@@ -445,7 +458,7 @@
   const dummyRewardNotice = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({"ko":"글로벌 모든 지역을 통합한 동일 직업의 이번 주 DPS 1~10위에 들면 랭커 마크, 움직이는 테두리와 모든 닉네임 효과를 사용할 수 있습니다. CP 제한은 없습니다. 전체 기간 순위만 있거나 이번 주 11위 이하인 경우에는 허수아비 랭킹 혜택이 적용되지 않습니다. 1분 측정을 마친 뒤 홈페이지의 이번 주 랭킹에 반영되어야 하며, 전투 직후 예상 순위만으로는 자격이 부여되지 않습니다.","en":"Place 1st–10th in the published weekly DPS leaderboard for your class, combining all Global regions, to unlock a rank marker, an animated border, and all nickname effects. There is no CP requirement. An all-time placement alone or a weekly rank of 11th or lower does not grant training dummy rewards. Your completed 1-minute test must appear in the published weekly leaderboard; the rank estimate immediately after a test does not grant eligibility.","zh-TW":"在合併全球伺服器所有地區的同職業本週 DPS 排行榜中，正式排名第 1～10 名即可使用排名標記、動態外框及所有暱稱特效，無戰力限制。僅有全期間名次，或本週排名第 11 名以後，不會獲得稻草人排名福利。完成 1 分鐘測試後，紀錄須先反映至網站的本週排行榜；測試結束時的預估名次不會立即授予資格。","ja-JP":"グローバルの全地域を統合した同じクラスの週間DPSランキングで、公開済みの順位が1～10位になると、ランカーマーク、動くフレーム、すべての名前エフェクトを利用できます。CP制限はありません。全期間の順位のみ、または今週11位以下の場合は、カカシのランキング特典は適用されません。1分間の測定結果がサイトの週間ランキングに反映される必要があります。測定直後の推定順位だけでは資格は付与されません。","de-DE":"Platz 1–10 in der veröffentlichten wöchentlichen DPS-Rangliste deiner Klasse, die alle Global-Regionen zusammenfasst, schaltet Rangmarkierung, animierten Rahmen und alle Namenseffekte frei. Es gibt keine CP-Anforderung. Ein Platz nur in der Gesamtwertung oder Platz 11 und darunter in der Wochenwertung gewährt keine Trainingspuppen-Belohnungen. Dein vollständiger 1-Minuten-Test muss in der veröffentlichten Wochenrangliste erscheinen. Die Schätzung direkt nach dem Test gewährt noch keine Berechtigung.","fr-FR":"Une place de 1 à 10 au classement DPS hebdomadaire publié de votre classe, toutes les régions Global confondues, débloque une marque de classement, une bordure animée et tous les effets de pseudo. Aucun minimum de CP n’est requis. Une place uniquement au classement de tous les temps ou un rang hebdomadaire de 11 ou plus ne donne pas accès aux récompenses du mannequin. Votre test complet de 1 minute doit figurer au classement hebdomadaire publié. Le rang estimé juste après le test ne suffit pas.","es-ES":"Quedar entre los puestos 1 y 10 de la clasificación semanal de DPS publicada de tu clase, que reúne todas las regiones Global, desbloquea una marca de clasificación, un borde animado y todos los efectos de nombre. No hay requisito de CP. Un puesto solo en la clasificación histórica o un puesto semanal de 11 o inferior no concede recompensas del muñeco. Tu prueba completa de 1 minuto debe aparecer en la clasificación semanal publicada; el puesto estimado al terminar la prueba no concede acceso.","pt-BR":"Ficar entre o 1º e o 10º lugar no ranking semanal de DPS publicado da sua classe, que reúne todas as regiões Global, libera uma marca de ranking, uma borda animada e todos os efeitos de nome. Não há requisito de CP. Uma posição apenas no ranking geral ou do 11º lugar em diante no semanal não concede as recompensas do espantalho. Seu teste completo de 1 minuto precisa aparecer no ranking semanal publicado; a posição estimada ao terminar o teste não libera o acesso.","ru-RU":"Места с 1-го по 10-е в опубликованном недельном рейтинге DPS вашего класса, объединяющем все регионы Global, дают значок рейтинга, анимированную рамку и доступ ко всем эффектам имени. Ограничений по CP нет. Одного места в рейтинге за всё время или места с 11-го и ниже в недельном рейтинге недостаточно для наград за чучело. Завершённый минутный тест должен попасть в опубликованный недельный рейтинг; предварительное место сразу после теста не даёт доступа к наградам."});
   for (const [locale, notice] of Object.entries(dummyRewardNotice)) copy[locale].dummyRules += " " + notice;
   function targetName(row) {
-    const dungeon = catalog.dungeons.find(d => d.bosses.some(b => b.key === row.bossKey));
+    const dungeon = sourceCatalog.dungeons.find(d => d.bosses.some(b => b.key === row.bossKey));
     const boss = dungeon?.bosses.find(b => b.key === row.bossKey);
     if (!boss) return "";
     return label(dungeon?.targets?.find(target => target.code === Number(row.mobCode))?.names || boss?.names);

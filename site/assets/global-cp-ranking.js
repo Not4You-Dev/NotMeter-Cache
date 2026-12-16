@@ -196,7 +196,7 @@
     return indexTask;
   }
   const validMinimum = value => Number.isInteger(value) && value >= 150000 && value < 1000000 && value % 25000 === 0;
-  const retiredBoss = key => ['global-fire-temple:', 'global-ferocious-horn:'].some(prefix => key?.startsWith(prefix)) &&
+  const retiredBoss = key => key === "global-nightmare-zikel-10:2980229" || key === "global-nightmare-zikel-10:all" || ['global-fire-temple:', 'global-ferocious-horn:'].some(prefix => key?.startsWith(prefix)) &&
     ((globalThis.NotMeterGlobalRankingCatalog.retiredBossKeys || []).includes(key) || key.endsWith(':all'));
   const hiddenBoss = key => retiredBoss(key) || globalThis.NotMeterGlobalRankingCatalog.dungeons.some(d =>
     d.available === false && (key === `${d.key}:all` || d.bosses.some(b => b.key === key)));
@@ -222,9 +222,24 @@
     previous = Infinity;
     const identities = new Set(), percentages = new Map(); let better = 0;
     for (const [dps, count] of body.distribution) { percentages.set(dps, Math.min(100, 100 * (better + 1) / body.participants)); better += count; }
+    const nightmare = body.bossKey.startsWith("global-nightmare-kaisinel-10:");
+    const orders = body.nightmareOrders;
+    const byOrder = new Map();
+    if (nightmare) {
+      if (!Array.isArray(orders) || orders.length !== body.participants) throw new Error("Invalid Nightmare distribution");
+      for (const [i, order] of orders.entries()) {
+        if (!Number.isSafeInteger(order) || order < 1000 || order >= 100000000 || order % 10000000 < 1000 ||
+            order % 10000000 > 7200000 || i && order < orders[i - 1]) throw new Error("Invalid Nightmare result");
+        if (!byOrder.has(order)) byOrder.set(order, 100 * (i + 1) / body.participants);
+      }
+    }
     for (const [i, row] of body.top.entries()) {
+      if (nightmare && (!Number.isInteger(row.mobCode) || row.mobCode < 2980130 || row.mobCode > 2980139 ||
+          row.durationSeconds < 1 || row.durationSeconds > 7200 || !percentages.has(row.dps) ||
+          orders[i] !== (2980139 - row.mobCode) * 10000000 + Math.round(row.durationSeconds * 1000)))
+        throw new Error("Invalid Nightmare leader");
       const identity = `${row.serverId}:${row.identityKey || row.characterId || row.name}`;
-      if (row.rank !== i + 1 || !Number.isFinite(row.dps) || row.dps <= 0 || row.dps > previous ||
+      if (row.rank !== i + 1 || !Number.isFinite(row.dps) || row.dps <= 0 || !nightmare && row.dps > previous ||
           row.identityKey !== undefined && !/^[a-f0-9]{64}$/.test(row.identityKey) ||
           typeof row.name !== "string" || !row.name.trim() || row.name.length > 128 ||
           !globalThis.NotMeterGlobalFieldBossCatalog.serviceRegions.some(w => w.servers.some(s => s.id === row.serverId)) ||
@@ -233,7 +248,7 @@
           (view ? typeof row.weeklyEffectEligible !== "boolean" || body.period !== "weekly" && row.weeklyEffectEligible ||
             !globalThis.NotMeterGlobalRankingCatalog.dungeons.some(d => d.key === body.bossKey.split(":")[0] && d.bosses.some(b => b.key === row.bossKey)) :
             row.weeklyEffectEligible !== (body.period === "weekly" && i < 5)) ||
-          row.topPercent !== percentages.get(row.dps) || identities.has(identity) ||
+          row.topPercent !== (nightmare ? byOrder.get(orders[i]) : percentages.get(row.dps)) || identities.has(identity) ||
           row.detailAvailable !== Boolean(row.detailToken) || row.detailToken && (!/^[a-f0-9]{64}$/.test(row.detailToken) ||
             !index.detailShards.some(ref => ref.path === (index.transport === "gzip-shards-v1"
               ? `data/global-cp/v5/details/${row.detailToken.slice(0,2)}.json.gz` : `data/global-cp/details/${row.detailToken.slice(0,2)}.json`)) ||
@@ -322,7 +337,12 @@
   }
   function summary(selection, job) {
     const board = usable(selection) && selection.boards.find(b => b.job === job);
-    return { jobName: job, sampleCount: board?.participants || 0, p90Dps: board?.top10Dps || 0,
+    const values = board?.nightmareOrders;
+    const at = fraction => {
+      const order = values[Math.max(0, Math.ceil(values.length * fraction) - 1)];
+      return { stage: 10 - Math.floor(order / 10000000), milliseconds: order % 10000000 };
+    };
+    return { jobName: job, stageValues: values?.length ? { min: at(1), med: at(.5), p25: at(.25), p10: at(.1), max: at(0) } : null, sampleCount: board?.participants || 0, p90Dps: board?.top10Dps || 0,
       p75Dps: board?.top25Dps || 0, averageDps: 0, medianDps: board?.threshold(.5) || 0,
       minDps: board?.distribution.at(-1)?.[0] || 0, maxDps: board?.distribution[0]?.[0] || 0 };
   }

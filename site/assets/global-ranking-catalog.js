@@ -3,8 +3,259 @@ globalThis.NotMeterGlobalRankingCatalog = {
   "defaultDungeonKey": "global-rudra-hard",
   "dungeons": [
     {
+      "key": "global-cradle-normal",
+      "mapId": 600122,
+      "kind": "expeditionNormal",
+      "names": {
+        "ko": "무의 요람",
+        "en": "Cradle of Nihility",
+        "de-DE": "Wiege des Nichts",
+        "es-ES": "Cuna de la Nada",
+        "fr-FR": "Berceau du Néant",
+        "ja-JP": "無の揺りかご",
+        "pt-BR": "Berço do Vazio",
+        "ru-RU": "Колыбель небытия",
+        "zh-TW": "無之搖籃"
+      },
+      "bosses": [
+        {
+          "code": 2311301,
+          "key": "global-cradle-normal:2311301",
+          "names": {
+            "ko": "고뇌하는 바카르마",
+            "en": "Afflicted Bakarma",
+            "de-DE": "Gequälter Bakarma",
+            "es-ES": "Bakarma agonizante",
+            "fr-FR": "Bakarma tourmenté",
+            "ja-JP": "苦悩するヴォカルマ",
+            "pt-BR": "Bakarma Agonizado",
+            "ru-RU": "Мучающийся Бакрам",
+            "zh-TW": "苦惱的巴卡爾摩"
+          }
+        },
+        {
+          "code": 2311302,
+          "key": "global-cradle-normal:2311302",
+          "names": {
+            "ko": "다차원의 벨티라스",
+            "en": "Multiverse Veltiras",
+            "de-DE": "Veltiras der Multidimension",
+            "es-ES": "Veltiras multidimensional",
+            "fr-FR": "Veltiras multidimensionnelle",
+            "ja-JP": "多次元のベルティラス",
+            "pt-BR": "Veltiras Multidimensional",
+            "ru-RU": "Белтирас иных измерений",
+            "zh-TW": "多次元貝提拉斯"
+          }
+        },
+        {
+          "code": 2311303,
+          "key": "global-cradle-normal:2311303",
+          "names": {
+            "ko": "엄숙한 발칸",
+            "en": "Solemn Valkan",
+            "de-DE": "Ehrwürdiger Valkan",
+            "es-ES": "Valkan solemne",
+            "fr-FR": "Balkan solennel",
+            "ja-JP": "厳粛なバルカン",
+            "pt-BR": "Valkan Solene",
+            "ru-RU": "Суровый Валкан",
+            "zh-TW": "嚴肅的巴爾坎"
+          }
+        }
+      ]
+    },
+    {
+      "key": "global-cradle-hard",
+      "mapId": 600123,
+      "kind": "expeditionHard",
+      "names": {
+        "ko": "무의 요람",
+        "en": "Cradle of Nihility",
+        "de-DE": "Wiege des Nichts",
+        "es-ES": "Cuna de la Nada",
+        "fr-FR": "Berceau du Néant",
+        "ja-JP": "無の揺りかご",
+        "pt-BR": "Berço do Vazio",
+        "ru-RU": "Колыбель небытия",
+        "zh-TW": "無之搖籃"
+      },
+      "bosses": [
+        {
+          "code": 2321301,
+          "key": "global-cradle-hard:2321301",
+          "names": {
+            "ko": "고뇌하는 바카르마",
+            "en": "Afflicted Bakarma",
+            "de-DE": "Gequälter Bakarma",
+            "es-ES": "Bakarma agonizante",
+            "fr-FR": "Bakarma tourmenté",
+            "ja-JP": "苦悩するヴォカルマ",
+            "pt-BR": "Bakarma Agonizado",
+            "ru-RU": "Мучающийся Бакрам",
+            "zh-TW": "苦惱的巴卡爾摩"
+          }
+        },
+        {
+          "code": 2321302,
+          "key": "global-cradle-hard:2321302",
+          "names": {
+            "ko": "다차원의 벨티라스",
+            "en": "Multiverse Veltiras",
+            "de-DE": "Veltiras der Multidimension",
+            "es-ES": "Veltiras multidimensional",
+            "fr-FR": "Veltiras multidimensionnelle",
+            "ja-JP": "多次元のベルティラス",
+            "pt-BR": "Veltiras Multidimensional",
+            "ru-RU": "Белтирас иных измерений",
+            "zh-TW": "多次元貝提拉斯"
+          }
+        },
+        {
+          "code": 2321303,
+          "key": "global-cradle-hard:2321303",
+          "names": {
+            "ko": "엄숙한 발칸",
+            "en": "Solemn Valkan",
+            "de-DE": "Ehrwürdiger Valkan",
+            "es-ES": "Valkan solemne",
+            "fr-FR": "Balkan solennel",
+            "ja-JP": "厳粛なバルカン",
+            "pt-BR": "Valkan Solene",
+            "ru-RU": "Суровый Валкан",
+            "zh-TW": "嚴肅的巴爾坎"
+          }
+        }
+      ]
+    },
+    {
+      "key": "global-sunken-temple-1",
+      "mapId": 610011,
+      "kind": "stage1",
+      "names": {
+        "ko": "가라앉은 생명의 신전",
+        "en": "Submerged Life Temple",
+        "de-DE": "Versunkener Lebenstempel",
+        "es-ES": "Templo Divino de Vida Hundido",
+        "fr-FR": "Temple Divin de la Vie Englouti",
+        "ja-JP": "沈んだ生命の神殿",
+        "pt-BR": "Templo Divino da Vida Submerso",
+        "ru-RU": "Затонувший храм жизни",
+        "zh-TW": "沉沒的生命神殿"
+      },
+      "bosses": [
+        {
+          "code": 2300000,
+          "key": "global-sunken-temple-1:2300000",
+          "names": {
+            "ko": "가라앉은 에몬",
+            "en": "Submerged Emon",
+            "de-DE": "Versunkener Emon",
+            "es-ES": "Emon hundido",
+            "fr-FR": "Emon englouti",
+            "ja-JP": "沈んだエモン",
+            "pt-BR": "Emone Submerso",
+            "ru-RU": "Затонувший Эмон",
+            "zh-TW": "沉沒的艾蒙"
+          }
+        },
+        {
+          "code": 2300001,
+          "key": "global-sunken-temple-1:2300001",
+          "names": {
+            "ko": "심해의 파이디온",
+            "en": "Deep Sea Pydeon",
+            "de-DE": "Pydeon der Tiefsee",
+            "es-ES": "Pydeon del mar profundo",
+            "fr-FR": "Pydeon des profondeurs",
+            "ja-JP": "深海のパイディオン",
+            "pt-BR": "Pydeon Abissal",
+            "ru-RU": "Пайдион пучины",
+            "zh-TW": "深海帕伊迪溫"
+          }
+        },
+        {
+          "code": 2300002,
+          "key": "global-sunken-temple-1:2300002",
+          "names": {
+            "ko": "노래하는 엘라이드",
+            "en": "Singing Ellyde",
+            "de-DE": "Singende Ellyde",
+            "es-ES": "Ellyde del canto",
+            "fr-FR": "Ellyde chantant",
+            "ja-JP": "歌うエレイド",
+            "pt-BR": "Ellyde Cantante",
+            "ru-RU": "Поющий Элайд",
+            "zh-TW": "唱歌的艾拉伊德"
+          }
+        }
+      ]
+    },
+    {
+      "key": "global-sunken-temple-2",
+      "mapId": 610012,
+      "kind": "stage2",
+      "names": {
+        "ko": "가라앉은 생명의 신전",
+        "en": "Submerged Life Temple",
+        "de-DE": "Versunkener Lebenstempel",
+        "es-ES": "Templo Divino de Vida Hundido",
+        "fr-FR": "Temple Divin de la Vie Englouti",
+        "ja-JP": "沈んだ生命の神殿",
+        "pt-BR": "Templo Divino da Vida Submerso",
+        "ru-RU": "Затонувший храм жизни",
+        "zh-TW": "沉沒的生命神殿"
+      },
+      "bosses": [
+        {
+          "code": 2300015,
+          "key": "global-sunken-temple-2:2300015",
+          "names": {
+            "ko": "가라앉은 에몬",
+            "en": "Submerged Emon",
+            "de-DE": "Versunkener Emon",
+            "es-ES": "Emon hundido",
+            "fr-FR": "Emon englouti",
+            "ja-JP": "沈んだエモン",
+            "pt-BR": "Emone Submerso",
+            "ru-RU": "Затонувший Эмон",
+            "zh-TW": "沉沒的艾蒙"
+          }
+        },
+        {
+          "code": 2300016,
+          "key": "global-sunken-temple-2:2300016",
+          "names": {
+            "ko": "심해의 파이디온",
+            "en": "Deep Sea Pydeon",
+            "de-DE": "Pydeon der Tiefsee",
+            "es-ES": "Pydeon del mar profundo",
+            "fr-FR": "Pydeon des profondeurs",
+            "ja-JP": "深海のパイディオン",
+            "pt-BR": "Pydeon Abissal",
+            "ru-RU": "Пайдион пучины",
+            "zh-TW": "深海帕伊迪溫"
+          }
+        },
+        {
+          "code": 2300017,
+          "key": "global-sunken-temple-2:2300017",
+          "names": {
+            "ko": "노래하는 엘라이드",
+            "en": "Singing Ellyde",
+            "de-DE": "Singende Ellyde",
+            "es-ES": "Ellyde del canto",
+            "fr-FR": "Ellyde chantant",
+            "ja-JP": "歌うエレイド",
+            "pt-BR": "Ellyde Cantante",
+            "ru-RU": "Поющий Элайд",
+            "zh-TW": "唱歌的艾拉伊德"
+          }
+        }
+      ]
+    },
+    {
       "key": "global-fire-temple-hard",
-      "available": true,
       "mapId": 600023,
       "kind": "expeditionHard",
       "names": {
@@ -64,11 +315,11 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "克羅梅德欲望"
           }
         }
-      ]
+      ],
+      "available": true
     },
     {
       "key": "global-ferocious-horn-hard",
-      "available": false,
       "mapId": 600093,
       "kind": "expeditionHard",
       "names": {
@@ -128,11 +379,11 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "凶猛的角努亞庫"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
       "key": "global-erosion-purifier",
-      "available": false,
       "mapId": 620011,
       "kind": "eventDungeon",
       "names": {
@@ -157,7 +408,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "es-ES": "Klawra devorador",
             "fr-FR": "Klawfly prédateur",
             "ja-JP": "捕食するニュートラ",
-            "pt-BR": "Neuthra Devorador",
+            "pt-BR": "Klawfly Devorador",
             "ru-RU": "Пожирающий Ньютра",
             "zh-TW": "捕食的紐特拉"
           }
@@ -172,7 +423,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "es-ES": "Blatt de sangre negra",
             "fr-FR": "Blat au sang noir",
             "ja-JP": "黒血ブラット",
-            "pt-BR": "Blat de Sangue Negro",
+            "pt-BR": "Blatt de Sangue Negro",
             "ru-RU": "Блат черной крови",
             "zh-TW": "黑血布拉特"
           }
@@ -192,19 +443,20 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "聚合物巴考特"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
       "key": "global-rudra-normal",
       "mapId": 600082,
       "kind": "raidNormal",
       "names": {
-        "de-DE": "Abgrundsveredelung: Ludra",
-        "en": "Abyssal Forge: Ludra",
-        "es-ES": "Forja Abismal: Ludra",
-        "fr-FR": "Creuset de l'Abîme : Ludra",
-        "ja-JP": "深淵の再錬：ルドラ",
         "ko": "심연의 재련 : 루드라",
+        "en": "Abyssal Forge: Ludra",
+        "de-DE": "Abgrundsveredelung: Ludra",
+        "es-ES": "Forja Abismal: Ludra",
+        "fr-FR": "Forge abyssale : Ludra",
+        "ja-JP": "深淵の再錬：ルドラ",
         "pt-BR": "Reforja Abissal: Ludra",
         "ru-RU": "Плавильня Бездны: Рудра"
       },
@@ -213,12 +465,12 @@ globalThis.NotMeterGlobalRankingCatalog = {
           "code": 2301006,
           "key": "global-rudra-normal:2301006",
           "names": {
-            "de-DE": "Rahu der Isolation",
+            "ko": "이격의 라후",
             "en": "Isolation Specialist Rahu",
+            "de-DE": "Rahu der Isolation",
             "es-ES": "Rahu aislado",
             "fr-FR": "Rahu de la disjonction",
             "ja-JP": "離隔のラフ",
-            "ko": "이격의 라후",
             "pt-BR": "Rahu da Disjunção",
             "ru-RU": "Раху разрыва"
           }
@@ -227,12 +479,12 @@ globalThis.NotMeterGlobalRankingCatalog = {
           "code": 2301007,
           "key": "global-rudra-normal:2301007",
           "names": {
-            "de-DE": "Abgrundsflügel Ketu",
+            "ko": "심연의 날개 케투",
             "en": "Abyssal Wings Ketu",
+            "de-DE": "Abgrundsflügel Ketu",
             "es-ES": "Alas abismales Ketu",
             "fr-FR": "Ketu aux ailes d'Abîme",
             "ja-JP": "深淵の翼ケトゥ",
-            "ko": "심연의 날개 케투",
             "pt-BR": "Asas Abissais Ketu",
             "ru-RU": "Крылья Бездны Кету"
           }
@@ -241,14 +493,14 @@ globalThis.NotMeterGlobalRankingCatalog = {
           "code": 2301014,
           "key": "global-rudra-normal:2301014",
           "names": {
-            "de-DE": "Ludra der Ewigkeit",
+            "ko": "영겁의 루드라",
             "en": "Eternal Ludra",
+            "de-DE": "Ludra der Ewigkeit",
             "es-ES": "Ludra de la eternidad",
             "fr-FR": "Ludra de perpétuité",
             "ja-JP": "永劫のルドラ",
-            "ko": "영겁의 루드라",
             "pt-BR": "Ludra da Eternidade",
-            "ru-RU": "Рудра веков"
+            "ru-RU": "Бессмертный Рудра"
           }
         }
       ]
@@ -258,12 +510,12 @@ globalThis.NotMeterGlobalRankingCatalog = {
       "mapId": 600083,
       "kind": "raidHard",
       "names": {
-        "de-DE": "Abgrundsveredelung: Ludra",
-        "en": "Abyssal Forge: Ludra",
-        "es-ES": "Forja Abismal: Ludra",
-        "fr-FR": "Creuset de l'Abîme : Ludra",
-        "ja-JP": "深淵の再錬：ルドラ",
         "ko": "심연의 재련 : 루드라",
+        "en": "Abyssal Forge: Ludra",
+        "de-DE": "Abgrundsveredelung: Ludra",
+        "es-ES": "Forja Abismal: Ludra",
+        "fr-FR": "Forge abyssale : Ludra",
+        "ja-JP": "深淵の再錬：ルドラ",
         "pt-BR": "Reforja Abissal: Ludra",
         "ru-RU": "Плавильня Бездны: Рудра"
       },
@@ -272,12 +524,12 @@ globalThis.NotMeterGlobalRankingCatalog = {
           "code": 2300282,
           "key": "global-rudra-hard:2300282",
           "names": {
-            "de-DE": "Rahu der Isolation",
+            "ko": "이격의 라후",
             "en": "Isolation Specialist Rahu",
+            "de-DE": "Rahu der Isolation",
             "es-ES": "Rahu aislado",
             "fr-FR": "Rahu de la disjonction",
             "ja-JP": "離隔のラフ",
-            "ko": "이격의 라후",
             "pt-BR": "Rahu da Disjunção",
             "ru-RU": "Раху разрыва"
           }
@@ -286,12 +538,12 @@ globalThis.NotMeterGlobalRankingCatalog = {
           "code": 2300283,
           "key": "global-rudra-hard:2300283",
           "names": {
-            "de-DE": "Abgrundsflügel Ketu",
+            "ko": "심연의 날개 케투",
             "en": "Abyssal Wings Ketu",
+            "de-DE": "Abgrundsflügel Ketu",
             "es-ES": "Alas abismales Ketu",
             "fr-FR": "Ketu aux ailes d'Abîme",
             "ja-JP": "深淵の翼ケトゥ",
-            "ko": "심연의 날개 케투",
             "pt-BR": "Asas Abissais Ketu",
             "ru-RU": "Крылья Бездны Кету"
           }
@@ -300,21 +552,20 @@ globalThis.NotMeterGlobalRankingCatalog = {
           "code": 2300290,
           "key": "global-rudra-hard:2300290",
           "names": {
-            "de-DE": "Ludra der Ewigkeit",
+            "ko": "영겁의 루드라",
             "en": "Eternal Ludra",
+            "de-DE": "Ludra der Ewigkeit",
             "es-ES": "Ludra de la eternidad",
             "fr-FR": "Ludra de perpétuité",
             "ja-JP": "永劫のルドラ",
-            "ko": "영겁의 루드라",
             "pt-BR": "Ludra da Eternidade",
-            "ru-RU": "Рудра веков"
+            "ru-RU": "Бессмертный Рудра"
           }
         }
       ]
     },
     {
       "key": "global-urugugu-hard",
-      "available": false,
       "mapId": 600013,
       "kind": "expeditionHard",
       "names": {
@@ -374,7 +625,8 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "神聖的奧多勒"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
       "key": "global-bakron-hard",
@@ -441,7 +693,6 @@ globalThis.NotMeterGlobalRankingCatalog = {
     },
     {
       "key": "global-krao-hard",
-      "available": false,
       "mapId": 600004,
       "kind": "expeditionHard",
       "names": {
@@ -501,11 +752,11 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "完成體貝爾克"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
       "key": "global-draupnir-hard",
-      "available": false,
       "mapId": 600033,
       "kind": "expeditionHard",
       "names": {
@@ -565,11 +816,11 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "超越的巴卡爾摩"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
       "key": "global-deus-4",
-      "available": false,
       "mapId": 610052,
       "kind": "stage4",
       "names": {
@@ -625,15 +876,15 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "fr-FR": "Gelcos",
             "ja-JP": "ガルコス",
             "pt-BR": "Gelcos",
-            "ru-RU": "Гелькос",
+            "ru-RU": "Гелкос",
             "zh-TW": "格爾闊斯"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
       "key": "global-arkanis-4",
-      "available": false,
       "mapId": 610062,
       "kind": "stage4",
       "names": {
@@ -641,7 +892,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
         "en": "Shattered Arkanis",
         "de-DE": "Zersplitterter Arkanis",
         "es-ES": "Arkanis Fragmentado",
-        "fr-FR": "Arcanis Fragmenté",
+        "fr-FR": "Arkanis Fragmenté",
         "ja-JP": "砕けたアルカニス",
         "pt-BR": "Arcanis Despedaçada",
         "ru-RU": "Расколотый Арканис",
@@ -659,7 +910,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "fr-FR": "Siliator du mensonge",
             "ja-JP": "偽りのシリアトール",
             "pt-BR": "Siliator da Falsidade",
-            "ru-RU": "Силиатор лжи",
+            "ru-RU": "Силиатора Лжи",
             "zh-TW": "謊言席利亞多爾"
           }
         },
@@ -674,7 +925,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "fr-FR": "Ruthilis de la douleur",
             "ja-JP": "苦痛のルタリス",
             "pt-BR": "Ruthilis da Dor",
-            "ru-RU": "Руталис боли",
+            "ru-RU": "Руталис страданий",
             "zh-TW": "痛苦路堤里斯"
           }
         },
@@ -693,37 +944,38 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "zh-TW": "空虛塔里斯拉"
           }
         }
-      ]
+      ],
+      "available": false
     },
     {
-      "key": "global-nightmare-zikel-10",
+      "key": "global-nightmare-kaisinel-10",
       "mapId": 200003,
       "kind": "nightmare10",
       "names": {
-        "ko": "지켈의 사념체",
-        "en": "Zikel's Apparition",
-        "de-DE": "Zikels Schemen",
-        "es-ES": "Ectoplasma de Zikel",
-        "fr-FR": "Apparition de Zikel",
-        "ja-JP": "ジケルの思念体",
-        "pt-BR": "Aparição de Zikel",
-        "ru-RU": "Фантом Джикела",
-        "zh-TW": "吉凱爾思念體"
+        "ko": "카이시넬의 환영",
+        "en": "Kaisinel's Illusion",
+        "de-DE": "Kaisinels Illusion",
+        "es-ES": "Ilusión de Kaisinel",
+        "fr-FR": "Illusion de Kaisinel",
+        "ja-JP": "カイジネルの幻影",
+        "pt-BR": "Ilusão de Kaisinel",
+        "ru-RU": "Иллюзия Кайсинеля",
+        "zh-TW": "凱西內爾幻影"
       },
       "bosses": [
         {
-          "code": 2980229,
-          "key": "global-nightmare-zikel-10:2980229",
+          "code": 2980139,
+          "key": "global-nightmare-kaisinel-10:2980139",
           "names": {
-            "ko": "지켈의 사념체",
-            "en": "Zikel's Apparition",
-            "de-DE": "Zikels Schemen",
-            "es-ES": "Ectoplasma de Zikel",
-            "fr-FR": "Apparition de Zikel",
-            "ja-JP": "ジケルの思念体",
-            "pt-BR": "Aparição de Zikel",
-            "ru-RU": "Фантом Джикела",
-            "zh-TW": "吉凱爾思念體"
+            "ko": "카이시넬의 환영",
+            "en": "Kaisinel's Illusion",
+            "de-DE": "Kaisinels Illusion",
+            "es-ES": "Ilusión de Kaisinel",
+            "fr-FR": "Illusion de Kaisinel",
+            "ja-JP": "カイジネルの幻影",
+            "pt-BR": "Ilusão de Kaisinel",
+            "ru-RU": "Иллюзия Кайсинеля",
+            "zh-TW": "凱西內爾幻影"
           }
         }
       ]
@@ -784,7 +1036,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "es-ES": "Muñeco de entrenamiento cuerpo a cuerpo",
             "fr-FR": "Épouvantail d'entraînement au corps à corps",
             "ja-JP": "近接訓練用カカシ",
-            "pt-BR": "Espantalho de Treino Corpo a Corpo",
+            "pt-BR": "Espantalho de Treinamento Corpo a Corpo",
             "ru-RU": "Тренировочное чучело для ближнего боя",
             "zh-TW": "近戰訓練用稻草人"
           }
@@ -851,6 +1103,7 @@ globalThis.NotMeterGlobalRankingCatalog = {
     }
   ],
   "retiredBossKeys": [
+    "global-nightmare-zikel-10:2980229",
     "global-bakron:2300810",
     "global-bakron:2300811",
     "global-bakron:2300812",
@@ -973,7 +1226,51 @@ globalThis.NotMeterGlobalRankingCatalog = {
       "정령성": "Заклинатель",
       "치유성": "Целитель",
       "호법성": "Чародей",
-      "권성": "Мастер кулака"
+      "권성": "Кулачник"
+    }
+  },
+  "stageNames": {
+    "ko": "{0} 단계",
+    "en": "Stage {0}",
+    "de-DE": "St. {0}",
+    "es-ES": "Fase {0}",
+    "fr-FR": "Niveau {0}",
+    "ja-JP": "{0}段階",
+    "pt-BR": "Etapa {0}",
+    "ru-RU": "Этап {0}",
+    "zh-TW": "{0}階段"
+  },
+  "normalDifficultyNames": {
+    "ko": "보통",
+    "en": "Normal",
+    "de-DE": "Mittel",
+    "es-ES": "Normal",
+    "fr-FR": "Normal",
+    "ja-JP": "普通",
+    "pt-BR": "Médio",
+    "ru-RU": "Средний",
+    "zh-TW": "普通"
+  },
+  "raidDifficultyNames": {
+    "normal": {
+      "ko": "보통",
+      "en": "Normal",
+      "de-DE": "Mittel",
+      "es-ES": "Normal",
+      "fr-FR": "Normale",
+      "ja-JP": "普通",
+      "pt-BR": "Médio",
+      "ru-RU": "Средний"
+    },
+    "hard": {
+      "ko": "어려움",
+      "en": "Hard",
+      "de-DE": "Schwer",
+      "es-ES": "Difícil",
+      "fr-FR": "Difficile",
+      "ja-JP": "難しい",
+      "pt-BR": "Difícil",
+      "ru-RU": "Сложный"
     }
   },
   "hardDifficultyNames": {
@@ -986,27 +1283,5 @@ globalThis.NotMeterGlobalRankingCatalog = {
     "pt-BR": "Difícil",
     "ru-RU": "Сложный",
     "zh-TW": "困難"
-  },
-  "raidDifficultyNames": {
-    "normal": {
-      "de-DE": "Mittel",
-      "en": "Normal",
-      "es-ES": "Normal",
-      "fr-FR": "Normale",
-      "ja-JP": "普通",
-      "ko": "보통",
-      "pt-BR": "Médio",
-      "ru-RU": "Средний"
-    },
-    "hard": {
-      "de-DE": "Schwer",
-      "en": "Hard",
-      "es-ES": "Difícil",
-      "fr-FR": "Difficile",
-      "ja-JP": "難しい",
-      "ko": "어려움",
-      "pt-BR": "Difícil",
-      "ru-RU": "Сложный"
-    }
   }
 };

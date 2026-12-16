@@ -273,6 +273,7 @@
     {key:"training-dummy-60s",displayName:"훈련용 허수아비 (1분)",bossNames:["훈련용 허수아비"]},
   ];
   const GLOBAL_DIFFICULTY_GROUPS = [
+    { key: "global-cradle-difficulty", keys: ["global-cradle-normal", "global-cradle-hard"], kind: "expedition" },
     { key: "global-rudra-difficulty", keys: ["global-rudra-normal", "global-rudra-hard"], kind: "raid" },
   ];
   const SNOWFIELD_BOSS_NAMES = ["귀환자 트리톤", "델트라스 (2페이즈)"];
@@ -5852,7 +5853,7 @@
       guide = document.createElement("p"); guide.dataset.globalRankingGuide = "";
       document.querySelector('#ranking-entry-guide .weekly-guide-body').append(guide);
     }
-    guide.textContent = cp ? cp.text(state.locale, "rules") : `${global.t("rules")} ${global.t("averageNote")}`;
+    guide.textContent = usesStageRanking() ? stageRankingLabel(true) : cp ? cp.text(state.locale, "rules") : `${global.t("rules")} ${global.t("averageNote")}`;
     elements["snapshot-caption"].textContent = cp ?
       (state.bossIndex === 0 && dungeon.bosses.length > 1 ? `${global.t("allBossNote").replace(/50/g, "20")} ` : "") + cp.text(state.locale, "history") :
       (state.bossIndex === 0 && dungeon.bosses.length > 1 ? `${global.t("allBossNote")} ` : "") + global.t("averageNote");
@@ -5891,8 +5892,8 @@
       const players = cp ? rows.filter(row => row.job === state.selectedJob).sort((a,b) => a.rank-b.rank) : global.rankedRows(rows, state.selectedJob);
       elements["class-title"].textContent = t("classDps", { job:jobName(state.selectedJob),count:cp ? 20 : 50 });
       elements["class-badge"].textContent = cp ? "TOP 20" : "TOP 50";
-      elements["class-caption"].textContent = cp ? cp.text(state.locale, "intro") : global.t("intro");
-      elements["class-metric-heading"].textContent = "DPS";
+      elements["class-caption"].textContent = usesStageRanking() ? stageRankingLabel(true) : cp ? cp.text(state.locale, "intro") : global.t("intro");
+      elements["class-metric-heading"].textContent = usesCombatTimeRanking() ? t("combatTimeDps") : "DPS";
       renderClassPlayers(players);
       showState(players.length ? "class" : "empty");
     } else {
@@ -7865,11 +7866,11 @@
   }
 
   function usesCombatTimeRanking(dungeonKey = state.dungeonKey) {
-    return dungeonKey === "nightmare-atheron-10" || dungeonKey === "nightmare-vellum-10";
+    return dungeonKey === "nightmare-atheron-10" || dungeonKey === "nightmare-vellum-10" || dungeonKey === "global-nightmare-kaisinel-10";
   }
 
   function formatBattleDuration(seconds, dungeonKey = state.dungeonKey) {
-    return formatDuration(seconds, usesCombatTimeRanking(dungeonKey) || dungeonKey === "nightmare-vellum-10" || dungeonKey === "global-nightmare-zikel-10");
+    return formatDuration(seconds, usesCombatTimeRanking(dungeonKey));
   }
 
   function usesDpsFallbackRanking(dungeonKey = state.dungeonKey) {
@@ -7986,7 +7987,7 @@
   function rankingDuration(player) {
     const duration = Number(player?.U ?? player?.durationSeconds);
     return Number.isFinite(duration) && duration > 0
-      ? state.dungeonKey === "nightmare-vellum-10" ? Math.round(duration * 1000) / 1000 : duration
+      ? usesStageRanking() && usesCombatTimeRanking() ? Math.round(duration * 1000) / 1000 : duration
       : Number.POSITIVE_INFINITY;
   }
 
@@ -8013,7 +8014,7 @@
         return durationDifference;
       }
     }
-    const dpsDifference = state.dungeonKey === "nightmare-vellum-10" ? 0 : usesNormalizedRanking()
+    const dpsDifference = usesCombatTimeRanking() && usesStageRanking() ? 0 : usesNormalizedRanking()
       ? rankingNormalizedDps(right) - rankingNormalizedDps(left)
       : rankingDps(right) - rankingDps(left);
     if (dpsDifference !== 0) {
@@ -8156,7 +8157,7 @@
       const gap = difference < 0.001 - 1e-9 ? `< ${formatDuration(0.001, true)}` : formatDuration(difference, true);
       return { kind: "slower", label: t("combatTimeBehind", { rank, gap }) };
     }
-    if (state.dungeonKey === "nightmare-vellum-10") return null;
+    if (usesCombatTimeRanking() && usesStageRanking()) return null;
     if (difference !== 0 || rankingDps(player) > rankingDps(previousPlayer)) return null;
     if (![player, previousPlayer].every(row => Number.isFinite(Number(row?.X ?? row?.dps)))) return null;
     const lowerDps = rankingDps(player) < rankingDps(previousPlayer);
@@ -8247,6 +8248,8 @@
   }
 
   function rankingBossName(player, bossIndex) {
+    if (isGlobalRanking() && usesStageRanking())
+      return [globalThis.NotMeterGlobalRanking.targetName(player), trialStageLabel(rankingTrialStage(player))].join(" · ");
     const dungeon = currentDungeon();
     const boss = bossIndex > 0 ? dungeon?.bossNames?.[bossIndex - 1] : "";
     const targetName = String(player.T ?? player.targetName ?? "").trim();
@@ -9633,9 +9636,7 @@
   }
 
   function buffDisplayName(buff) {
-    if (isGlobalCombatDetail()) {
-      return localizeDetailGameName(buff.name, "buff", buff.rawCode, buff.code);
-    }
+    if (isGlobalCombatDetail()) return localizeDetailGameName(String(buff.name || ""), "buff", buff.rawCode, buff.code);
     const recordedName = globalThis.NotMeterCombatDetailBuffs.displayName(
       buff,
       state.locale,
@@ -9713,7 +9714,7 @@
 
   async function loadIconAtlases() {
     await Promise.all([
-      ["skill", "20261114-kr-class-buffs"], ["buff", "20261114-kr-class-buffs"],
+      ["skill", "20261114-kr-class-buffs"], ["buff", "20261216-client-buffs"],
     ].map(([type, version]) => {
       if (state.iconAtlases[type]) return;
       if (iconAtlasLoads.has(type)) return iconAtlasLoads.get(type);
@@ -9808,7 +9809,7 @@
     }
     const column = index % Number(manifest.columns);
     const row = Math.floor(index / Number(manifest.columns));
-    element.style.backgroundImage = `url("./assets/icons/${type}-atlas.png?v=20261111-kr-class-buffs")`;
+    element.style.backgroundImage = `url("./assets/icons/${type}-atlas.png?v=20261216-client-buffs")`;
     element.style.backgroundSize =
       `${Number(manifest.columns) * size}px ${Number(manifest.rows) * size}px`;
     element.style.backgroundPosition = `${-column * size}px ${-row * size}px`;
@@ -10810,7 +10811,7 @@
       metric: usesNormalizedRanking() ? "ndps" : "dps", period: state.period,
       periodRange: state.period === "PreviousWeekly" ? formatWeeklyRange(previousWeekRange()) : null,
       periodPending: previousWeekPending() ? t("previousWeekPending") : null,
-      timeBased: usesCombatTimeRanking() || state.dungeonKey === "global-nightmare-zikel-10",
+      timeBased: usesCombatTimeRanking(),
       stageBased: usesStageRanking(),
       cpOptions: global && !cp ? [] : homepageCpTierOptions(),
       cpValue: global && !cp ? "0" : currentCpSelectionValue(),
@@ -10980,18 +10981,21 @@
   }
 
   function usesStageRanking() {
+    if (state.dungeonKey === "global-nightmare-kaisinel-10") return true;
     return !isGlobalRanking() && !archivedRanking() &&
       (FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) || state.dungeonKey === "nightmare-vellum-10");
   }
 
   function rankingTrialStage(player) {
+    if (state.dungeonKey === "global-nightmare-kaisinel-10")
+      return player?.mobCode >= 2980130 && player.mobCode <= 2980139 ? player.mobCode - 2980129 : 0;
     const stage = player?.trialStage;
     const vellum = state.dungeonKey === "nightmare-vellum-10";
     return Number.isSafeInteger(stage) && stage >= (vellum ? 1 : 16) && stage <= (vellum ? 10 : 24) ? stage : 0;
   }
 
   function stageRankingLabel(order = false, dungeonKey = state.dungeonKey) {
-    if (dungeonKey !== "nightmare-vellum-10") return fireTempleRankingLabel(order);
+    if (dungeonKey !== "nightmare-vellum-10" && dungeonKey !== "global-nightmare-kaisinel-10") return fireTempleRankingLabel(order);
     if (!order) return trialStageLabel("1–10");
     const labels = {
       ko: "단계 높은 순 · 같은 단계는 최단 처치 시간순",
