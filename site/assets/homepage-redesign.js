@@ -568,7 +568,7 @@
     setMarkup($(".nm-filter-groups"), group(label("지표", "Metric"), seg("metric", snapshot.metric, [
       ["dps", snapshot.timeBased ? esc(tr("duration")) : "DPS"], ["ndps", "nDPS <small>" + esc(label("버프 보정", "Buff adjusted")) + "</small>", allowNdps ? "" : "disabled"],
     ])) + group(tr("period"), seg("period", snapshot.period, period)) +
-      (difficulty.length ? group(["fire-temple-trial", "fire-temple-trial-24"].includes(snapshot.dungeon) ? api.trialStageLabel("") : label("난이도", "Difficulty"), seg("difficulty", snapshot.dungeon, difficulty)) : ""));
+      (difficulty.length ? group(["global-sunken-temple-1", "global-sunken-temple-2", "fire-temple-trial", "fire-temple-trial-24"].includes(snapshot.dungeon) ? api.trialStageLabel("") : label("난이도", "Difficulty"), seg("difficulty", snapshot.dungeon, difficulty)) : ""));
     $(".cp-caption").textContent = label("CP 구간", "CP bracket");
     setMarkup($(".nm-cp-controls"), `<button type="button" class="cp-all${cp ? "" : " on"}" data-action="cp-all" ${cpPending || !snapshot.cpOptions.length ? "disabled" : ""}>${esc(label("전체", "All"))}</button>
         <div class="cp-box${cp ? " on" : ""}">

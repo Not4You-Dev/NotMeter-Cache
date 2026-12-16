@@ -273,6 +273,7 @@
     {key:"training-dummy-60s",displayName:"훈련용 허수아비 (1분)",bossNames:["훈련용 허수아비"]},
   ];
   const GLOBAL_DIFFICULTY_GROUPS = [
+    { key: "global-sunken-temple-stages", keys: ["global-sunken-temple-1", "global-sunken-temple-2"], kind: "stage2" },
     { key: "global-cradle-difficulty", keys: ["global-cradle-normal", "global-cradle-hard"], kind: "expedition" },
     { key: "global-rudra-difficulty", keys: ["global-rudra-normal", "global-rudra-hard"], kind: "raid" },
   ];
@@ -6088,7 +6089,8 @@
         button.setAttribute("role", "radio");
         button.setAttribute("aria-checked", String(selected));
         button.tabIndex = selected ? 0 : -1;
-        button.textContent = trial ? trialStageLabel(key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? "16" : "24") : global
+        button.textContent = global && key.startsWith("global-sunken-temple-") ? trialStageLabel(key.slice(-1))
+          : trial ? trialStageLabel(key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? "16" : "24") : global
           ? globalThis.NotMeterGlobalRanking.label(globalThis.NotMeterGlobalRanking.catalog.raidDifficultyNames[key.endsWith("-hard") ? "hard" : "normal"])
           : t(key.endsWith("-hard") ? "difficultyHard" : "difficultyNormal");
         fragment.append(button);
@@ -11069,6 +11071,10 @@
     }
     if (dungeon?.key === FIRE_TEMPLE_STAGE_GROUP.key) return dungeonName(DOMESTIC_NOVEMBER_DUNGEONS.find(item => item.key === FIRE_TEMPLE_STATISTICS_KEYS[0]))
       .replace(/\s*[（(][^）)]+[）)]$/, "");
+    if (dungeon?.key === "global-sunken-temple-stages") {
+      const game = globalThis.NotMeterGlobalRanking;
+      return `${game.label(dungeon.names)} (${game.t("stage2").split("·")[0].trim()} · ${trialStageLabel("1")} · ${trialStageLabel("2")})`;
+    }
     if (dungeon?.names) return `${globalThis.NotMeterGlobalRanking.label(dungeon.names)} (${globalThis.NotMeterGlobalRanking.t(dungeon.kind)})`;
     if (dungeon && SUPPORTED_LOCALES.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(dungeon.displayName || DUNGEON_NAMES_EN[dungeon.key] || dungeon.key, locale);
     if (!dungeon) {
