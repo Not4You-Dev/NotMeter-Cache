@@ -93,7 +93,7 @@
   async function loadCatalog() {
     $("map-status").hidden = false; $("map-status").textContent = t("mapLoading");
     try {
-      const response = await fetch(asset("manifest.json?v=20261102-4"), { credentials: "omit", signal: AbortSignal.timeout(20000) });
+      const response = await fetch(asset("manifest.json?v=20261218-1"), { credentials: "omit", signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       manifest = validateManifest(await response.json());
       pets = new Map(manifest.petCatalog.map(pet => [pet.id, pet]));
@@ -142,6 +142,7 @@
   let spawnCounts = new Map(), fieldBosses = new Set();
   function selectMap(item) {
     map = item; outside = false; selected = null; image = null;
+    if (filters.species === "special") { filters.species = "all"; syncFilters(); }
     rememberMap(String(item.id));
     spawnCounts = new Map(); fieldBosses = new Set();
     for (const point of item.spawns) {
@@ -168,7 +169,7 @@
     const query = $("search").value.trim().toLocaleLowerCase(locale);
     const pool = outside ? outsidePets : Array.from(spawnCounts.keys(), id => pets.get(id));
     return pool.filter(pet => core.matches(pet, snapshot, filters.level, filters.species) &&
-      (!query || [name(pet), pet.names.en].some(label => label.toLocaleLowerCase(locale).includes(query))))
+      (!query || Object.values(pet.names).some(label => label.toLocaleLowerCase(locale).includes(query))))
       .sort((a, b) => name(a).localeCompare(name(b), locale));
   }
   function progressAmount(pet, state) {
@@ -229,9 +230,9 @@
   function renderSources(list, empty) {
     const cards = list.map(pet => {
       const state = core.status(pet, snapshot), card = el("article", "pm-src source-card"), head = el("div", "pm-src-hd"), title = el("div");
-      title.append(el("b", "", name(pet)), el("span", "", levelLabel(state)));
+      title.append(el("b", "", name(pet)), el("span", "", pet.special ? t("speciesSpecial") + " · " + levelLabel(state) : levelLabel(state)));
       head.append(picture(pet, 48), title); card.append(head);
-      if (state.known) card.append(progressDetail(pet, state));
+      if (state.known && !pet.special) card.append(progressDetail(pet, state));
       const routes = el("ul");
       routes.append(...sources(pet).map(label => el("li", "", label)));
       card.append(routes);
@@ -577,7 +578,7 @@
     const totals = { max: 0, progress: 0, unowned: 0 };
     for (const pet of manifest.petCatalog) {
       const state = core.status(pet, snapshot);
-      totals[state.max ? "max" : state.level ? "progress" : "unowned"]++;
+      if (state.known) totals[state.max ? "max" : state.level ? "progress" : "unowned"]++;
     }
     $("data-status").querySelectorAll(".pm-sum-bar i").forEach((bar, index) => { bar.style.flex = Object.values(totals)[index]; });
     for (const [key, value] of Object.entries(totals)) $("total-" + key).textContent = value.toLocaleString(locale);
@@ -640,7 +641,9 @@
     $(key + "-filter").addEventListener("click", event => {
       const node = event.target.closest("button[data-filter]");
       if (!node || node.disabled || filters[key] === node.dataset.filter) return;
-      filters[key] = node.dataset.filter; selected = null; syncFilters(); renderList();
+      filters[key] = node.dataset.filter; selected = null; syncFilters();
+      if (key === "species" && filters.species === "special" && !outside) selectOutside();
+      else renderList();
     });
   }
   $("search").addEventListener("input", () => { selected = null; renderList(); });

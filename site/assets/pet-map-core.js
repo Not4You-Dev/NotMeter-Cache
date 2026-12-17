@@ -22,7 +22,7 @@
       if (pet && row[1] > pet.maxLevel) throw new Error("invalidCode");
       progress.set(row[0], { level: row[1], souls: row[2] });
     }
-    if (catalog.some(pet => !progress.has(pet.id))) throw new Error("incomplete");
+    if (catalog.some(pet => !pet.special && !progress.has(pet.id))) throw new Error("incomplete");
     return { capturedAt: data.capturedAt, progress };
   }
   function status(pet, snapshot) {
@@ -53,6 +53,7 @@
     return accepted;
   }
   function species(pet) {
+    if (pet.special) return "special";
     const crystal = /(?:^|\/)Icon_Item_Soulcrystal_(Intellect|Feral|Nature|Trans)\.png$/.exec(pet.crystal || "")?.[1];
     return { Intellect: "cogni", Feral: "fera", Nature: "natura", Trans: "varian" }[crystal] || null;
   }
