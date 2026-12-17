@@ -54,7 +54,7 @@
     const base = "https://notmeter.com/pet-tracker.html";
     const canonical = globalThis.NotMeterI18n?.pageUrl?.(base, locale) || base;
     const description = locale === "en"
-      ? "Find monsters for Pet Insight in Verteron, Altgard and Chaotic Lower Reshanta. Import your pet progress to see which pets you still need."
+      ? "Find Pet Insight monsters across Verteron, Altgard, Eltnen, Morheim and three regions of Reshanta. Check dungeon sources and import your pet progress."
       : [t("exploreSubtitle"), t("exploreBody")].join(" ");
     document.title = locale === "en" ? "AION 2 Pet Tracker and Pet Insight Map | NotMeter" : t("title") + " · NotMeter";
     const link = document.querySelector('link[rel="canonical"]') || document.createElement("link");
