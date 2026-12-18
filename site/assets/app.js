@@ -9582,9 +9582,10 @@
     }
     chip.append(dots);
     const catalog = globalThis.NotMeterSkillTraits;
-    if (skill?.skillCode >= 19000000 && skill.skillCode < 20000000 && isGlobalCombatDetail() && catalog) {
+    const source = skill && isGlobalCombatDetail() && catalog
+      ? globalThis.NotMeterGlobalRanking.traitSkillId(skill.rawSkillCode || skill.skillCode, skill.skillCode) : 0;
+    if (source >= 19000000 && source < 20000000) {
       const locale = state.locale;
-      const source = globalThis.NotMeterGlobalRanking.traitSkillId(skill.rawSkillCode || skill.skillCode, skill.skillCode);
       catalog.load("ww", locale).then(() => {
         const options = catalog.options(source, "ww", locale);
         if (!options.length) return;

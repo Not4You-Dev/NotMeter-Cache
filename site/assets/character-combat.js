@@ -286,6 +286,7 @@
     const player = document?.record?.players?.find(value => Number(value.actorId) === Number(actorId));
     const result = new Map();
     const effects = new Map();
+    let rampageBase = null;
     const remember = (target, code, flags) => {
       if (!target.has(code)) target.set(code, flags.slice());
       else if (target.get(code)?.some((value, index) => value !== flags[index])) target.set(code, null);
@@ -302,10 +303,16 @@
         // Buff-only casts retain an abnormal ID (e.g. 153104501), not the profile's skill ID.
         // Use only the ranked actor's recorded skill flags, never received party buffs.
         const family = Math.floor(raw / 100000) * 10000;
-        const storedFamily = code > 99999999 ? Math.floor(code / 100000) * 10000 : code;
+        const storedFamily = code > 99999999 ? Math.floor(code / 100000) * 10000 :
+          global && family === 19130000 ? root.NotMeterGlobalRanking?.traitSkillId?.(code) ?? code : code;
         // An unmodified secondary effect cannot prove that its source skill has no traits.
+        if (global && family === 19130000 && root.NotMeterGlobalRanking?.traitSource?.(raw) !== family) continue;
         if (storedFamily === family && flags.some(Boolean)) remember(effects, family, flags);
       } else if (code >= 10000000 && code <= 99999999 && raw > 0 && raw <= 99999999) {
+        if (global && code === 19130000 && (raw === 19130000 || raw === 19140000) && !flags.some(Boolean)) {
+          rampageBase = flags;
+          continue;
+        }
         remember(result, code, flags);
         if (global) {
           const api = root.NotMeterGlobalRanking;
@@ -319,6 +326,7 @@
     // A secondary slow/bleed effect can have fewer flags than the actual cast.
     // It must not erase the specialization selection recorded on that cast.
     for (const [code, flags] of effects) if (!result.has(code)) result.set(code, flags);
+    if (rampageBase && !result.has(19130000)) result.set(19130000, rampageBase.slice());
     return result;
   }
 

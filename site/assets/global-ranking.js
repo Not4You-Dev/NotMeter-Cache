@@ -255,8 +255,14 @@
     }).finally(() => { policyRequest = null; });
     return policyRequest;
   }
+  const rampage = 19130000;
+  function rampageBuff(code) {
+    const buff = detailPolicy?.buffs[code];
+    return buff?.[0] === rampage && Boolean(buff[1]) && detailPolicy.skills[Math.trunc(code / 10)]?.[0] === rampage;
+  }
   function traitSource(value) {
     let code = Number(value);
+    if (rampageBuff(code)) return rampage;
     if (!Number.isSafeInteger(code) || code <= 0 || detailPolicy?.buffs[code]) return 0;
     while (code > 99999999) code = Math.trunc(code / 10);
     const report = detailPolicy?.skills[code]?.[0];
@@ -267,6 +273,7 @@
     const code = Number(value);
     const meta = code >= 19000000 && code < 20000000 && detailPolicy?.skills[code];
     const parent = source ? Math.trunc(source / 10000) * 10000 : Number.isInteger(meta?.[3]) ? meta[0] : code;
+    if (parent === rampage && (rampageBuff(report) || detailPolicy?.skills[report]?.[0] === rampage)) return parent;
     return report && ![code, meta?.[0], parent].includes(Number(report)) ? Number(report) : parent;
   }
   async function loadDetailLanguage(locale) {
@@ -323,16 +330,19 @@
   function normalizeDetailSkill(skill) {
     const healingValid = shouldDisplayHealing(skill);
     let raw = Number(skill.rawSkillCode);
-    if (!raw && traitSource(skill.skillCode)) raw = Number(skill.skillCode);
+    if (!raw && (traitSource(skill.skillCode) || detailPolicy?.skills[skill.skillCode]?.[0] === rampage))
+      raw = Number(skill.skillCode);
     const abnormal = raw > 99999999 && detailPolicy?.buffs[raw];
+    const rampageCast = (rampageBuff(raw) || detailPolicy?.skills[raw]?.[0] === rampage) &&
+      traitSkillId(raw, skill.skillCode) === rampage;
     while (Number.isSafeInteger(raw) && raw > 99999999) raw = Math.trunc(raw / 10);
-    const meta = !abnormal && Number.isSafeInteger(raw) ? detailPolicy?.skills[raw] : null;
+    const meta = (!abnormal || rampageCast) && Number.isSafeInteger(raw) ? detailPolicy?.skills[raw] : null;
     const source = meta && traitSource(raw);
-    const matches = meta && ([raw, meta[0]].includes(Number(skill.skillCode)) ||
+    const matches = meta && (rampageCast || [raw, meta[0]].includes(Number(skill.skillCode)) ||
       source && traitSkillId(raw) === Number(skill.skillCode));
     const mask = matches ? meta[3] : null;
     const flags = raw > 0 && Number.isInteger(mask) && mask >= 0 && mask < 32 &&
-      (mask > 0 || meta?.[4] === true || source && !skill.specializationFlags?.length)
+      (mask > 0 || meta?.[4] === true || (source || rampageCast) && !skill.specializationFlags?.length)
       ? Array.from({ length: 5 }, (_, bit) => (mask & (1 << bit)) !== 0)
       : skill.specializationFlags;
     return { ...skill,
