@@ -52,20 +52,33 @@
     return Math.max(0, limit + 1 - rank) * step;
   }
 
-  function excludedDungeon(service) {
-    return service === "Global" ? "global-rudra-normal" : "urugugu-fanaticism-normal";
+  const globalTopDungeons = new Set([
+    "global-cradle-hard", "global-fire-temple-hard", "global-rudra-hard", "global-bakron-hard",
+    "global-sunken-temple-3", "global-nightmare-kaisinel-10", "global-training-dummy-60s",
+  ]);
+  const domesticNormal = "urugugu-fanaticism-normal";
+
+  function countsForTopTen(service, dungeonKey) {
+    return service === "Global" ? globalTopDungeons.has(dungeonKey) : dungeonKey !== domesticNormal;
+  }
+
+  function globalDifficultySummary() {
+    const ranking = globalThis.NotMeterGlobalRanking;
+    return [ranking.t("stage3"), ranking.t("expeditionHard"), ranking.t("raidHard"),
+      ranking.t("nightmare10").replace("1–10", "10"), ranking.label(ranking.dungeon("global-training-dummy-60s").names) + " · " + ranking.t("dummy60")].join("  /  ");
   }
 
   // Old publications include the normal dungeon. Never edit shared dungeon data or join masked names.
   function scopedSnapshot(snapshot, service, data) {
-    const excluded = excludedDungeon(service);
-    if (!snapshot?.contents?.some(c => c.dungeonKey === excluded)) return snapshot;
-    const contents = snapshot.contents.filter(c => c.dungeonKey !== excluded);
+    if (!snapshot?.contents) return snapshot;
+    const contents = snapshot.contents.filter(c => countsForTopTen(service, c.dungeonKey));
     if (service === "Global") {
+      if (!Array.isArray(data?.rows)) return undefined;
+      const eligible = new Set(contents.map(c => c.bossKey));
       // All boss boards are available, including players outside the old overall TOP 10.
       const rows = new Map();
       for (const row of data.rows) {
-        if (row.period !== "all") continue;
+        if (row.period !== "all" || !eligible.has(row.bossKey)) continue;
         if (!rows.has(row.bossKey)) rows.set(row.bossKey, []);
         rows.get(row.bossKey).push(row);
       }
@@ -75,6 +88,8 @@
       })));
       return aggregateWeekly(boards, snapshot, service);
     }
+    if (contents.length === snapshot.contents.length) return snapshot;
+    const excluded = domesticNormal;
 
     // Only the domestic TOP 10 has complete private placements. An unpublished player
     // cannot improve on the original cutoff. Show only proven ranks until the bot refreshes.
@@ -100,14 +115,14 @@
 
   function aggregateWeekly(boards, snapshot, service) {
     if (!boards) return null;
-    const excluded = excludedDungeon(service);
-    const contents = snapshot.contents?.filter(c => c.dungeonKey !== excluded);
+    const contents = snapshot.contents?.filter(c => countsForTopTen(service, c.dungeonKey));
     const jobs = new Map();
     for (const board of boards) {
-      if (board.dungeonKey === excluded) continue;
+      if (!countsForTopTen(service, board.dungeonKey)) continue;
       if (!jobs.has(board.job)) jobs.set(board.job, new Map());
       const players = jobs.get(board.job);
       for (const player of board.players) {
+        if (service === "Global" && board.dungeonKey === "global-nightmare-kaisinel-10" && player.mobCode !== 2980139) continue;
         const { rank, dps, combatPower } = player;
         if (!(rank > 0 && dps > 0 && player.serverId > 0) || !points(snapshot, rank)) continue;
         const hidden = (service === "Global" ? player.nameHidden !== false : player.nameHidden === true) ||
@@ -496,7 +511,8 @@
       surface.dataset.redesign = "";
     }
     const previous = context;
-    if (next.chapter !== "1-1" && next.snapshot?.contents?.some(c => c.dungeonKey === excludedDungeon(next.service))) {
+    if (next.snapshot?.contents && (next.service === "Global" ||
+        next.chapter !== "1-1" && next.snapshot.contents.some(c => c.dungeonKey === domesticNormal))) {
       const snapshot = previous && previous.data === next.data && previous.service === next.service &&
         previous.chapter === next.chapter && previous.snapshot ? previous.snapshot
         : scopedSnapshot(next.snapshot, next.service, next.data);
@@ -516,7 +532,7 @@
     root.querySelector(".crumb span").textContent = label("group");
     root.querySelector(".crumb b").textContent = label("title");
     root.querySelector("h1").textContent = label("title");
-    root.querySelector(".pg p").textContent = label("description");
+    root.querySelector(".pg p").textContent = next.service === "Global" ? globalDifficultySummary() : label("description");
     const periods = root.querySelector(".pg-r .nm-seg");
     periods.setAttribute("aria-label", t("period"));
     const periodOptions = next.chapter === "1-1" && globalThis.NotMeterDomesticChapterRelease
