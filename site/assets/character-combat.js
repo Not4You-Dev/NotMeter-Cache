@@ -282,7 +282,7 @@
     return { row, document: documents.get(row) || await load(row), partial };
   }
 
-  function specializations(document, actorId) {
+  function specializations(document, actorId, global = document?.dungeonKey?.startsWith("global-")) {
     const player = document?.record?.players?.find(value => Number(value.actorId) === Number(actorId));
     const result = new Map();
     const effects = new Map();
@@ -291,7 +291,7 @@
       else if (target.get(code)?.some((value, index) => value !== flags[index])) target.set(code, null);
     };
     for (const recorded of player?.skills || []) {
-      const skill = document?.dungeonKey?.startsWith("global-") && root.NotMeterGlobalRanking
+      const skill = global && root.NotMeterGlobalRanking
         ? root.NotMeterGlobalRanking.normalizeDetailSkill(recorded) : recorded;
       const code = Number(skill.skillCode), raw = Number(skill.rawSkillCode || code);
       const flags = skill.specializationFlags;
@@ -307,6 +307,13 @@
         if (storedFamily === family && flags.some(Boolean)) remember(effects, family, flags);
       } else if (code >= 10000000 && code <= 99999999 && raw > 0 && raw <= 99999999) {
         remember(result, code, flags);
+        if (global) {
+          const api = root.NotMeterGlobalRanking;
+          if (api?.traitSkillId && raw >= 19000000 && raw < 20000000) {
+            const source = api.traitSkillId(raw, code);
+            if (source !== code) remember(effects, source, flags);
+          }
+        }
       }
     }
     // A secondary slow/bleed effect can have fewer flags than the actual cast.
@@ -334,9 +341,21 @@
     result.loadingHistory = false;
     result.historyFailed = false;
     if (!result.document) return result;
+    if (result.row.detailRegion === "ww" || result.document.dungeonKey?.startsWith("global-")) {
+      await root.NotMeterGlobalRanking?.loadDetailPolicy?.();
+      if (!isCurrent()) return null;
+    }
+    const traitKey = result.row.detailRegion === "ww" || result.document.dungeonKey?.startsWith("global-")
+      ? root.NotMeterGlobalRanking?.traitSkillId : null;
     const wanted = skillIds ? new Set(skillIds) : null;
+    const aliases = traitKey && wanted ? [...wanted].filter(code => traitKey(code) !== code) : [];
     const merge = (document, row) => {
-      for (const [code, flags] of specializations(document, row.actorId)) {
+      const selected = specializations(document, row.actorId, row.detailRegion === "ww" || document.dungeonKey?.startsWith("global-"));
+      for (const alias of aliases) {
+        const parent = traitKey(alias);
+        if (!selected.has(alias) && selected.has(parent)) selected.set(alias, selected.get(parent));
+      }
+      for (const [code, flags] of selected) {
         // An explicit empty selection or conflicting cast in a newer fight blocks older builds.
         if ((!wanted || wanted.has(code)) && !result.flags.has(code)) {
           result.flags.set(code, flags);

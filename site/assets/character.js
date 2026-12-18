@@ -3006,10 +3006,18 @@
     host.replaceChildren();
     const skillId = Number(host.dataset.skillId);
     const traits = currentCharacterTraits();
+    const global = currentOfficialRegion() === "ww" && skillId >= 19000000 && skillId < 20000000
+      ? globalThis.NotMeterGlobalRanking : null;
+    const parent = global?.traitSkillId?.(skillId) || skillId;
+    let selectionId = skillId;
+    if (global?.traitSkillId && traits.status === "ready" && !traits.flags.has(skillId)) {
+      selectionId = traits.flags.has(parent) ? parent :
+        Array.from(traits.flags.keys()).find(code => global.traitSkillId(code) === parent) ?? skillId;
+    }
     const flags = traits.status === "ready"
-      ? traits.flags.get(skillId) || (traits.kind === "submitted" ? [false, false, false, false, false] : null) : null;
+      ? traits.flags.get(selectionId) || (traits.kind === "submitted" ? [false, false, false, false, false] : null) : null;
     const known = Array.isArray(flags) && flags.length === 5;
-    const pending = traits.status === "loading" || (traits.loadingHistory && !traits.flags.has(skillId));
+    const pending = traits.status === "loading" || (traits.loadingHistory && !traits.flags.has(selectionId));
     const header = node("div", "character-trait-heading");
     header.append(textNode("small", copy.label), textNode("small", known
       ? `${text.selected} ${flags.filter(Boolean).length} / 5` : pending ? "…" : copy.unknown,
@@ -3048,7 +3056,7 @@
       }
       host.append(textNode("p", state.traitDescriptions?.status === "loading" ? text.loading : text.missing, "character-trait-description-state"));
     }
-    const source = traits.sources?.get(Number(host.dataset.skillId));
+    const source = traits.sources?.get(selectionId);
     if (source && source !== traits.row) {
       const record = characterCombatButton(source);
       record.className = "character-trait-history";
@@ -3076,13 +3084,16 @@
     });
   }
 
-  function ensureSkillTraitDescriptions() {
+  function ensureSkillTraitDescriptions(skills) {
     const api = globalThis.NotMeterSkillTraits;
     const region = currentOfficialRegion(), locale = state.locale;
-    const key = api.key(region, locale);
+    const brawler = region === "ww" && (skills || state.profile?.equipment?.skill?.skillList || [])
+      .some(skill => Number(skill.id) >= 19000000 && Number(skill.id) < 20000000);
+    const key = api.key(region, locale) + (brawler ? "-brawler" : "");
     if (state.traitDescriptions?.key === key) return;
     const request = state.traitDescriptions = { key, status: "loading" };
-    void api.load(region, locale).then(() => { request.status = "ready"; })
+    void Promise.all([api.load(region, locale), brawler && globalThis.NotMeterGlobalRanking?.loadDetailPolicy?.()])
+      .then(() => { request.status = "ready"; })
       .catch(() => { request.status = "error"; }).finally(() => {
         if (state.traitDescriptions === request) refreshCharacterTraits();
       });
@@ -3105,9 +3116,9 @@
   }
 
   function renderSkills(rawSkills) {
-    ensureSkillTraitDescriptions();
     const copy = currentCopy();
     const skills = Array.isArray(rawSkills) ? rawSkills.slice() : [];
+    ensureSkillTraitDescriptions(skills);
     skills.sort((a, b) => Number(b.skillLevel) - Number(a.skillLevel) || String(a.name).localeCompare(String(b.name)));
     const section = createSection("character-skills", "SKILL LIBRARY", copy.skills,
       globalThis.NotMeterSkillTraits.copy(state.locale).description, formatCopy("itemCount", { value: skills.length }));

@@ -22,7 +22,8 @@
         if (effect) return effect[1] >= 0 ? effect : null;
         const abnormal = abnormals?.[value];
         if (abnormal) return abnormal[1] >= 0 ? abnormal : null;
-        const known = variants?.[compactCode(value)];
+        const source = region === "ww" && globalThis.NotMeterGlobalRanking?.traitSource?.(value);
+        const known = variants?.[source || compactCode(value)];
         return known?.[1] > 0 ? known : null;
       }).find(value => value?.[0] === code);
     const level = Number(skill.skillLevel);
@@ -64,7 +65,9 @@
     return result;
   }
   function model(skill, region, locale, buffs = [], actorId = 0, skills = []) {
-    const code = [skill.skillCode, skill.rawSkillCode].map(baseCode).find(value => levelsFor(value, region).length);
+    const code = [skill.skillCode, skill.rawSkillCode].map(value =>
+      baseCode(region === "ww" && globalThis.NotMeterGlobalRanking?.traitSource?.(value) || value))
+      .find(value => levelsFor(value, region).length);
     if (!code) return null;
     const words = data.copy[locale] || data.copy.en;
     let count = recordedCount(skill, code, region);

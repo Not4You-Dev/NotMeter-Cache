@@ -9178,7 +9178,7 @@
   function loadDetailStigma() {
     if (globalThis.NotMeterStigmaTraits || detailStigmaLoad) return;
     detailStigmaLoad = import("./stigma-trait-data.js?v=20261209-regional-traits")
-      .then(() => import("./stigma-traits.js?v=20261023-stigma-shared-buffs"))
+      .then(() => import("./stigma-traits.js?v=20261218-ww-traits"))
       .then(() => {
         if (state.selectedDetail) renderCombatDetail();
       }, error => console.warn("combat specialization unavailable", error))
@@ -9439,7 +9439,7 @@
       }
       if (healingAmount > 0 && isDetailMetricVisible("healing")) strip.append(buildDetailChip(t("healing"), formatInteger(healingAmount)));
       if (!stigma && skill.specializationFlags?.length && isDetailMetricVisible("specialization"))
-        strip.append(buildSpecializationChip(skill.specializationFlags));
+        strip.append(buildSpecializationChip(skill.specializationFlags, undefined, skill));
       chips.append(strip);
       row.append(icon, title, damage, share, track, chips);
       if (multiHit) row.append(multiHit.panel);
@@ -9454,7 +9454,7 @@
         if (stigma && column.key === "specialization") continue;
         const chip = column.key === "multiHit" && multiHit ? multiHit.button
           : column.key === "specialization" && skill.specializationFlags?.length
-          ? buildSpecializationChip(skill.specializationFlags)
+          ? buildSpecializationChip(skill.specializationFlags, undefined, skill)
           : buildDetailChip(t(column.label), column.value(skill), column.color);
         chip.dataset.detailMetric = column.flag || column.key;
         chip.style.minWidth = `min(${column.width}px, 100%)`;
@@ -9567,7 +9567,7 @@
     return chip;
   }
 
-  function buildSpecializationChip(flags, label = t("specialization")) {
+  function buildSpecializationChip(flags, label = t("specialization"), skill = null) {
     const chip = document.createElement("span");
     chip.className = "detail-chip";
     chip.append(document.createTextNode(label));
@@ -9581,6 +9581,18 @@
       dots.append(dot);
     }
     chip.append(dots);
+    const catalog = globalThis.NotMeterSkillTraits;
+    if (skill?.skillCode >= 19000000 && skill.skillCode < 20000000 && isGlobalCombatDetail() && catalog) {
+      const locale = state.locale;
+      const source = globalThis.NotMeterGlobalRanking.traitSkillId(skill.rawSkillCode || skill.skillCode, skill.skillCode);
+      catalog.load("ww", locale).then(() => {
+        const options = catalog.options(source, "ww", locale);
+        if (!options.length) return;
+        const copy = catalog.copy(locale);
+        chip.title = options.map(({ number, description }) =>
+          `${number}. ${flags[number - 1] ? copy.selected : copy.unselected} · ${description}`).join("\n");
+      }).catch(() => {});
+    }
     return chip;
   }
 

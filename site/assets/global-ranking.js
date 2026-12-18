@@ -242,13 +242,39 @@
     "de-DE": "Sonstiger Schaden", "fr-FR": "Autres dégâts", "es-ES": "Otros daños",
     "pt-BR": "Outros danos", "ru-RU": "Прочий урон",
   }, true);
+  let policyRequest;
+  async function loadDetailPolicy() {
+    if (detailPolicy) return detailPolicy;
+    if (!policyRequest) policyRequest = fetch("./assets/global-details/presentation.json?v=20261218-ww-traits", {
+      cache: "force-cache", signal: globalThis.AbortSignal?.timeout?.(15000),
+    }).then(async response => {
+      if (!response.ok) throw new Error("Global detail policy unavailable");
+      const policy = await response.json();
+      if (policy.version !== 1 || !policy.skills || !policy.buffs) throw new Error("Invalid Global detail policy");
+      return detailPolicy = policy;
+    }).finally(() => { policyRequest = null; });
+    return policyRequest;
+  }
+  function traitSource(value) {
+    let code = Number(value);
+    if (!Number.isSafeInteger(code) || code <= 0 || detailPolicy?.buffs[code]) return 0;
+    while (code > 99999999) code = Math.trunc(code / 10);
+    const report = detailPolicy?.skills[code]?.[0];
+    return detailPolicy?.traitSources?.[code] || detailPolicy?.traitSources?.[report] || 0;
+  }
+  function traitSkillId(value, report) {
+    const source = traitSource(value);
+    const code = Number(value);
+    const meta = code >= 19000000 && code < 20000000 && detailPolicy?.skills[code];
+    const parent = source ? Math.trunc(source / 10000) * 10000 : Number.isInteger(meta?.[3]) ? meta[0] : code;
+    return report && ![code, meta?.[0], parent].includes(Number(report)) ? Number(report) : parent;
+  }
   async function loadDetailLanguage(locale) {
     locale = globalThis.NotMeterI18n?.gameLocale(locale) || locale;
     if (!detailLanguages.has(locale)) {
       const [names,icons,policy] = await Promise.all([fetch(`./assets/global-details/${locale}.json?v=20261216-global-brawler`).then(r=>{if(!r.ok)throw new Error("Global language unavailable");return r.json();}),
         detailIcons || fetch("./assets/global-details/icons.json?v=20261216-global-brawler").then(r=>{if(!r.ok)throw new Error("Global icons unavailable");return r.json();}),
-        detailPolicy || fetch("./assets/global-details/presentation.json?v=20261216-global-brawler").then(r=>{if(!r.ok)throw new Error("Global detail policy unavailable");return r.json();})]);
-      if (policy.version !== 1 || !policy.skills || !policy.buffs) throw new Error("Invalid Global detail policy");
+        loadDetailPolicy()]);
       detailLanguages.set(locale,names); detailIcons=icons; detailPolicy=policy;
     }
   }
@@ -297,12 +323,16 @@
   function normalizeDetailSkill(skill) {
     const healingValid = shouldDisplayHealing(skill);
     let raw = Number(skill.rawSkillCode);
+    if (!raw && traitSource(skill.skillCode)) raw = Number(skill.skillCode);
     const abnormal = raw > 99999999 && detailPolicy?.buffs[raw];
-    while (raw > 99999999) raw = Math.trunc(raw / 10);
+    while (Number.isSafeInteger(raw) && raw > 99999999) raw = Math.trunc(raw / 10);
     const meta = !abnormal && Number.isSafeInteger(raw) ? detailPolicy?.skills[raw] : null;
-    const matches = meta && [raw, meta[0]].includes(Number(skill.skillCode));
+    const source = meta && traitSource(raw);
+    const matches = meta && ([raw, meta[0]].includes(Number(skill.skillCode)) ||
+      source && traitSkillId(raw) === Number(skill.skillCode));
     const mask = matches ? meta[3] : null;
-    const flags = Number(skill.rawSkillCode) > 0 && Number.isInteger(mask) && mask >= 0 && mask < 32 && (mask > 0 || meta?.[4] === true)
+    const flags = raw > 0 && Number.isInteger(mask) && mask >= 0 && mask < 32 &&
+      (mask > 0 || meta?.[4] === true || source && !skill.specializationFlags?.length)
       ? Array.from({ length: 5 }, (_, bit) => (mask & (1 << bit)) !== 0)
       : skill.specializationFlags;
     return { ...skill,
@@ -501,6 +531,7 @@
     return world && server ? `${label(world.names)} – ${label(server.names)}` : "";
   }
   globalThis.NotMeterGlobalRanking = { sync, validate, defaultService, characterLink, copy, active, load, loadDetail, detailName, detailIcon, loadDetailLanguage, shouldDisplayBuff, shouldDisplaySkill, shouldDisplayHealing, normalizeDetailSkill, normalizeDefenseRows, state, t, label, catalog, dungeon, rows, rankedRows, characterRows, prepareIdentity, isCurrentWeek, weeklyResetPending, serverName, targetName,
+    loadDetailPolicy, traitSource, traitSkillId,
     pageText: () => active() ? { title: `NotMeter · ${t("title")}`, subtitle: t("intro") } : null,
   };
 })();

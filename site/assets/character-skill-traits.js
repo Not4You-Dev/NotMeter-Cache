@@ -66,7 +66,8 @@
     finally { if (requests.get(id) === request) requests.delete(id); }
   }
   function options(skillId, region, locale) {
-    const rows = catalogs.get(key(region, locale))?.skills?.[String(skillId)];
+    const source = region === "ww" ? globalThis.NotMeterGlobalRanking?.traitSkillId?.(skillId) : null;
+    const rows = catalogs.get(key(region, locale))?.skills?.[String(source || skillId)];
     if (!rows) return [];
     return Array.from({ length: 5 }, (_, index) => {
       const row = rows.find(value => value[0] === index + 1);
@@ -79,7 +80,8 @@
         (name, index) => [name, (words[locale] || words.en)[index]])) };
   }
   function automaticOptions(skillId, region, locale) {
-    return (catalogs.get(key(region, locale))?.automatic?.[String(skillId)] || []).map(row =>
+    const source = region === "ww" ? globalThis.NotMeterGlobalRanking?.traitSkillId?.(skillId) : null;
+    return (catalogs.get(key(region, locale))?.automatic?.[String(source || skillId)] || []).map(row =>
       ({ number: row[0], level: row[1], description: row[2], language: row[3] || "" }));
   }
   globalThis.NotMeterSkillTraits = Object.freeze({ key, load, options, automaticOptions, copy, validate });
