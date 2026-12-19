@@ -2,6 +2,7 @@
   "use strict";
 
   const base = new URL("./character-qr-gear/", document.currentScript.src);
+  const version = new URL(document.currentScript.src).search;
   const imagePath = /^https:\/\/assets\.playnccdn\.com\/static-aion2-gamedata\/resources\/(?:[\w-]+\/)*[\w-]+\.png$/i;
   const stoneIcon = new URL("../character-stone.png", base).href;
   const list = values => Array.isArray(values) ? values.filter(Boolean) : [];
@@ -20,7 +21,7 @@
   }
 
   async function load(file) {
-    const response = await fetch(new URL(file + ".json", base), { credentials: "omit" });
+    const response = await fetch(new URL(file + ".json" + version, base), { credentials: "omit" });
     if (!response.ok) throw new Error("Missing character equipment catalog");
     return response.json();
   }
@@ -518,5 +519,3 @@
 
   window.NotMeterCharacterQrGear = Object.freeze({ render, translations });
 })();
-
-
