@@ -488,7 +488,7 @@
   const state = {
     locale: readLocale(), searchRegion: readSearchRegion(readLocale()), searchResults: [], searchRace: "all", searchComplete: true,
     searchRequest: 0, searchTask: null, searchKey: "", profile: null, profileLoad: null, profileRequest: 0,
-    profileRenderSignature: "",
+    profileKey: "", profileRenderSignature: "",
     globalRegion: readGlobalRegion(), globalServerId: "", globalServers: [], globalServersLoaded: "", globalServersLoading: "", globalServersError: false, globalServersRequest: 0,
     globalServerQuery: "", globalServerRace: "all",
     rankingKey: "", rankingStatus: "idle", rankingRows: [], rankingAvailability: null, rankingLoad: null, rankingPeriod: "weekly",
@@ -945,6 +945,9 @@
     }
   }
 
+  function currentProfileKey(params, serverId, characterId) {
+    return [characterRegionKey(currentOfficialRegion(params), currentGlobalRegion(params)), serverId, characterId].join(":");
+  }
   async function loadProfile(force, refreshOfficial) {
     const params = new URLSearchParams(window.location.search);
     const serverId = Number(params.get("serverId"));
@@ -956,12 +959,16 @@
       return;
     }
     if (state.profileLoad && !force) return state.profileLoad;
+    const retained = state.profileKey === currentProfileKey(params, serverId, characterId);
+    const termsReady = loadProfileTerms();
     const sessionKey = profileSessionKey(region, serverId, characterId, globalRegion);
     const sessionPayload = !force
       ? readSessionPayload(sessionKey, PROFILE_SESSION_TTL_MS)
       : null;
-    if (sessionPayload) applyProfilePayload(sessionPayload, params, serverId, characterId);
-    if ((!refreshOfficial || !state.profile) && !sessionPayload) showProfileState("loading");
+    if (sessionPayload) void termsReady.then(() => {
+      if (requestId === state.profileRequest && !retained) applyProfilePayload(sessionPayload, params, serverId, characterId);
+    });
+    if (!retained && !sessionPayload) showProfileState("loading");
     const refreshSuffix = refreshOfficial ? "&refresh=1" : "";
     const fastSuffix = refreshOfficial ? "" : "&fast=1";
     const requestId = ++state.profileRequest;
@@ -969,17 +976,20 @@
     state.profileLoad = fetchCharacterJson(
       `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}${refreshSuffix}${fastSuffix}`,
       { cache: "no-store" },
-    ).then(data => {
+    ).then(async data => {
+      await termsReady;
+      if (requestId !== state.profileRequest) return false;
       state.profileRefreshPending = Boolean(refreshOfficial && data?.complete === false);
       writeProfileSessionPayload(sessionKey, data);
       applyProfilePayload(data, params, serverId, characterId);
       if (data?.complete === false) void pollProfile(params, region, serverId, characterId, requestId);
       return true;
     }).catch(error => {
-      if (refreshOfficial && state.profile) showProfileState("content");
+      if (requestId !== state.profileRequest) return false;
+      if (state.profileKey === currentProfileKey(params, serverId, characterId)) showProfileState("content");
       else showProfileState("error", error?.message || currentCopy().loadError);
       return false;
-    }).finally(() => { state.profileLoad = null; });
+    }).finally(() => { if (requestId === state.profileRequest) state.profileLoad = null; });
     return state.profileLoad;
   }
 
@@ -1013,16 +1023,17 @@
   }
 
   function applyProfilePayload(data, params, serverId, characterId) {
-    const previousCharacterId = state.profile?.info?.profile?.characterId || "";
-    const nextCharacterId = data?.info?.profile?.characterId || characterId;
-    if (previousCharacterId === nextCharacterId && state.profile?.complete !== false && data?.complete === false) {
+    const key = currentProfileKey(params, serverId, characterId);
+    if (state.profileKey === key && state.profile?.complete !== false && data?.complete === false) {
+      showProfileState("content");
       return;
     }
-    if (previousCharacterId && previousCharacterId !== nextCharacterId) {
+    if (state.profileKey && state.profileKey !== key) {
       state.activeLoadout = null;
       state.activeEquipmentTab = "gear";
     }
-    const renderSignature = profilePayloadSignature(data, characterId);
+    const renderSignature = [key, state.locale, profilePayloadSignature(data, characterId)].join("|");
+    state.profileKey = key;
     state.profile = data;
     const profile = data?.info?.profile || {};
     saveRecent({
@@ -1278,7 +1289,7 @@
       .sort((left, right) => (titleOrder[left.equipCategory] ?? 9) - (titleOrder[right.equipCategory] ?? 9));
     for (const title of equippedTitles) {
       const options = (Array.isArray(title.equipStatList) ? title.equipStatList : [])
-        .map(item => localizeOfficialText(item.desc)).filter(Boolean).join(" · ");
+        .map(item => localizeEffect(item.desc)).filter(Boolean).join(" · ");
       equippedItems.push([
         `${copy.equipped} ${copy.title} · ${titleCategoryLabel(title.equipCategory)}`,
         localizeOfficialText(title.name) || copy.none,
@@ -1933,7 +1944,7 @@
     globalThis.NotMeterStatTooltip?.attach(item, {
       name: statName.replace(/\[[^\]]+\]/g, "").trim(),
       value: formatNumber(stat.value),
-      effects: descriptions.map(localizeOfficialText),
+      effects: descriptions.map(localizeEffect),
     });
     return item;
   }
@@ -2001,7 +2012,7 @@
     sectionHead?.append(headActions);
     if (currentOfficialRegion() !== "ww") stickyControls.append(renderCompactLoadoutSelector(loadoutData, selectedLoadoutType));
     stickyControls.append(tabs);
-    section.append(stickyControls,
+    section.append(stickyControls, renderSetSummary(items, details),
       renderSoulSkillSummary(items, details), renderMagicStoneSummary(items, details), panels);
     return section;
   }
@@ -2023,6 +2034,63 @@
     }
     if (!rows.length) grid.append(textNode("span", copy.emptyOption, "empty-detail"));
     summary.append(heading, grid);
+    return summary;
+  }
+
+  function renderSetSummary(items, details) {
+    const groups = new Map();
+    const missing = [];
+    for (const item of items) {
+      const set = details[item.slotPos]?.set;
+      const id = number(item.id ?? item.itemId);
+      if (!set || (!set.name && !set.bonuses?.length)) {
+        if (id > 0) missing.push(id);
+        continue;
+      }
+      const key = set.id ? "id:" + set.id : set.name ? "name:" + set.name : "slot:" + item.slotPos;
+      if (!groups.has(key)) groups.set(key, { name: set.name, ids: new Set(), count: 0, slots: 0, tiers: new Map() });
+      const group = groups.get(key);
+      group.name ||= set.name;
+      group.count = Math.max(group.count, number(set.equippedCount));
+      group.slots++;
+      if (id > 0) group.ids.add(id);
+      for (const member of Array.isArray(set.items) ? set.items : []) {
+        if (number(member?.id) > 0) group.ids.add(number(member.id));
+      }
+      for (const tier of Array.isArray(set.bonuses) ? set.bonuses : []) {
+        const degree = number(tier?.degree);
+        if (degree <= 0) continue;
+        if (!group.tiers.has(degree)) group.tiers.set(degree, new Set());
+        for (const line of Array.isArray(tier.descriptions) ? tier.descriptions : []) {
+          const effect = localizeEffect(line);
+          if (effect) group.tiers.get(degree).add(effect);
+        }
+      }
+    }
+    if (!groups.size) return document.createDocumentFragment();
+    const terms = profileTerms?.locale === state.locale ? profileTerms : null;
+    const summary = node("section", "equipment-stone-summary character-set-summary");
+    const heading = node("div", "equipment-summary-heading");
+    heading.append(textNode("strong", terms?.ui.sets || (state.locale === "ko" ? "세트 효과" : "Set bonuses")));
+    summary.append(heading);
+    for (const group of groups.values()) {
+      const count = Math.max(group.count, group.slots + missing.filter(id => group.ids.has(id)).length);
+      const entry = node("div", "character-set-entry");
+      const name = terms?.translate(group.name, "set", "arcana") || localizeOfficialText(group.name);
+      const title = textNode("strong", name || "—", "character-set-name");
+      title.append(textNode("span", "×" + count, "character-set-count"));
+      entry.append(title);
+      const tiers = node("ul", "character-set-tiers");
+      for (const [degree, lines] of [...group.tiers].sort(([a], [b]) => a - b)) {
+        const active = degree <= count;
+        const row = node("li", active ? "is-active" : "");
+        const label = (terms?.ui.pieces || "{0}").replace("{0}", degree);
+        row.append(textNode("b", label), textNode("span", [...lines].join(" · ")));
+        tiers.append(row);
+      }
+      entry.append(tiers);
+      summary.append(entry);
+    }
     return summary;
   }
 
@@ -2071,13 +2139,13 @@
     for (const item of items) {
       const detail = details[String(item.slotPos)] || {};
       for (const stone of Array.isArray(detail.magicStoneStat) ? detail.magicStoneStat : []) {
-        const name = localizeOfficialText(stone?.name);
+        const name = localizedStone(stone);
         const rawValue = String(stone?.value ?? "").replace(/,/g, "");
         const match = rawValue.match(/[+-]?\d+(?:\.\d+)?/);
         if (!name || !match) continue;
         const unit = rawValue.includes("%") ? "%" : "";
-        const key = `${name}|${unit}`;
-        const current = totals.get(key) || { name, sourceName: String(stone.name || name), unit, value: 0, count: 0 };
+        const key = `${stone.id || name}|${unit}`;
+        const current = totals.get(key) || { id: stone.id, name, sourceName: String(stone.name || name), unit, value: 0, count: 0 };
         current.value += Number(match[0]);
         current.count += 1;
         totals.set(key, current);
@@ -2199,7 +2267,7 @@
       .map(stone => `${localizeOfficialText(stone.name) || "—"} ${String(stone.value || "")}`.trim());
     const exceedLevel = Math.max(0, Math.trunc(number(item.exceedLevel)));
     return {
-      name: localizeOfficialText(item.name) || "—",
+      name: localizedItem(item) || "—",
       icon: safeImageUrl(item.icon),
       grade: String(item.grade || "Common"),
       enhanceText: `+${number(item.enchantLevel)}`,
@@ -2211,10 +2279,10 @@
   }
 
   function equipmentSnapshotStone(stone, index) {
-    const name = localizeOfficialText(stone?.name) || "—";
+    const name = localizedStone(stone) || "—";
     const rawValue = String(stone?.value || "").replace(/,/g, "").trim();
     const match = rawValue.match(/[+-]?\d+(?:\.\d+)?/);
-    const priority = stoneEffectPriority({ name });
+    const priority = stoneEffectPriority(stone);
     let valueText = rawValue;
     let percentValue = 0;
     if (match) {
@@ -2551,7 +2619,7 @@
       levelText: `+${number(skill.level)}`,
     }));
     return {
-      name: localizeOfficialText(item.name) || "—",
+      name: localizedItem(item) || "—",
       icon: safeImageUrl(item.icon),
       grade: String(item.grade || "Common"),
       enhanceText: `+${number(item.enchantLevel)}`,
@@ -2589,7 +2657,7 @@
     const card = node("article", `equipment-card equipment-grade-${item.grade || "Common"}`);
     const identity = node("div", "equipment-identity");
     const icon = node("div", "equipment-icon");
-    const itemName = localizeOfficialText(item.name);
+    const itemName = localizedItem(item);
     icon.append(createImage(item.icon, itemName));
     const itemCopy = node("div", "equipment-copy");
     const title = node("div", "equipment-title");
@@ -2642,7 +2710,7 @@
       .slice(0, 12);
     for (const stat of stats) {
       const option = node("li", "equipment-soul-stat");
-      option.append(textNode("span", localizeOfficialText(stat.name) || "—"),
+      option.append(textNode("span", stat.name || "—"),
         textNode("b", stat.value || "—"));
       list.append(option);
     }
@@ -2671,7 +2739,7 @@
     if (!entries.length) stones.append(textNode("span", currentCopy().emptyOption, "empty-detail"));
     for (const stone of entries.slice(0, 8)) {
       const tile = node("div", `equipment-stone equipment-stone-grade-${stone.grade || "Common"}${stoneHighlightClass(stone)}`);
-      const stoneName = localizeOfficialText(stone.name);
+      const stoneName = stone.kind === "god" ? localizedItem(stone) : localizedStone(stone);
       tile.append(createStoneImage(stone.icon, stoneName));
       const stoneCopy = node("span");
       stoneCopy.append(textNode("b", stoneName || "—"));
@@ -2716,6 +2784,8 @@
 
   function stoneEffectPriority(stone) {
     const name = String(stone?.sourceName || stone?.name || "").replace(/\s+/g, " ");
+    if (stone?.kind !== "god" && profileTerms?.locale === state.locale
+      && profileTerms.stone({ StatId: stone?.id, Name: name }).boost) return 0;
     if (/피해\s*(?:량\s*)?증폭|Damage\s*(?:Amplification|Boost)|傷害增幅/i.test(name)) return 0;
     if (/공격력|Attack(?:\s*Power)?|攻擊力/i.test(name)) return 1;
     if (/치명타|Crit(?:ical)?|暴擊/i.test(name)) return 2;
@@ -2738,7 +2808,7 @@
     const grid = node("div", "character-arcana-grid");
     for (const item of items.slice().sort((a, b) => Number(a.slotPos) - Number(b.slotPos))) {
       const card = node("article", "character-arcana-card");
-      const itemName = localizeOfficialText(item.name);
+      const itemName = localizedItem(item);
       card.append(createImage(item.icon, itemName));
       const body = node("div");
       const detail = details[String(item.slotPos)] || {};
@@ -2756,7 +2826,7 @@
       grid.append(card);
     }
     if (!items.length) grid.append(textNode("div", copy.none, "character-search-empty"));
-    section.append(renderArcanaSkillSummary(items, details), grid);
+    section.append(renderSetSummary(items, details), renderArcanaSkillSummary(items, details), grid);
     return section;
   }
 
@@ -3189,7 +3259,7 @@
   }
 
   function basicItemOptions(detail) {
-    return statLines(detail?.mainStats);
+    return [...statLines(detail?.mainStats), ...statLines(detail?.surpassStats)];
   }
 
   function statLines(stats) {
@@ -3203,8 +3273,11 @@
     const name = localizeOfficialText(stat?.name);
     let value = stat?.value ?? "";
     if (stat?.minValue && String(stat.minValue) !== String(stat.value)) value = `${stat.minValue}~${stat.value}`;
-    const extra = String(stat?.extra ?? "");
-    if (extra && extra !== "0" && extra !== "0%") value = `${value} (+${extra.replace(/^\+/, "")})`;
+    const extra = String(stat?.extra ?? "").replace(/^\+/, "");
+    if (extra && extra !== "0" && extra !== "0%") {
+      const added = extra.startsWith("-") ? extra : "+" + extra;
+      value = value === "" || (stat.exceed && (value === "0" || value === "0%")) ? added : `${value} (${added})`;
+    }
     return { name, value: String(value) };
   }
 
@@ -3509,9 +3582,35 @@
     if (state.locale === "ko") return "ko";
     return region === "tw" ? "zh" : "ko";
   }
+  let profileTerms;
+  async function loadProfileTerms() {
+    const locale = state.locale;
+    if (profileTerms?.locale === locale) return;
+    try {
+      const terms = await window.NotMeterCharacterQrGear.translations(locale === "vi" ? "vi-VN" : locale);
+      if (locale === state.locale) profileTerms = { ...terms, locale };
+    } catch { if (locale === state.locale) profileTerms = null; }
+  }
+  function localizedItem(item) {
+    const name = profileTerms?.locale === state.locale && profileTerms.itemName(item.id ?? item.itemId, item.name);
+    return name && name !== item.name ? name : localizeOfficialText(item.name);
+  }
+  function localizedStone(stone) {
+    const label = profileTerms?.locale === state.locale && profileTerms.stone({ StatId: stone?.id, Name: stone?.name }).name;
+    return label && label !== stone?.name ? label : localizeOfficialText(stone?.name);
+  }
+  function localizeEffect(value) {
+    const raw = String(value || "").replace(/<[^>]*>/g, "").trim();
+    const translated = profileTerms?.locale === state.locale && profileTerms.description(raw);
+    const text = translated && translated !== raw ? translated : localizeOfficialText(raw);
+    return text.replace(/([+−])\s+\+\s*(?=\d)/g, "$1");
+  }
   async function ensureOfficialNameCatalog() {
+    await Promise.all([loadOfficialNames(), isCharacterView() ? loadProfileTerms() : null]);
+  }
+  async function loadOfficialNames() {
     if (state.locale === "vi") return ensureEnglishNameCatalog();
-    if (state.locale !== "en" && (searchOfficialRegion() === "ww" || currentOfficialRegion() === "ww")) await ensureEnglishNameCatalog();
+    if (state.locale !== "en" && (searchOfficialRegion() === "ww" || currentOfficialRegion() === "ww" || isCharacterView())) await ensureEnglishNameCatalog();
     if (globalThis.NotMeterI18n?.supported.indexOf(state.locale) > 2) return globalThis.NotMeterI18n.loadGame(state.locale);
     if (state.locale === "en") {
       if (!isCharacterView() && elements["character-search-popover"]?.hidden !== false) return null;
@@ -3604,9 +3703,20 @@
   }
   function translateOfficialName(value) {
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
-    if (globalThis.NotMeterI18n?.supported.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(value, locale);
     let original = normalizeOfficialName(value);
+    if (profileTerms?.locale === state.locale) {
+      const translated = profileTerms.translate(original, "stat", "skill", "set", "type", "title", "arcana", "item", "companion");
+      if (translated !== original) return translated;
+    }
+    if (globalThis.NotMeterI18n?.supported.indexOf(locale) > 2) {
+      const direct = globalThis.NotMeterI18n.game(original, locale);
+      const korean = state.koreanNamesByEnglish?.get(original);
+      if (direct !== original || !korean) return direct;
+      const translated = globalThis.NotMeterI18n.game(korean, locale);
+      return translated !== korean ? translated : original;
+    }
     if (!original) return original;
+    const source = original;
     if (locale !== "en") original = state.koreanNamesByEnglish?.get(original) || original;
     if (locale === "en") {
       const guide = globalThis.NotMeterSetupGuideCatalog?.en;
@@ -3621,7 +3731,7 @@
     return String(OFFICIAL_TERMS_KO_TO_ZH_TW[original] ||
       state.officialNameCatalog?.aliases?.[original] ||
       state.officialNameCatalog?.names?.[original] ||
-      original);
+      (/[가-힣]/u.test(source) && state.englishNameCatalog?.names?.[original]) || source);
   }
   function localizeOfficialText(value, skillId = 0) {
     let code = Math.trunc(Number(skillId) || 0);
@@ -3634,7 +3744,7 @@
     if (!original) return "";
     const direct = translateOfficialName(original);
     if (direct !== original) return direct;
-    const match = original.match(/^(.+?)(\s+[+\-]?\d[\d,.]*(?:\.\d+)?%?(?:\s*[~–]\s*[+\-]?\d[\d,.]*%?)?(?:\s*\([^)]*\))?)$/u);
+    const match = original.match(/^(.+?)(\s+[+\-]?\s*\d[\d,.]*(?:\.\d+)?%?(?:\s*[~–]\s*[+\-]?\d[\d,.]*%?)?(?:\s*\([^)]*\))?)$/u);
     if (!match) return original;
     const translatedPrefix = translateOfficialName(match[1]);
     return translatedPrefix === match[1] ? original : `${translatedPrefix}${match[2]}`;
@@ -4076,6 +4186,7 @@
 
   window.NotMeterCharacter = {
     activate,
+    gameText: localizeOfficialText,
     homepageSearch(name) {
       elements["character-search-input"].value = name;
       return search(name);
@@ -4111,7 +4222,7 @@
       }
       applyCopy();
       void ensureOfficialNameCatalog().then(refreshLocalizedContent);
-      if (changed && isCharacterView() && state.profile) void loadProfile(true, false);
+      if (changed && isCharacterView() && (state.profile || state.profileLoad)) void loadProfile(true, false);
     },
   };
 })();

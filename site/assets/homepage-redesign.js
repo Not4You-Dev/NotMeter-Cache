@@ -53,6 +53,9 @@
         ? href + (href.includes("?") ? "&" : "?") + "nm_from=home-" + channel : href;
     }
   });
+  const qrName = { ko: "캐릭터 QR", en: "Character QR", "zh-TW": "角色 QR 碼", "ja-JP": "キャラクターQR",
+    "de-DE": "Charakter-QR", "fr-FR": "QR du personnage", "es-ES": "QR de personaje", "pt-BR": "QR do personagem",
+    "ru-RU": "QR персонажа", vi: "QR nhân vật" };
   const menu = [
     ["랭킹 · 통계", "Rankings · Stats", [
       item("ranking", "던전 랭킹", "bars", "보스·직업·CP 구간별 DPS TOP 20과 상위 %"),
@@ -71,6 +74,7 @@
     ]],
     ["커뮤니티", "Community", [
       item("meter-sharing", "미터 공유", "pair", "직업별로 공유된 미터기 레이아웃과 설정 코드"),
+      item("character-qr", "캐릭터 QR", "qr", "공유받은 QR 이미지로 장비·스탯·스킬 확인"),
     ]],
   ];
   const optimizationRoute = item("optimization", "최적화", "grid", "그래픽 설정과 성능 최적화 가이드", "./optimization.html");
@@ -224,7 +228,7 @@
   const gridIcon = '<span class="nv-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
   const brand = '<a class="nm-logo" href="./"><img src="./assets/notmeter-icon.png" alt=""><span>NotMeter</span></a>';
   const download = () => `<a class="hd-dl" href="?download=1" data-action="download">${esc(label("미터기 다운로드", "Download NotMeter"))}</a>`;
-  const navLabel = route => locale === "ko" ? route.label : route.key === "ranking" ? words()[2] :
+  const navLabel = route => route.key === "character-qr" ? qrName[locale] || qrName.en : locale === "ko" ? route.label : route.key === "ranking" ? words()[2] :
     (navKeys[route.key] && tr(navKeys[route.key])) ||
     shellText({
       "class-top10": "Class TOP 10", "class-performance": "Class DPS Comparison", "boss-resistance": "Boss Resistance",
@@ -233,7 +237,7 @@
     }[route.key] || route.label);
   const menuGroup = group => label(group[0], group[1]);
   const routeKeys = { classTop10: "class-top10", classPerformance: "class-performance", bossResistance: "boss-resistance",
-    contribution: "setup-guide", statEfficiency: "stat-efficiency", fieldBoss: "field-boss", meterSharing: "meter-sharing" };
+    contribution: "setup-guide", statEfficiency: "stat-efficiency", fieldBoss: "field-boss", meterSharing: "meter-sharing", characterQr: "character-qr" };
   const sameNav = route => route.key === (routeKeys[surface] || surface);
   const currentLink = route => sameNav(route) ? ' aria-current="page"' : "";
   const hasRankingScope = () => ["ranking", "classPerformance", "classTop10"].includes(surface);

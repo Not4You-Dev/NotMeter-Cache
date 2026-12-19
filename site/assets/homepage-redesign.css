@@ -234,6 +234,11 @@ body.notmeter-shared-shell .guide-option {
   .live-tag { font-style: normal; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: oklch(0.8 0.14 150 / .15); color: var(--up); font-family: var(--mono); }
   &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a { display: block; padding: 5px 0; font-size: 13.5px; color: var(--fg-2); }
   &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a:hover { color: var(--fg); }
+  .nv-qr i { display: block !important; width: 6px; height: 6px; border: 1.6px solid; border-radius: 1px; }
+  .nv-qr i:nth-child(2) { right: 0; }
+  .nv-qr i:nth-child(3) { bottom: 0; }
+  .nv-qr::after { content: ""; position: absolute; left: 8px; top: 8px; width: 3px; height: 3px; background: currentColor; box-shadow: 3px 3px; }
+  @media (max-width: 860px) and (pointer: coarse) { a[href*="view=character-qr"] { display: none; } }
   .nv-paw i:nth-child(1) { left: 3px; top: 6px; width: 8px; height: 7px; border-radius: 50% 50% 45% 45%; background: currentColor; }
   .nv-paw i:nth-child(2) { display: block; left: 1px; top: 1px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 4px -1px 0 currentColor; }
   .nv-paw i:nth-child(3) { display: block; left: 10px; top: 2px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }

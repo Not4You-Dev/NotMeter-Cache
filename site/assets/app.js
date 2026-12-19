@@ -1780,7 +1780,7 @@
   const pageSurfaces = {
     ranking: "ranking", "class-top10": "classTop10", "class-performance": "classPerformance",
     "setup-guide": "contribution", "boss-resistance": "bossResistance", "stat-efficiency": "statEfficiency",
-    "field-boss": "fieldBoss", artifact: "artifact", "meter-sharing": "meterSharing", character: "character",
+    "field-boss": "fieldBoss", artifact: "artifact", "meter-sharing": "meterSharing", "character-qr": "characterQr", character: "character",
   };
 
   if (globalThis.NotMeterGlobalRanking) globalThis.NotMeterGlobalRanking.resolveRoot = async (force, background = false) => {
@@ -1819,8 +1819,8 @@
     advertisementHistoryActive = window.location.hash === "#google_vignette";
     if (pageView === "character") {
       openCharacterView();
-    } else if (pageView === "meter-sharing") {
-      openOptimizationView();
+    } else if (pageView === "meter-sharing" || pageView === "character-qr") {
+      openOptimizationView(pageView);
     } else if (pageView === "artifact") {
       openArtifactView();
     } else if (pageView === "field-boss") {
@@ -2325,7 +2325,7 @@
     }
     if (view === "field-boss") return openFieldBossView();
     if (view === "artifact") return openArtifactView();
-    if (view === "meter-sharing") return openOptimizationView();
+    if (view === "meter-sharing" || view === "character-qr") return openOptimizationView(view);
     if (view === "stat-efficiency") return openStatEfficiencyView();
     if (view === "character") return openCharacterView();
     closeFieldBossView();
@@ -2564,6 +2564,23 @@
 
   globalThis.NotMeterStatsLocalization = Object.freeze({
     gameName: localizeGameName,
+    ready: ensureLocaleGameData,
+    recordDungeon(value) {
+      if (state.locale === "ko") return localizeGameName(value, "map");
+      const rudra = globalThis.NotMeterRudraChallenge;
+      if (value === rudra?.text("ko").name) return rudra.text(state.locale).name;
+      const source = String(value || "").replace(/\s+/g, "");
+      const dungeon = DOMESTIC_NOVEMBER_DUNGEONS.find(d => d.displayName.replace(/\s+/g, "") === source);
+      const names = state.locale === "zh-TW" ? DUNGEON_NAMES_ZH_TW : DUNGEON_NAMES_EN;
+      if (value === FIRE_TEMPLE_STAGE_GROUP.displayName || FIRE_TEMPLE_STATISTICS_KEYS.includes(dungeon?.key)) {
+        const title = names[FIRE_TEMPLE_STATISTICS_KEYS[0]].split(/[（(]/)[0].trim();
+        const stage = source.match(/\((\d+)단계\)$/)?.[1];
+        return stage ? title + " (" + trialStageLabel(stage) + ")" : title;
+      }
+      if (value === "악몽") return state.locale === "zh-TW" ? "惡夢" : globalThis.NotMeterI18n.text("Nightmare", state.locale);
+      if (dungeon && names[dungeon.key]) return globalThis.NotMeterI18n.game(names[dungeon.key], state.locale);
+      return localizeGameName(value, "map");
+    },
   });
 
   globalThis.NotMeterRankingCombatDetail = Object.freeze({
@@ -3157,8 +3174,13 @@
     window.NotMeterCharacter?.activate();
   }
 
-  function openOptimizationView() {
-    if (leaveArchivedRanking("meter-sharing")) return;
+  function openOptimizationView(view) {
+    if (leaveArchivedRanking(view)) return;
+    const qr = view === "character-qr";
+    if (qr && state.surfaceMode === "meterSharing") window.NotMeterSharing?.close();
+    if (!qr && state.surfaceMode === "characterQr") window.NotMeterCharacterQr?.close();
+    document.getElementById("meter-sharing-root").hidden = qr;
+    document.getElementById("character-qr-root").hidden = !qr;
     closeFieldBossView();
     closeArtifactView();
     closeClassTop10View();
@@ -3167,7 +3189,7 @@
     closeBossResistanceView();
     closeStatEfficiencyView();
     closeCombatDetail();
-    state.surfaceMode = "meterSharing";
+    state.surfaceMode = qr ? "characterQr" : "meterSharing";
     document.body.classList.add("optimization-view");
     elements["optimization-surface"].hidden = false;
     elements["optimization-button"].classList.add("active");
@@ -3178,11 +3200,12 @@
   }
 
   function closeOptimizationView() {
-    if (state.surfaceMode !== "meterSharing") {
+    if (!isSharingView()) {
       return;
     }
     state.surfaceMode = "ranking";
     document.body.classList.remove("optimization-view");
+    window.NotMeterCharacterQr?.close();
     window.NotMeterSharing?.close();
     elements["optimization-surface"].hidden = true;
     elements["optimization-button"].classList.remove("active");
@@ -3190,12 +3213,17 @@
     updatePageIdentity();
   }
 
+  function isSharingView() {
+    return state.surfaceMode === "meterSharing" || state.surfaceMode === "characterQr";
+  }
+
   function ensureOptimizationFrame() {
+    if (state.surfaceMode === "characterQr") return window.NotMeterCharacterQr.activate(state.locale, jobName);
     window.NotMeterSharing?.activate({locale: state.locale, jobName, serverLabel});
   }
 
   function syncOptimizationFrameLocale() {
-    if (state.surfaceMode === "meterSharing") ensureOptimizationFrame();
+    if (isSharingView()) ensureOptimizationFrame();
     document.querySelector('[data-meter-sharing-label]').textContent = window.NotMeterSharing?.pageText(state.locale).title || "Meter 공유";
   }
 
@@ -6543,7 +6571,7 @@
     if (state.surfaceMode === "character") {
       return;
     }
-    if (state.surfaceMode === "meterSharing") {
+    if (isSharingView()) {
       ensureOptimizationFrame();
       return;
     }
@@ -10726,7 +10754,7 @@
             ? "classPerformancePageSubtitle"
           : "subtitle");
     const globalRankingText = globalThis.NotMeterGlobalRanking?.pageText();
-    const sharingText = optimization ? window.NotMeterSharing?.pageText(state.locale) : null;
+    const sharingText = state.surfaceMode === "characterQr" ? window.NotMeterCharacterQr.pageText(state.locale) : optimization ? window.NotMeterSharing?.pageText(state.locale) : null;
     const pageView = Object.keys(pageSurfaces).find(view => pageSurfaces[view] === state.surfaceMode);
     const pageTitle = globalThis.NotMeterPageMetadata?.(state.locale, pageView);
     document.title = (state.locale === "en" && pageTitle) || sharingText?.title || globalRankingText?.title || title;
