@@ -12,6 +12,8 @@
   const languages = new Map();
   let sequence = 0;
   const sessions = new WeakMap();
+  const folds = new WeakMap();
+  const defense = new Set(["ArmorDefense", "Block", "CriticalResist", "Evasion", "PvPEvasion", "PvPDamageDefense", "PvPBlock", "PvPCriticalResist"]);
 
   function el(tag, style, value) {
     const node = document.createElement(tag);
@@ -47,9 +49,10 @@
     const ui = Object.hasOwn(labels.ui, language) ? labels.ui[language] : labels.ui.en;
     const tables = new Map();
     const stones = new Map();
-    for (const [id, boost, names] of labels.stones) {
+    for (const [order, [id, boost, names]] of labels.stones.entries()) {
+      const option = { name: names[target] || names[1], boost, order, defense: defense.has(id) };
       for (const term of [id, ...names]) {
-        if (term) stones.set(key(term), { name: names[target] || names[1], boost });
+        if (term) stones.set(key(term), option);
       }
     }
     function table(domain) {
@@ -178,45 +181,70 @@
     return { container, content };
   }
 
-  function profileSummary(profile, { ui, translate, stone, amount }) {
+  function stoneTotals(stones, { stone, amount }) {
+    const grid = el("div", "totals");
+    const entries = stones.map(entry => ({ entry, option: stone(entry) }));
+    const order = (a, b) => (a.option.order ?? Infinity) - (b.option.order ?? Infinity);
+    const boosts = entries.filter(x => x.option.boost).sort((a, b) => b.entry.Value - a.entry.Value || order(a, b));
+    const other = entries.filter(x => !x.option.boost).sort(order);
+    function column(rows, boost = false) {
+      const col = el("div", boost ? "boosts" : "column");
+      for (const { entry, option } of rows) {
+        const line = el("div", "total");
+        const value = amount.format(entry.Value) + (entry.Percent ? "%" : "");
+        const label = el("span", "stat", option.name);
+        if (entry.Count > 1) label.title = option.name + "  ×" + text(entry.Count);
+        line.append(label, el("b", boost ? "gold" : "bonus", value));
+        col.append(line);
+      }
+      return col;
+    }
+    if (boosts.length) grid.append(column(boosts, true));
+    if (other.length) {
+      const group = el("div", "regular");
+      const left = other.filter(x => !x.option.defense);
+      const right = other.filter(x => x.option.defense);
+      if (left.length && right.length) group.append(column(left), column(right));
+      else {
+        const half = Math.ceil(other.length / 2);
+        group.append(column(other.slice(0, half)));
+        if (half < other.length) group.append(column(other.slice(half)));
+      }
+      grid.append(group);
+    }
+    return grid;
+  }
+
+  function profileSummary(profile, local, language) {
+    const { ui, translate } = local;
     const fragment = document.createDocumentFragment();
     const fields = el("dl", "info");
     function field(name, items) {
-      if (!items.length) return;
       const value = el("dd", "values");
+      if (!items.length) items.push(el("span", "muted", "—"));
       value.append(...items);
       fields.append(el("dt", "label", name), value);
     }
-    if (profile.AppearanceTitle) field(ui.appearance, [el("span", "display", translate(profile.AppearanceTitle, "title"))]);
-    field(ui.titles, list(profile.Titles).map(title => el("span", "equipped", translate(title, "title"))));
+    field(ui.appearance, profile.AppearanceTitle ? [el("span", "display", translate(profile.AppearanceTitle, "title"))] : []);
+    const titles = list(profile.Titles).map(title => translate(title, "title"));
+    field(ui.titles, titles.length ? [el("span", "equipped", titles.join("   ·   "))] : []);
     field(ui.sets, list(profile.Sets).map(set => {
       const node = el("span", "set", translate(set.Name, "set", "arcana"));
-      node.append(el("b", "number", "×" + text(set.Equipped)));
-      if (set.Active > 0) node.append(el("span", "active", ui.pieces.replace("{0}", text(set.Active))));
+      node.title = node.textContent + "  ×" + text(set.Equipped);
+      node.append(el("span", "active", ui.pieces.replace("{0}", text(set.Active))));
       return node;
     }));
-    if (fields.childElementCount) fragment.append(fields);
-    if (profile.MissingDetails > 0) fragment.append(el("p", "warn", ui.incomplete.replace("{0}", text(profile.MissingDetails))));
+    fragment.append(fields);
     const stones = list(profile.Stones);
-    if (stones.length) {
-      const { container, content } = fold(ui.totals, stones.length);
-      const emblem = el("img", "stone-icon");
-      emblem.alt = "";
-      emblem.src = stoneIcon;
-      container.firstElementChild.prepend(emblem);
-      const grid = el("div", "totals");
-      for (const entry of stones) {
-        const option = stone(entry);
-        const line = el("div", "total");
-        const value = amount.format(entry.Value) + (entry.Percent ? "%" : "");
-        line.append(el("span", "stat", option.name));
-        if (entry.Count > 1) line.append(el("span", "count", "×" + text(entry.Count)));
-        line.append(el("b", option.boost ? "gold" : "bonus", value));
-        grid.append(line);
-      }
-      content.append(grid);
-      fragment.append(container);
-    }
+    const unit = language === "ko" ? "종" : ["ja-JP","zh-TW"].includes(language) ? "種" : "";
+    const { container, content } = fold(ui.totals, stones.length ? stones.length + unit : "", el("span", "rule"));
+    const emblem = el("img", "stone-icon");
+    emblem.alt = "";
+    emblem.src = new URL("../superior-manastone.png", base).href;
+    container.firstElementChild.prepend(emblem);
+    content.append(stones.length ? stoneTotals(stones, local) : el("span", "muted", "—"));
+    if (profile.MissingDetails > 0) content.append(el("p", "warn", ui.incomplete.replace("{0}", text(profile.MissingDetails))));
+    fragment.append(container);
     return fragment;
   }
 
@@ -224,14 +252,22 @@
     return local.itemName(item.Id, item.Detail?.Arcana?.Name || item.Name) || "#" + text(item.Id);
   }
 
-  function icon(item, name, thumb) {
+  function breakthrough(stage) {
+    const badge = el("span", "breakthrough", stage);
+    badge.classList.toggle("cqg-high", stage >= 6);
+    badge.classList.toggle("cqg-seven", stage === 7);
+    return badge;
+  }
+
+  function icon(item, name, thumb, local) {
     const frame = el("span", item.IsArcana ? "art" : "icon");
     frame.setAttribute("aria-hidden", "true");
-    frame.append(el("span", "fallback", name));
+    frame.append(el("span", "fallback", item.IsArcana && item.Detail?.Category ?
+      local.translate(item.Detail.Category, "type", "arcana") : name));
     picture(frame, item.Icon, false, item.IsArcana ? { thumb, slot: item.Slot } : null);
     if (!thumb) {
       if (item.IsArcana) frame.append(el("span", "slot", String(Number(item.Slot) - 40).padStart(2, "0")));
-      if (item.Exceed > 0) frame.append(el("span", "breakthrough", item.Exceed));
+      if (item.Exceed > 0) frame.append(breakthrough(item.Exceed));
       if (item.Enchant > 0 || item.IsArcana) frame.append(el("span", "enchant", "+" + text(item.Enchant)));
     }
     return frame;
@@ -241,8 +277,8 @@
     const rows = list(entries);
     if (!rows.length) return;
     const { ui, translate, stone, description } = local;
-    const block = el("div", "block");
-    block.append(el("h4", "heading", heading));
+    const block = el("div", group ? "block " + group : "block");
+    if (heading) block.append(el("h4", "heading", heading));
     for (const entry of rows) {
       const option = group === "stones" && stone(entry);
       const highlighted = option?.boost && /^(?:\+)?100$/.test(text(entry.Value));
@@ -252,7 +288,11 @@
       const name = option ? option.name : translate(entry.Name, domain, "arcana");
       const label = el("span", "stat", name);
       if (entry.Added) label.append(el("small", "active", ui.added));
-      row.append(label, el("b", "amount", entry.Value));
+      const value = text(entry.Value);
+      const split = value.indexOf(" (");
+      const amount = el("b", "amount", split > 0 ? value.slice(0, split) : value);
+      if (split > 0) amount.append(el("span", "bonus", value.slice(split)));
+      row.append(label, amount);
       block.append(row);
       if (entry.Description) block.append(el("p", "note", description(entry.Description)));
     }
@@ -264,11 +304,11 @@
     const bonuses = list(detail.Bonuses);
     if (!set && !bonuses.length) return;
     const block = el("div", "block");
-    const title = el("h4", "heading", ui.sets);
+    const title = el("h4", "heading", detail.Arcana && set ? "" : ui.sets);
     if (set) {
       const pieceCount = list(detail.Arcana?.Pieces).length;
       const count = pieceCount ? text(set.Equipped) + "/" + pieceCount : "×" + text(set.Equipped);
-      title.append(el("span", "set-name", translate(set.Name, "set", "arcana") + " " + count));
+      title.append(el("span", "set-name", translate(set.Name, "set", "arcana")), el("span", "quantity", count));
     }
     block.append(title);
     for (const bonus of bonuses) {
@@ -281,16 +321,12 @@
     parent.append(block);
   }
 
-  function arcanaDetails(parent, arcana, { ui, translate }) {
-    const pieces = list(arcana.Pieces);
-    if (pieces.length) {
-      const { container, content } = fold(ui.setPieces, pieces.filter(item => item.Equipped).length + "/" + pieces.length);
-      container.open = false;
-      for (const part of pieces) {
-        content.append(el("div", part.Equipped ? "piece active" : "piece muted", translate(part.Name, "arcana", "item")));
-      }
-      parent.append(container);
-    }
+  function arcanaDetails(parent, arcana, { ui, translate }, item, rate) {
+    const metrics = el("div", "metrics");
+    if (arcana.Race) metrics.append(el("span", null, ui.race + " " + translate(arcana.Race, "arcana", "type")));
+    metrics.append(el("span", null, ui.enchant + " " + (arcana.MaxEnchant ? text(item.Enchant) + "/" + text(arcana.MaxEnchant) : "+" + text(item.Enchant))));
+    if (rate) metrics.append(el("span", null, ui.soul + " " + rate + "%"));
+    parent.append(metrics);
     const flags = el("div", "flags");
     for (const [source, label] of Object.entries({
       Trade: ui.trade, PersonalTrade: ui.personalTrade, Storage: ui.storage,
@@ -299,6 +335,18 @@
       if (typeof arcana[source] === "boolean") flags.append(el("span", arcana[source] ? "available" : "unavailable", label));
     }
     if (flags.childElementCount) parent.append(flags);
+    const pieces = list(arcana.Pieces);
+    if (pieces.length) {
+      const { container, content } = fold(ui.setPieces, pieces.filter(part => part.Equipped).length + "/" + pieces.length);
+      container.open = false;
+      for (const part of pieces) {
+        content.append(el("div", part.Equipped ? "piece active" : "piece muted", translate(part.Name, "arcana", "item")));
+      }
+      container.ontoggle = () => {
+        if (container.open) container.scrollIntoView({ block: "nearest" });
+      };
+      parent.append(container);
+    }
   }
 
   function detailPanel(item, local) {
@@ -308,22 +356,31 @@
     const name = itemName(item, local);
     const panel = document.createDocumentFragment();
     const header = el("div", "header");
-    const title = el("div", "name", name);
-    if (item.Enchant > 0 || arcana) title.append(el("span", "gold", "+" + text(item.Enchant) + (arcana?.MaxEnchant ? "/" + text(arcana.MaxEnchant) : "")));
-    if (item.Exceed > 0) title.append(el("span", "cyan", ui.exceed + " " + text(item.Exceed)));
+    const title = el("div", "name");
+    if (item.Exceed > 0) {
+      const badge = breakthrough(item.Exceed);
+      badge.title = ui.exceed + " " + text(item.Exceed);
+      title.append(badge);
+    }
+    title.append(el("span", "item-name", name));
+    if (item.Enchant > 0 || arcana) title.append(el("span", "gold", "+" + text(item.Enchant)));
     const rate = text(detail?.SoulRate).trim().replace(/%$/, "");
-    const rateInHeader = rate && !list(detail?.Soul).length && (arcana || !list(detail?.Skills).length);
-    const metadata = [
+    const rateInHeader = rate && !arcana && !list(detail?.Soul).length && !list(detail?.Skills).length;
+    const category = [
       translate(detail?.Grade || item.Grade, "type", "arcana"),
-      translate(detail?.Category, "type", "arcana"),
+      translate(key(detail?.Category) === "boots" ? "Shoes" : detail?.Category, "type", "arcana")
+    ].filter(Boolean).join(" · ");
+    const metadata = [
       detail?.Level > 0 && ui.level + " " + text(detail.Level),
       detail?.EquipLevel > 0 && ui.required + " " + text(detail.EquipLevel),
-      arcana?.Race && ui.race + " " + translate(arcana.Race, "arcana", "type"),
       rateInHeader && ui.soul + " " + rate + "%"
     ];
     const info = el("div", "identity");
-    info.append(title, el("div", "meta", metadata.filter(Boolean).join(" · ")));
-    header.append(icon(item, name, true), info);
+    if (!arcana) info.append(title);
+    if (category) info.append(el("div", "category", category));
+    if (arcana) info.append(title);
+    if (metadata.some(Boolean)) info.append(el("div", "meta", metadata.filter(Boolean).join(" · ")));
+    header.append(icon(item, name, true, local), info);
     panel.append(header);
     if (!detail) {
       panel.append(el("p", "note", ui.missing));
@@ -334,17 +391,17 @@
     if (!list(detail.Soul).length && arcana?.ExtraStats > 0 && arcana.ExtraStats < basic.length) {
       extra.unshift(...basic.splice(-arcana.ExtraStats));
     }
-    effects(panel, ui.base, basic, local);
-    effects(panel, ui.exceed, detail.Breakthrough, local);
-    effects(panel, ui.extra, extra, local);
-    effects(panel, ui.soul + (rate ? " · " + rate + "%" : ""), detail.Soul, local);
+    effects(panel, arcana ? "" : ui.base, basic, local);
+    effects(panel, ui.exceed, detail.Breakthrough, local, "extra");
+    effects(panel, ui.extra, extra, local, "extra");
+    effects(panel, ui.soul + (rate && !arcana ? " · " + rate + "%" : ""), detail.Soul, local, "soul");
     const skillsRate = rate && !rateInHeader && !list(detail.Soul).length ? " · " + rate + "%" : "";
-    const count = arcana?.MaxSkills > 0 ? " · " + list(detail.Skills).length + "/" + text(arcana.MaxSkills) : skillsRate;
+    const count = arcana ? " · " + list(detail.Skills).length + (arcana.MaxSkills ? "/" + text(arcana.MaxSkills) : "") : skillsRate;
     effects(panel, ui.skills + count, detail.Skills, local, "skills");
     effects(panel, ui.stones, detail.Stones, local, "stones");
     effects(panel, ui.godstones, detail.GodStones, local, "godstones");
     setDetails(panel, detail, local);
-    if (arcana) arcanaDetails(panel, arcana, local);
+    if (arcana) arcanaDetails(panel, arcana, local, item, rate);
     return panel;
   }
 
@@ -373,6 +430,7 @@
       anchor?.classList.remove("cqg-pinned");
       anchor = null;
       pinned = false;
+      card.classList.remove("cqg-fixed");
       if (card.matches(":popover-open")) card.hidePopover();
       card.remove();
     }
@@ -409,6 +467,8 @@
       pinned = true;
       clearTimeout(timer);
       anchor?.classList.add("cqg-pinned");
+      card.classList.add("cqg-fixed");
+      if (card.isConnected) place();
     }
     function show(button, item, select) {
       clearTimeout(timer);
@@ -422,6 +482,7 @@
       if (select) pin();
       anchor.setAttribute("aria-expanded", "true");
       card.setAttribute("aria-label", itemName(item, local));
+      card.classList.toggle("cqg-arcana-tip", !!item.IsArcana);
       content.replaceChildren(detailPanel(item, local));
       root.append(card);
       card.showPopover();
@@ -447,6 +508,11 @@
       button.setAttribute("aria-expanded", "false");
       button.onpointerenter = () => show(button, item, false);
       button.onpointerleave = leave;
+      button.addEventListener("wheel", event => {
+        if (anchor !== button || card.scrollHeight <= card.clientHeight || event.ctrlKey) return;
+        event.preventDefault();
+        card.scrollTop += event.deltaY * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? card.clientHeight : 1);
+      }, { passive: false });
       button.onfocus = () => show(button, item, false);
       button.onblur = leave;
       button.onclick = () => show(button, item, true);
@@ -473,16 +539,28 @@
     const profile = snapshot.Profile;
     const gear = list(profile.Gear);
     const arcana = list(profile.Arcana);
-    const fragment = profileSummary(profile, local);
+    const fragment = profileSummary(profile, local, language);
+    let selected;
     function tile(item) {
       const button = el("button", item.IsArcana ? "tile card" : "tile");
       const name = itemName(item, local);
       button.type = "button";
+      if (!item.IsArcana) {
+        button.dataset.grade = text(item.Grade);
+        const select = () => {
+          selected?.classList.remove("cqg-selected");
+          selected = button;
+          selected.classList.add("cqg-selected");
+        };
+        button.addEventListener("pointerenter", select);
+        button.addEventListener("focus", select);
+        if (!selected) select();
+      }
       button.setAttribute("aria-label", [
         name, item.Exceed > 0 && ui.exceed + " " + text(item.Exceed),
         item.Enchant > 0 && ui.enchant + " +" + text(item.Enchant)
       ].filter(Boolean).join(" · "));
-      button.append(icon(item, name, false));
+      button.append(icon(item, name, false, local));
       if (item.IsArcana) button.append(el("span", "caption", name));
       tooltip.attach(button, item);
       return button;
@@ -514,6 +592,16 @@
       content.append(grid);
       fragment.append(container);
     }
+    if (!folds.has(snapshot)) folds.set(snapshot, new Set());
+    const collapsed = folds.get(snapshot);
+    fragment.querySelectorAll(".cqg-fold").forEach((section, index) => {
+      section.open = !collapsed.has(index);
+      section.ontoggle = () => {
+        if (!section.isConnected) return;
+        if (section.open) collapsed.delete(index);
+        else collapsed.add(index);
+      };
+    });
     root.replaceChildren(fragment);
   }
 

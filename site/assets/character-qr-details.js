@@ -21,6 +21,12 @@
     : phrases(lang)[["stats", "insight", "pantheon"].indexOf(tab) + 1];
   const list = values => Array.isArray(values) ? values : [];
   const cache = new Map();
+  const selections = new WeakMap();
+
+  function state(snapshot) {
+    if (!selections.has(snapshot)) selections.set(snapshot, { closed: new Set() });
+    return selections.get(snapshot);
+  }
 
   function available(tab, snapshot) {
     if (tab === "stats") return !!snapshot?.Sheet?.Values;
@@ -78,19 +84,24 @@
     return cell;
   }
 
-  function pages(numbers, active, text, change) {
+  function pages(numbers, active, current, text, change, presets) {
     const strip = el("div", "pages");
     const group = el("div", "segments");
-    if (active > 0 && numbers.includes(active)) strip.append(el("span", "current", text + " " + active));
+    if (!presets && active > 0 && numbers.includes(active)) strip.append(el("span", "current", text + " " + active));
     numbers.forEach((page, i) => {
       const b = button("page", page || text, () => {
         selected(group, i);
         change(page);
       });
-      if (page === active) b.setAttribute("aria-current", "true");
+      if (page === active) {
+        b.setAttribute("aria-current", "true");
+        if (presets && page) b.title = text + " " + page;
+      }
+      if (presets && !presets.some(p => p.Page === page)) b.classList.add("cqd-unpopulated");
+      if (!page) b.classList.add("cqd-unnumbered");
       group.append(b);
     });
-    selected(group, Math.max(0, numbers.indexOf(active)));
+    selected(group, Math.max(0, numbers.indexOf(current)));
     strip.append(group);
     return strip;
   }
@@ -103,8 +114,9 @@
     const percentage = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const familyBar = el("div", "families");
     const panel = el("section", "insight");
-    let page = Pages.includes(ActivePage) ? ActivePage : Pages[0];
-    let family = 2;
+    const memory = state(snapshot);
+    let page = memory.insight ?? (Pages.includes(ActivePage) ? ActivePage : Pages[0]);
+    let family = memory.family ?? 2;
     const slots = id => list(Families[id]?.Panels?.[page]);
     const grade = n => Number.isInteger(n) && n >= 1 && n <= 6 ? String(n) : "0";
 
@@ -141,7 +153,7 @@
       familyBar.replaceChildren();
       t.Families.forEach((name, index) => {
         const id = index + 2;
-        const choice = button("family", null, () => { family = id; show(); });
+        const choice = button("family", null, () => { memory.family = family = id; show(); });
         const emblem = el("span", "medallion");
         emblem.append(tile("emblem", index, 5, 1));
         slots(id).slice(0, 9).forEach((entry, slot) => {
@@ -158,7 +170,9 @@
       show();
     }
 
-    root.append(pages(Pages, ActivePage, t.Using, n => { page = n; drawFamilies(); }), familyBar, panel);
+    const content = el("div", "insight-content");
+    content.append(familyBar, panel);
+    root.append(pages(Pages, ActivePage, page, t.Using, n => { memory.insight = page = n; drawFamilies(); }), content);
     drawFamilies();
   }
 
@@ -169,14 +183,17 @@
     const stats = data.sheet.Labels[locale].Stats;
     const using = data.insight.Locales[locale].Using;
     const { ActivePage, Pages } = snapshot.Pantheon;
+    const memory = state(snapshot);
     const id = snapshot.Profile.Key.Region === "WW" ? "GlobalId" : "RegionalId";
     const items = new Map(catalog.items.filter(item => item[id]).map(item => [item[id], item]));
     const effects = data.sheet.Groups.find(g => g.Key === "Conqueror").Rows;
     const centers = [[777,157],[867,247],[952,457],[952,572],[867,777],[772,872],
       [247,872],[152,777],[72,572],[72,452],[157,247],[247,157],[347,342],[347,682],[677,682],[677,342],[512,512]];
     const layout = el("div", "split");
+    const stage = el("div", "stage");
     const board = el("div", "pantheon");
     const totals = el("section", "totals");
+    const effectsList = el("div", "effects");
     const artwork = item => tile("art", item.Tile, catalog.columns, catalog.rows);
     const tip = el("div", "tip");
     tip.setAttribute("role", "tooltip");
@@ -230,6 +247,7 @@
     }
 
     function show(page) {
+      memory.pantheon = page;
       hide();
       board.replaceChildren();
       const slots = list(Pages.find(p => p.Page === page)?.Slots);
@@ -257,16 +275,18 @@
         } else if (entry?.ItemId) cell.textContent = "?";
         board.append(cell);
       });
-      const title = el("h3", "section", t.EffectTitle);
-      totals.replaceChildren(title);
-      if (!sums.size) totals.append(el("p", "note", t.EmptyEffects));
-      appendEffects(totals, sums);
+      effectsList.replaceChildren();
+      if (!sums.size) effectsList.append(el("p", "note", t.EmptyEffects));
+      appendEffects(effectsList, sums);
     }
 
     const numbers = ActivePage === 0 ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5];
-    root.append(pages(numbers, ActivePage, using, show), layout, tip);
-    layout.append(board, totals);
-    show(ActivePage);
+    const current = memory.pantheon ?? ActivePage;
+    totals.append(pages(numbers, ActivePage, current, using, show, Pages), el("h3", "section", t.EffectTitle), effectsList);
+    stage.append(board);
+    layout.append(stage, totals);
+    root.append(layout, tip);
+    show(current);
   }
 
   function renderWings(root, data, snapshot, locale) {
@@ -450,13 +470,13 @@
       mark.append(el("strong", "value", value));
       mark.setAttribute("role", "img");
       mark.setAttribute("aria-label", names[id] + " " + value);
-      if (!basic) mark.title = names[id];
       diagram.append(mark);
     }
     return diagram;
   }
 
   async function renderStats(root, data, snapshot, lang, format) {
+    const memory = state(snapshot);
     const t = data.sheet.Labels[phrases(lang)[0]];
     const { Buffs, Values, Complete } = snapshot.Sheet;
     const global = snapshot.Profile.Key.Region === "WW";
@@ -468,16 +488,20 @@
     const strip = el("div", "buffs");
     const tabs = el("div", "segments");
     const bar = el("div", "stat-bar");
-    const primary = el("div", "split");
+    const primary = el("div", "main");
+    const content = el("div", "stat-content");
     const advanced = el("div", "advanced");
     const label = el("label", "filter");
     const filter = el("input", "effective");
     filter.type = "checkbox";
+    filter.checked = !!memory.effective;
     label.append(filter, document.createTextNode(t.EffectiveOnly));
     function show(detail) {
+      memory.detail = detail;
       selected(tabs, Number(detail));
       primary.hidden = detail;
       label.hidden = advanced.hidden = !detail;
+      content.scrollTop = 0;
     }
     tabs.append(button("mode", t.MainStat, () => show(false)), button("mode", t.Detail, () => show(true)));
     bar.append(tabs, label);
@@ -487,13 +511,20 @@
     if (!count || partial) root.append(el("p", "note", count ? t.Partial : t.Missing));
     const statValue = (id, percent) => format(Values[id], percent);
     const statRow = stat => row(t.Stats[stat.Id], statValue(stat.Id, stat.Percent));
-    const summary = el("section", "totals");
-    summary.append(el("h3", "section", t.BookMark), ...groups[2].rows.map(statRow));
-    primary.append(dial(groups[0].rows.concat(groups[1].rows), t.Stats, statValue), summary);
+    const summary = el("section", "rows");
+    summary.setAttribute("aria-label", t.BookMark);
+    summary.append(...groups[2].rows.map(statRow));
+    const frame = el("div", "dial-frame");
+    frame.append(dial(groups[0].rows.concat(groups[1].rows), t.Stats, statValue));
+    primary.append(frame, summary);
     const sections = groups.slice(3).map(group => {
       const section = el("details", "group");
       const rows = el("div", "rows");
-      section.open = true;
+      section.open = !memory.closed.has(group.key);
+      section.addEventListener("toggle", () => {
+        if (section.open) memory.closed.delete(group.key);
+        else memory.closed.add(group.key);
+      });
       section.append(el("summary", "section", t[group.key]), rows);
       const cells = group.rows.map(statRow);
       rows.append(...cells);
@@ -503,9 +534,15 @@
         section.hidden = cells.every(cell => cell.hidden);
       };
     });
-    filter.addEventListener("change", () => sections.forEach(refresh => refresh()));
-    root.append(primary, advanced);
-    show(false);
+    function refreshRows() {
+      memory.effective = filter.checked;
+      sections.forEach(refresh => refresh());
+    }
+    filter.addEventListener("change", refreshRows);
+    refreshRows();
+    content.append(primary, advanced);
+    root.append(content);
+    show(!!memory.detail);
     if (list(Buffs).length) await buffs(strip, data, Buffs, lang, global).catch(() => {});
   }
 
@@ -526,5 +563,8 @@
     if (tab === "stats") await renderStats(content, data, snapshot, lang, format);
   }
 
-  window.NotMeterCharacterQrDetails = Object.freeze({ render, label, available });
+  window.NotMeterCharacterQrDetails = Object.freeze({
+    render, label, available,
+    using: async lang => (await load("character-qr-details/catalog")).insight.Locales[phrases(lang)[0]].Using
+  });
 })();

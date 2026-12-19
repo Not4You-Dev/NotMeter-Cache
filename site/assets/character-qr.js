@@ -13,7 +13,7 @@
     vi: ["QR nhân vật","Mở ảnh QR từ NotMeter để xem trang bị, kỹ năng và chỉ số tại thời điểm chia sẻ.","Thả ảnh QR nhân vật vào đây","Dán ảnh","Cách tạo ảnh QR","Tìm nhân vật của bạn trong NotMeter rồi chọn lần lượt các mục sau.","Thả tệp gốc vào đây hoặc sao chép ảnh rồi nhấn Ctrl+V. Hồ sơ nhân vật sẽ tự mở.","Ảnh chỉ được đọc trong trình duyệt này.","Đang đọc dữ liệu nhân vật…","Không tải được dữ liệu. Vui lòng thử lại.","Vui lòng mở trên máy tính."]
   };
   const scripts = new Map(), data = new Map();
-  const asset = path => "./assets/character-qr-" + path + "?v=20261220-wings";
+  const asset = path => "./assets/character-qr-" + path + (path.endsWith(".js") ? "?v=20261220-profile" : "?v=20261220-wings");
   function script(path) {
     if (!scripts.has(path)) scripts.set(path, new Promise((resolve,reject) => {
       const node = document.createElement("script");
@@ -58,14 +58,14 @@
     page?.replaceChildren();
   }
   function status(message, error = false) {
-    const line = page.querySelector(".cqr-message");
+    const line = dialog?.querySelector(".cqr-message") || page.querySelector(".cqr-message");
     if (!line) return;
     line.textContent = message;
     line.dataset.error = String(error);
     page.querySelector(".cqr-picker").setAttribute("aria-busy",String(busy));
   }
   async function show(file) {
-    if (!current || busy || dialog?.open) return;
+    if (!current || busy || !file) return;
     const id = ++ticket;
     busy = true;
     status(copy[current][8]);
@@ -94,6 +94,17 @@
       }
     }
   }
+  function imageInput() {
+    const input = el("input");
+    input.type = "file";
+    input.accept = "image/png,image/jpeg,image/webp";
+    input.hidden = true;
+    input.addEventListener("change", () => {
+      void show(input.files[0]);
+      input.value = "";
+    });
+    return input;
+  }
   function landing() {
     const words = copy[current], paths = guide[lang(current)];
     const head = el("header","heading");
@@ -106,18 +117,12 @@
     picker.type = "button";
     const icon = el("span","finder");
     icon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M12 12h15v15H12zm25 0h15v15H37zM12 37h15v15H12z"/><path d="M36 34v10h8v9m8-1v-9m-3-7h-6m-7 17v-4"/><path stroke="var(--cq-accent)" d="M2 16V6q0-4 4-4h10m32 0h10q4 0 4 4v10m0 32v10q0 4-4 4H48m-32 0H6q-4 0-4-4V48"/></svg>';
-    const input = el("input");
-    input.type = "file";
-    input.accept = "image/png,image/jpeg,image/webp";
-    input.hidden = true;
-    input.addEventListener("change", () => {
-      const file = input.files[0];
-      if (file) void show(file);
-      input.value = "";
-    });
+    const input = imageInput();
     const paste = el("span","paste",words[3]);
     paste.append(el("kbd",null,"Ctrl + V"));
-    picker.append(icon,el("strong",null,words[2]),el("span","formats","PNG · JPEG · WebP"),el("span","open",paths.OpenQr),paste);
+    const open = el("span","open",paths.OpenQr);
+    open.prepend(actionIcon("open"));
+    picker.append(icon,el("strong",null,words[2]),el("span","formats","PNG · JPEG · WebP"),open,paste);
     picker.addEventListener("click",() => { if (!busy) input.click(); });
     picker.ondragover = e => { e.preventDefault(); picker.classList.add("is-over"); };
     picker.ondragleave = () => picker.classList.remove("is-over");
@@ -135,7 +140,7 @@
     page.replaceChildren(head,input,grid,message,el("p","local",words[7]));
   }
   document.addEventListener("paste", e => {
-    if (!current || !page?.querySelector(".cqr-picker") || dialog?.open || e.target.closest?.("input,textarea,[contenteditable]")) return;
+    if (!current || !page?.querySelector(".cqr-picker") || e.target.closest?.("input,textarea,[contenteditable]")) return;
     const image = Array.from(e.clipboardData?.files || []).find(file => file.type.startsWith("image/"));
     if (image) { e.preventDefault(); void show(image); }
   });
@@ -170,16 +175,43 @@
     const boss = target ? global.label(target.names) : local.gameName(rank.Boss,"mob",rank.Mob);
     return [dungeon,boss].filter(Boolean).join(" · ");
   }
+  const paths = {
+    profile:"M6 5a4 4 0 1 0 8 0 4 4 0 1 0-8 0M2 19v-2c0-7 16-7 16 0v2",
+    stats:"M2 19h16M4 15v-5h2v5zM9 15V2h2v13zM14 15V6h2v9z",
+    quick:"M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z",
+    open:"M2 16V4q0-2 2-2h4l2 3h6q2 0 2 2M2 16l3-7h14l-3 8H3z",
+    close:"M5 5l10 10M15 5 5 15"
+  };
+  const pictures = {pantheon:"Pantheon", wings:"Wings", insight:"Pet", boards:"Daevanion"};
+  function actionIcon(key) {
+    if (pictures[key]) {
+      const img = el("img","tab-icon");
+      img.src = "./assets/character-qr-tabs/" + pictures[key] + ".png";
+      img.alt = "";
+      return img;
+    }
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 20 20");
+    svg.setAttribute("aria-hidden","true");
+    const path = document.createElementNS(svg.namespaceURI,"path");
+    path.setAttribute("d",paths[key]);
+    svg.append(path);
+    return svg;
+  }
+  function jobMark(key) {
+    if (!["검성","수호성","살성","궁성","마도성","정령성","치유성","호법성","권성"].includes(key.Job)) return;
+    const job = el("img","job");
+    job.src = "./assets/jobs/" + encodeURIComponent(key.Job) + ".png";
+    job.alt = "";
+    return job;
+  }
+  const displayName = (key,labels) => key.Name === "[Anonymous]" ? labels.Anonymous : key.Name;
   function identity(profile, labels, weekly) {
     const row = el("div","identity"), key = profile.Key;
-    if (["검성","수호성","살성","궁성","마도성","정령성","치유성","호법성","권성"].includes(key.Job)) {
-      const job = el("img","job");
-      job.src = "./assets/jobs/" + encodeURIComponent(key.Job) + ".png";
-      job.alt = "";
-      row.append(job);
-    }
+    const mark = jobMark(key);
+    if (mark) row.append(mark);
     const name = el("div","name"), subtitle = el("span"), encounters = [];
-    name.append(el("h2",null,key.Name === "[Anonymous]" ? labels.Anonymous : key.Name),subtitle);
+    name.append(el("h2",null,displayName(key,labels)),subtitle);
     row.append(name);
     function fact(title,value,style) {
       const group = el("div",style);
@@ -188,12 +220,13 @@
       return group;
     }
     const cp = profile.CombatPower;
-    const power = fact("CP", cp >= 1000000 ? Math.floor(cp / 1000).toLocaleString(current) + "M" :
+    const power = fact("CP", !cp ? "—" : cp >= 1000000 ? Math.floor(cp / 1000).toLocaleString(current) + "M" :
       cp >= 1000 ? +(cp / 1000).toFixed(1) + "K" : cp.toLocaleString(current),"cp");
-    power.title = cp.toLocaleString(current);
+    if (cp) power.title = "CP   " + cp.toLocaleString(current);
     fact(labels.ItemLevel,profile.ItemLevel.toLocaleString(current),"ilvl");
     const ranking = fact(labels.Weekly,weekly?.length ? "#" + Math.min(...weekly.map(r => r.Rank)) :
       weekly ? labels.NoRank : labels.NoCache,"rank");
+    if (!weekly?.length) ranking.dataset.empty = "";
     if (weekly?.length) {
       const list = el("div","ranks");
       for (const r of weekly.toSorted((a,b) => a.Rank - b.Rank)) {
@@ -238,6 +271,11 @@
     const {labels,quick} = catalog;
     if (!dialog) {
       const view = el("dialog","popup");
+      view.addEventListener("dragover", e => e.preventDefault());
+      view.addEventListener("drop", e => {
+        e.preventDefault();
+        void show(e.dataTransfer.files[0]);
+      });
       view.addEventListener("click", e => {
         if (e.target === view) {
           const box = view.getBoundingClientRect();
@@ -249,9 +287,9 @@
         ticket++;
         drawing++;
         busy = false;
-        status("");
         snapshot = null;
         dialog = null;
+        status("");
         view.remove();
         page.querySelector(".cqr-picker")?.focus({preventScroll:true});
       });
@@ -267,14 +305,34 @@
       select.value = languageMenu.value;
       select.dispatchEvent(new Event("change",{bubbles:true}));
     });
-    const exit = button("close","×",() => dialog.close());
+    const exit = button("close",null,() => dialog.close());
+    exit.append(actionIcon("close"));
     exit.setAttribute("aria-label",labels.Close);
-    top.append(el("strong",null,labels.Banner),el("time",null,new Date(s.CreatedAt).toLocaleString(locale)),languageMenu,exit);
+    const subject = el("div","subject"), mark = jobMark(s.Profile.Key);
+    const stamp = [displayName(s.Profile.Key,labels), server(s.Profile)].filter(Boolean).join("   ·   ") + "   /   " + s.Profile.Key.Region;
+    if (mark) subject.append(mark);
+    subject.append(el("span",null,stamp));
+    subject.title = stamp;
+    top.append(el("strong",null,labels.Info),subject,languageMenu,exit);
+    const banner = el("div","banner"), picker = imageInput();
+    const another = button("another",guide[language].OpenQr,() => { if (!busy) picker.click(); });
+    another.prepend(actionIcon("open"));
+    const when = new Date(s.CreatedAt);
+    const pad = n => String(n).padStart(2,"0");
+    const time = el("time",null,when.getFullYear()+"-"+pad(when.getMonth()+1)+"-"+pad(when.getDate())+
+      "  "+pad(when.getHours())+":"+pad(when.getMinutes()));
+    time.dateTime = when.toISOString();
+    const notice = el("div","notice");
+    const message = el("div","message");
+    message.setAttribute("role","status");
+    notice.append(el("strong",null,labels.Banner),time,message);
+    banner.append(notice,picker,another);
     const tabs = el("nav","tabs"), body = el("div","content");
     const items = [["profile",labels.Info]];
-    if (s.QuickBar) items.push(["quick",quick.Title]);
-    for (const key of ["stats","pantheon","wings","insight"]) {
-      if (info.available(key,s)) items.push([key,info.label(key,language)]);
+    for (const key of ["stats","pantheon","quick","wings","insight"]) {
+      if (key === "quick") {
+        if (s.QuickBar) items.push([key,quick.Title]);
+      } else if (info.available(key,s)) items.push([key,info.label(key,language)]);
     }
     if (s.Profile.Daevanion?.length) items.push(["boards",labels.Title]);
     for (const [key,label] of items) {
@@ -283,10 +341,13 @@
         tab = key;
         void present();
       });
+      b.dataset.tab = key;
+      b.prepend(actionIcon(key));
       b.setAttribute("aria-pressed",String(key === tab));
       tabs.append(b);
     }
-    dialog.replaceChildren(top,identity(s.Profile,labels,s.Weekly),tabs,body);
+    dialog.replaceChildren(top,banner,tabs,body);
+    dialog.dataset.tab = tab;
     if (!dialog.open) dialog.showModal();
     else tabs.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     const content = el("div","pane");
@@ -297,7 +358,8 @@
         const node = el("div","profile-skills");
         skills.profile(node,s,catalog);
         await window.NotMeterCharacterQrGear.render(content,s,language,node);
-      } else if (tab === "quick") skills.quick(content,s,catalog);
+        if (draw === drawing) content.prepend(identity(s.Profile,labels,s.Weekly));
+      } else if (tab === "quick") skills.quick(content,s,catalog,await info.using(language));
       else if (tab === "boards") {
         await script("boards");
         await window.NotMeterCharacterQrBoards.render(content,s,catalog);

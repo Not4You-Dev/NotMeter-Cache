@@ -102,7 +102,7 @@
     tip.hidden = true;
     tip.setAttribute("role", "tooltip");
     foot.setAttribute("aria-live", "polite");
-    rail.append(heading(labels.Lords, boards.filter(b => b.Available).length + " / " + boards.length), roster);
+    rail.append(heading(labels.Lords, boards.length), roster);
     viewport.append(field);
     stage.append(header, viewport, foot);
     pane.append(rail, stage, effects, tip);
@@ -110,13 +110,13 @@
     let selected = boards.find(b => b.Id === selections.get(snapshot)) || boards.find(b => b.Available) || boards[0];
     let enlarged = false, pinned = null;
     const zoom = button("zoom", labels.zoom);
-    zoom.textContent = labels.zoom;
+    zoom.title = labels.zoom;
     zoom.setAttribute("aria-pressed", "false");
     zoom.onclick = () => {
       enlarged = !enlarged;
       pane.classList.toggle("is-large", enlarged);
-      zoom.textContent = enlarged ? labels.shrink : labels.zoom;
-      zoom.setAttribute("aria-label", zoom.textContent);
+      zoom.title = enlarged ? labels.shrink : labels.zoom;
+      zoom.setAttribute("aria-label", zoom.title);
       zoom.setAttribute("aria-pressed", String(enlarged));
       viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
       zoom.scrollIntoView({ block: "nearest" });
@@ -158,7 +158,7 @@
     }
     function placeHint(target) {
       const rect = target.getBoundingClientRect();
-      const bounds = viewport.getBoundingClientRect();
+      const bounds = (target.closest(".cqb-effects") || viewport).getBoundingClientRect();
       const frame = (root.closest(".cqr-content") || root).getBoundingClientRect();
       if (rect.bottom <= Math.max(bounds.top, frame.top) || rect.top >= Math.min(bounds.bottom, frame.bottom) ||
           rect.left >= bounds.right || rect.right <= bounds.left) {

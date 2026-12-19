@@ -54,6 +54,7 @@
     }
     return {...strings,...catalog,lang,resolve,sprite};
   }
+  const presetsByCharacter = new WeakMap();
   function tile(id,c,original) {
     if (!id) return el("span","empty");
     const skill = c.resolve(id,original);
@@ -63,12 +64,13 @@
     box.setAttribute("aria-label",skill.name + " " + level);
     if (skill.icon >= 0) box.append(c.sprite(skill.icon));
     else box.append(el("span","unknown",skill.name.slice(0,2)));
-    if (skill.condition >= 0) {
+    if (!original && skill.condition >= 0) {
       const mark = el("span","condition");
       mark.append(c.sprite(skill.condition));
       box.append(mark);
     }
     box.append(el("span","level",level));
+    if (original && skill.level >= 20) box.classList.add("cqs-high");
     let tip;
     function hide() {
       tip?.cleanup();
@@ -82,17 +84,23 @@
       tip = el("aside","tooltip");
       tip.setAttribute("role","tooltip");
       const title = el("div","title");
-      title.append(el("strong",null,skill.name),el("span",null,level));
-      tip.append(title,el("small",null,c.groups[skill.category] || c.groups.Skills));
+      const caption = el("div");
+      if (skill.icon >= 0) title.append(c.sprite(skill.icon));
+      caption.append(el("small",null,c.groups[skill.category] || c.groups.Skills),el("strong",null,skill.name));
+      title.append(caption,el("span",null,level));
+      tip.append(title);
       const selected = skill.traits.filter(t => t.chosen).sort((a,b) => a.order-b.order);
       if (skill.traits.length) {
         const bar = el("div","traits");
         bar.append(el("b",null,c.quick.Traits), ...selected.map(t => c.sprite(t.icon)));
+        if (skill.traits.every(t => t.chosen == null)) bar.append(el("small",null,c.quick.Unknown));
         tip.append(bar);
         for (const t of skill.traits) {
           const line = el("div","trait");
           line.dataset.picked = String(t.chosen);
-          line.append(c.sprite(t.icon), el("span",null,t.value || c.quick.Unknown),el("small",null,t.chosen ? "✓" : "Lv."+t.required));
+          const description = el("span",null,t.value || c.quick.Unknown);
+          if (skill.level && t.required > skill.level) description.append(el("small",null,"Lv."+t.required));
+          line.append(c.sprite(t.icon),description);
           tip.append(line);
         }
       }
@@ -120,7 +128,9 @@
   function group(parent,category,entries,c) {
     if (!entries.length) return;
     const row = el("div","row"), list = el("div","list");
-    row.append(el("strong",null,c.groups[category]),list);
+    const heading = el("div","category");
+    heading.append(el("strong",null,c.groups[category]),el("small",null,entries.length));
+    row.append(heading,list);
     for (const item of entries) list.append(tile(item.Id,c,item.Category ? item : null));
     parent.append(row);
   }
@@ -131,19 +141,26 @@
     section.classList.add("cqg-fold");
     heading.classList.add("cqg-bar");
     section.open = true;
-    heading.append(el("strong",null,c.groups.Skills),el("small",null,skills.length));
+    const title = el("span",null,c.groups.Skills), count = el("span",null,skills.length), legend = el("span",null,c.groups.HighLevel);
+    title.className = "cqg-title";
+    count.className = "cqg-number";
+    legend.className = "cqg-legend";
+    heading.append(title,count,legend);
     section.append(heading);
-    for (const category of ["Active","Stigma","Passive"]) {
-      const items = skills.filter(s => (s.Category === "Dp" ? "Stigma" : s.Category) === category);
+    const categoryOf = s => s.Category === "Dp" ? "Stigma" : s.Category || "Passive";
+    for (const category of new Set(skills.map(categoryOf))) {
+      const items = skills.filter(s => categoryOf(s) === category);
       group(section,category,items.sort((a,b) => b.Level-a.Level),c);
     }
     root.append(section);
   }
-  function quick(root,snapshot,c) {
+  function quick(root,snapshot,c,using) {
     const bar = snapshot.QuickBar, preset = el("div","presets"), display = el("div","quick");
     preset.append(el("strong",null,c.quick.Preset));
+    root.classList.add("cqs-layout");
     root.append(preset,display);
     function draw(page) {
+      presetsByCharacter.set(snapshot,page.Number);
       for (const b of preset.querySelectorAll("button")) b.setAttribute("aria-pressed",String(Number(b.value) === page.Number));
       const grid = el("div","grid");
       for (let r = 3; r >= -1; r--) {
@@ -167,7 +184,9 @@
       for (const [i,step] of (steps || []).entries()) {
         const id = page.Slots.find(s => s.SlotId === step.SlotId)?.Primary;
         const cell = el("div","step"), label = el("div");
-        label.append(el("b",null,id ? c.resolve(id).name : "—"),el("small",null,c.quick.Delay + " · " + step.DelayMs + " ms"));
+        const delay = el("small",null,c.quick.Delay);
+        delay.append(el("strong",null,step.DelayMs + " ms"));
+        label.append(el("b",null,id ? c.resolve(id).name : "—"),delay);
         cell.append(el("span",null,String(i+1).padStart(2,"0")),tile(id,c),label);
         list.append(cell);
       }
@@ -185,10 +204,11 @@
       choice.type = "button";
       choice.value = page.Number;
       if (page.Number === bar.Active) choice.classList.add("in-use");
-      choice.onclick = () => draw(page);
+      choice.onclick = () => { if (choice.getAttribute("aria-pressed") !== "true") draw(page); };
       preset.append(choice);
     }
-    draw(bar.Pages.find(p => p.Number === bar.Active) || bar.Pages[0]);
+    preset.append(el("span","using",bar.Active ? using + "  " + bar.Active : using));
+    draw(bar.Pages.find(p => p.Number === (presetsByCharacter.get(snapshot) ?? bar.Active)) || bar.Pages[0]);
   }
   window.NotMeterCharacterQrSkills = Object.freeze({load,profile,quick});
 })();
