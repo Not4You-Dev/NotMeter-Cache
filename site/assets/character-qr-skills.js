@@ -70,9 +70,13 @@
     }
     box.append(el("span","level",level));
     let tip;
-    function hide() { tip?.cleanup(); tip?.remove(); tip = null; }
+    function hide() {
+      tip?.cleanup();
+      tip?.remove();
+      tip = null;
+    }
     function open() {
-      if (tip) return;
+      if (tip?.isConnected) return;
       const dialog = box.closest("dialog");
       if (!dialog) return;
       tip = el("aside","tooltip");
@@ -92,15 +96,21 @@
           tip.append(line);
         }
       }
-      dialog.querySelector(".cqs-tooltip")?.remove();
+      const previous = dialog.querySelector(".cqs-tooltip");
+      previous?.cleanup();
+      previous?.remove();
       box.closest(".cqr-pane").append(tip);
-      const rect = box.getBoundingClientRect();
-      const left = rect.right + 10 + tip.offsetWidth < innerWidth ? rect.right + 10 : rect.left - tip.offsetWidth - 10;
-      tip.style.left = Math.max(8,left)+"px";
-      tip.style.top = Math.max(8,Math.min(rect.top-8,innerHeight-tip.offsetHeight-8))+"px";
       const scroller = box.closest(".cqr-content");
-      scroller.addEventListener("scroll",hide,{once:true});
-      tip.cleanup = () => scroller.removeEventListener("scroll",hide);
+      function place() {
+        const rect = box.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
+        if (!box.isConnected || rect.bottom <= viewport.top || rect.top >= viewport.bottom) return hide();
+        const left = rect.right + 10 + tip.offsetWidth < innerWidth ? rect.right + 10 : rect.left - tip.offsetWidth - 10;
+        tip.style.left = Math.max(8,left)+"px";
+        tip.style.top = Math.max(8,Math.min(rect.top-8,innerHeight-tip.offsetHeight-8))+"px";
+      }
+      scroller.addEventListener("scroll",place,{passive:true});
+      tip.cleanup = () => scroller.removeEventListener("scroll",place);
+      place();
     }
     box.onpointerenter = open;
     box.onfocus = open;

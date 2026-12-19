@@ -129,7 +129,10 @@
       else zoom.click();
       tip.hidden = true;
     });
-    (root.closest(".cqr-content") || pane).addEventListener("scroll", () => { tip.hidden = true; }, true);
+    let anchor;
+    (root.closest(".cqr-content") || pane).addEventListener("scroll", () => {
+      if (!tip.hidden && anchor) placeHint(anchor);
+    }, true);
 
     for (const board of boards) {
       const name = lord(board), quantity = board.Available ? count(board) : labels.locked;
@@ -148,9 +151,20 @@
     }
 
     function hint(target, lines) {
+      anchor = target;
       tip.replaceChildren(...lines.map((text, i) => el("div", i ? "" : "hint-title", text)));
       tip.hidden = false;
+      placeHint(target);
+    }
+    function placeHint(target) {
       const rect = target.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      const frame = (root.closest(".cqr-content") || root).getBoundingClientRect();
+      if (rect.bottom <= Math.max(bounds.top, frame.top) || rect.top >= Math.min(bounds.bottom, frame.bottom) ||
+          rect.left >= bounds.right || rect.right <= bounds.left) {
+        tip.hidden = true;
+        return;
+      }
       const { width, height } = tip.getBoundingClientRect();
       const left = Math.max(8, Math.min(innerWidth - width - 8, rect.left + (rect.width - width) / 2));
       const top = rect.top >= height + 16 ? rect.top - height - 8 : Math.max(8, Math.min(innerHeight - height - 8, rect.bottom + 8));

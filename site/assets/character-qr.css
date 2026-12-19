@@ -87,7 +87,7 @@ dialog.cqr-popup::backdrop { background:rgba(3,6,11,.77); }
 .cqr-content[aria-busy=true] .cqr-pane:empty::before { display:block; margin:40px auto; content:""; width:24px; height:24px; border:2px solid #bed2eb29; border-top-color:#fff; border-radius:50%; animation:cqr-spin .8s linear infinite; }
 @keyframes cqr-spin { to {transform:rotate(360deg)} }
 @keyframes cqr-scan { from {top:0} to {top:100%} }
-@keyframes cqr-appear { from {opacity:0; transform:translateY(5px)} }
+@keyframes cqr-appear { from {opacity:0} }
 @media(prefers-reduced-motion:no-preference) {
   .cqr-popup[open] { animation:cqr-appear .16s ease-out; }
   .cqr-pane { animation:cqr-appear .14s ease-out; }
