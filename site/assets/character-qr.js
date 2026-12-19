@@ -309,7 +309,8 @@
     exit.append(actionIcon("close"));
     exit.setAttribute("aria-label",labels.Close);
     const subject = el("div","subject"), mark = jobMark(s.Profile.Key);
-    const stamp = [displayName(s.Profile.Key,labels), server(s.Profile)].filter(Boolean).join("   ·   ") + "   /   " + s.Profile.Key.Region;
+    const regionLabel = s.Profile.Key.Region === "WW" ? "Global" : s.Profile.Key.Region;
+    const stamp = [displayName(s.Profile.Key,labels), server(s.Profile)].filter(Boolean).join("   ·   ") + "   /   " + regionLabel;
     if (mark) subject.append(mark);
     subject.append(el("span",null,stamp));
     subject.title = stamp;
