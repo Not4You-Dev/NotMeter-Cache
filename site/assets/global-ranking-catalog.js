@@ -19,21 +19,6 @@ globalThis.NotMeterGlobalRankingCatalog = {
       },
       "bosses": [
         {
-          "code": 2311301,
-          "key": "global-cradle-normal:2311301",
-          "names": {
-            "ko": "고뇌하는 바카르마",
-            "en": "Afflicted Bakarma",
-            "de-DE": "Gequälter Bakarma",
-            "es-ES": "Bakarma agonizante",
-            "fr-FR": "Bakarma tourmenté",
-            "ja-JP": "苦悩するヴォカルマ",
-            "pt-BR": "Bakarma Agonizado",
-            "ru-RU": "Мучающийся Бакрам",
-            "zh-TW": "苦惱的巴卡爾摩"
-          }
-        },
-        {
           "code": 2311302,
           "key": "global-cradle-normal:2311302",
           "names": {
@@ -62,6 +47,21 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "ru-RU": "Суровый Валкан",
             "zh-TW": "嚴肅的巴爾坎"
           }
+        },
+        {
+          "code": 2311301,
+          "key": "global-cradle-normal:2311301",
+          "names": {
+            "ko": "고뇌하는 바카르마",
+            "en": "Afflicted Bakarma",
+            "de-DE": "Gequälter Bakarma",
+            "es-ES": "Bakarma agonizante",
+            "fr-FR": "Bakarma tourmenté",
+            "ja-JP": "苦悩するヴォカルマ",
+            "pt-BR": "Bakarma Agonizado",
+            "ru-RU": "Мучающийся Бакрам",
+            "zh-TW": "苦惱的巴卡爾摩"
+          }
         }
       ]
     },
@@ -82,18 +82,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
       },
       "bosses": [
         {
-          "code": 2300030,
-          "key": "global-sunken-temple-3:2300030",
+          "code": 2300032,
+          "key": "global-sunken-temple-3:2300032",
           "names": {
-            "ko": "가라앉은 에몬",
-            "en": "Submerged Emon",
-            "de-DE": "Versunkener Emon",
-            "es-ES": "Emon hundido",
-            "fr-FR": "Emon englouti",
-            "ja-JP": "沈んだエモン",
-            "pt-BR": "Emone Submerso",
-            "ru-RU": "Затонувший Эмон",
-            "zh-TW": "沉沒的艾蒙"
+            "ko": "노래하는 엘라이드",
+            "en": "Singing Ellyde",
+            "de-DE": "Singende Ellyde",
+            "es-ES": "Ellyde del canto",
+            "fr-FR": "Ellyde chantant",
+            "ja-JP": "歌うエレイド",
+            "pt-BR": "Ellyde Cantante",
+            "ru-RU": "Поющий Элайд",
+            "zh-TW": "唱歌的艾拉伊德"
           }
         },
         {
@@ -112,18 +112,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
           }
         },
         {
-          "code": 2300032,
-          "key": "global-sunken-temple-3:2300032",
+          "code": 2300030,
+          "key": "global-sunken-temple-3:2300030",
           "names": {
-            "ko": "노래하는 엘라이드",
-            "en": "Singing Ellyde",
-            "de-DE": "Singende Ellyde",
-            "es-ES": "Ellyde del canto",
-            "fr-FR": "Ellyde chantant",
-            "ja-JP": "歌うエレイド",
-            "pt-BR": "Ellyde Cantante",
-            "ru-RU": "Поющий Элайд",
-            "zh-TW": "唱歌的艾拉伊德"
+            "ko": "가라앉은 에몬",
+            "en": "Submerged Emon",
+            "de-DE": "Versunkener Emon",
+            "es-ES": "Emon hundido",
+            "fr-FR": "Emon englouti",
+            "ja-JP": "沈んだエモン",
+            "pt-BR": "Emone Submerso",
+            "ru-RU": "Затонувший Эмон",
+            "zh-TW": "沉沒的艾蒙"
           }
         }
       ]
@@ -144,21 +144,6 @@ globalThis.NotMeterGlobalRankingCatalog = {
         "zh-TW": "無之搖籃"
       },
       "bosses": [
-        {
-          "code": 2321301,
-          "key": "global-cradle-hard:2321301",
-          "names": {
-            "ko": "고뇌하는 바카르마",
-            "en": "Afflicted Bakarma",
-            "de-DE": "Gequälter Bakarma",
-            "es-ES": "Bakarma agonizante",
-            "fr-FR": "Bakarma tourmenté",
-            "ja-JP": "苦悩するヴォカルマ",
-            "pt-BR": "Bakarma Agonizado",
-            "ru-RU": "Мучающийся Бакрам",
-            "zh-TW": "苦惱的巴卡爾摩"
-          }
-        },
         {
           "code": 2321302,
           "key": "global-cradle-hard:2321302",
@@ -188,6 +173,21 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "ru-RU": "Суровый Валкан",
             "zh-TW": "嚴肅的巴爾坎"
           }
+        },
+        {
+          "code": 2321301,
+          "key": "global-cradle-hard:2321301",
+          "names": {
+            "ko": "고뇌하는 바카르마",
+            "en": "Afflicted Bakarma",
+            "de-DE": "Gequälter Bakarma",
+            "es-ES": "Bakarma agonizante",
+            "fr-FR": "Bakarma tourmenté",
+            "ja-JP": "苦悩するヴォカルマ",
+            "pt-BR": "Bakarma Agonizado",
+            "ru-RU": "Мучающийся Бакрам",
+            "zh-TW": "苦惱的巴卡爾摩"
+          }
         }
       ]
     },
@@ -208,18 +208,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
       },
       "bosses": [
         {
-          "code": 2300000,
-          "key": "global-sunken-temple-1:2300000",
+          "code": 2300002,
+          "key": "global-sunken-temple-1:2300002",
           "names": {
-            "ko": "가라앉은 에몬",
-            "en": "Submerged Emon",
-            "de-DE": "Versunkener Emon",
-            "es-ES": "Emon hundido",
-            "fr-FR": "Emon englouti",
-            "ja-JP": "沈んだエモン",
-            "pt-BR": "Emone Submerso",
-            "ru-RU": "Затонувший Эмон",
-            "zh-TW": "沉沒的艾蒙"
+            "ko": "노래하는 엘라이드",
+            "en": "Singing Ellyde",
+            "de-DE": "Singende Ellyde",
+            "es-ES": "Ellyde del canto",
+            "fr-FR": "Ellyde chantant",
+            "ja-JP": "歌うエレイド",
+            "pt-BR": "Ellyde Cantante",
+            "ru-RU": "Поющий Элайд",
+            "zh-TW": "唱歌的艾拉伊德"
           }
         },
         {
@@ -238,18 +238,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
           }
         },
         {
-          "code": 2300002,
-          "key": "global-sunken-temple-1:2300002",
+          "code": 2300000,
+          "key": "global-sunken-temple-1:2300000",
           "names": {
-            "ko": "노래하는 엘라이드",
-            "en": "Singing Ellyde",
-            "de-DE": "Singende Ellyde",
-            "es-ES": "Ellyde del canto",
-            "fr-FR": "Ellyde chantant",
-            "ja-JP": "歌うエレイド",
-            "pt-BR": "Ellyde Cantante",
-            "ru-RU": "Поющий Элайд",
-            "zh-TW": "唱歌的艾拉伊德"
+            "ko": "가라앉은 에몬",
+            "en": "Submerged Emon",
+            "de-DE": "Versunkener Emon",
+            "es-ES": "Emon hundido",
+            "fr-FR": "Emon englouti",
+            "ja-JP": "沈んだエモン",
+            "pt-BR": "Emone Submerso",
+            "ru-RU": "Затонувший Эмон",
+            "zh-TW": "沉沒的艾蒙"
           }
         }
       ]
@@ -271,18 +271,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
       },
       "bosses": [
         {
-          "code": 2300015,
-          "key": "global-sunken-temple-2:2300015",
+          "code": 2300017,
+          "key": "global-sunken-temple-2:2300017",
           "names": {
-            "ko": "가라앉은 에몬",
-            "en": "Submerged Emon",
-            "de-DE": "Versunkener Emon",
-            "es-ES": "Emon hundido",
-            "fr-FR": "Emon englouti",
-            "ja-JP": "沈んだエモン",
-            "pt-BR": "Emone Submerso",
-            "ru-RU": "Затонувший Эмон",
-            "zh-TW": "沉沒的艾蒙"
+            "ko": "노래하는 엘라이드",
+            "en": "Singing Ellyde",
+            "de-DE": "Singende Ellyde",
+            "es-ES": "Ellyde del canto",
+            "fr-FR": "Ellyde chantant",
+            "ja-JP": "歌うエレイド",
+            "pt-BR": "Ellyde Cantante",
+            "ru-RU": "Поющий Элайд",
+            "zh-TW": "唱歌的艾拉伊德"
           }
         },
         {
@@ -301,18 +301,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
           }
         },
         {
-          "code": 2300017,
-          "key": "global-sunken-temple-2:2300017",
+          "code": 2300015,
+          "key": "global-sunken-temple-2:2300015",
           "names": {
-            "ko": "노래하는 엘라이드",
-            "en": "Singing Ellyde",
-            "de-DE": "Singende Ellyde",
-            "es-ES": "Ellyde del canto",
-            "fr-FR": "Ellyde chantant",
-            "ja-JP": "歌うエレイド",
-            "pt-BR": "Ellyde Cantante",
-            "ru-RU": "Поющий Элайд",
-            "zh-TW": "唱歌的艾拉伊德"
+            "ko": "가라앉은 에몬",
+            "en": "Submerged Emon",
+            "de-DE": "Versunkener Emon",
+            "es-ES": "Emon hundido",
+            "fr-FR": "Emon englouti",
+            "ja-JP": "沈んだエモン",
+            "pt-BR": "Emone Submerso",
+            "ru-RU": "Затонувший Эмон",
+            "zh-TW": "沉沒的艾蒙"
           }
         }
       ]
@@ -835,21 +835,6 @@ globalThis.NotMeterGlobalRankingCatalog = {
       },
       "bosses": [
         {
-          "code": 2320401,
-          "key": "global-draupnir-hard:2320401",
-          "names": {
-            "ko": "몽환의 라크슈미",
-            "en": "Phantasmal Lakshmi",
-            "de-DE": "Phantom-Lakshmi",
-            "es-ES": "Lakshmi de ensueño",
-            "fr-FR": "Lakshmi onirique",
-            "ja-JP": "夢幻のラクシュミ",
-            "pt-BR": "Lakshmi Onírica",
-            "ru-RU": "Лакшми видения",
-            "zh-TW": "夢幻拉克修米"
-          }
-        },
-        {
           "code": 2320403,
           "key": "global-draupnir-hard:2320403",
           "names": {
@@ -862,6 +847,21 @@ globalThis.NotMeterGlobalRankingCatalog = {
             "pt-BR": "Predador Saraswati",
             "ru-RU": "Хищница Сарасвати",
             "zh-TW": "捕食者薩拉斯瓦提"
+          }
+        },
+        {
+          "code": 2320401,
+          "key": "global-draupnir-hard:2320401",
+          "names": {
+            "ko": "몽환의 라크슈미",
+            "en": "Phantasmal Lakshmi",
+            "de-DE": "Phantom-Lakshmi",
+            "es-ES": "Lakshmi de ensueño",
+            "fr-FR": "Lakshmi onirique",
+            "ja-JP": "夢幻のラクシュミ",
+            "pt-BR": "Lakshmi Onírica",
+            "ru-RU": "Лакшми видения",
+            "zh-TW": "夢幻拉克修米"
           }
         },
         {
@@ -899,18 +899,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
       },
       "bosses": [
         {
-          "code": 2346601,
-          "key": "global-deus-4:2346601",
+          "code": 2346616,
+          "key": "global-deus-4:2346616",
           "names": {
-            "ko": "아티엘",
-            "en": "Atiel",
-            "de-DE": "Atiel",
-            "es-ES": "Atiel",
-            "fr-FR": "Atiel",
-            "ja-JP": "アティエル",
-            "pt-BR": "Atiel",
-            "ru-RU": "Атиэль",
-            "zh-TW": "亞提埃爾"
+            "ko": "겔코스",
+            "en": "Gelcos",
+            "de-DE": "Gelcos",
+            "es-ES": "Gelcos",
+            "fr-FR": "Gelcos",
+            "ja-JP": "ガルコス",
+            "pt-BR": "Gelcos",
+            "ru-RU": "Гелкос",
+            "zh-TW": "格爾闊斯"
           }
         },
         {
@@ -929,18 +929,18 @@ globalThis.NotMeterGlobalRankingCatalog = {
           }
         },
         {
-          "code": 2346616,
-          "key": "global-deus-4:2346616",
+          "code": 2346601,
+          "key": "global-deus-4:2346601",
           "names": {
-            "ko": "겔코스",
-            "en": "Gelcos",
-            "de-DE": "Gelcos",
-            "es-ES": "Gelcos",
-            "fr-FR": "Gelcos",
-            "ja-JP": "ガルコス",
-            "pt-BR": "Gelcos",
-            "ru-RU": "Гелкос",
-            "zh-TW": "格爾闊斯"
+            "ko": "아티엘",
+            "en": "Atiel",
+            "de-DE": "Atiel",
+            "es-ES": "Atiel",
+            "fr-FR": "Atiel",
+            "ja-JP": "アティエル",
+            "pt-BR": "Atiel",
+            "ru-RU": "Атиэль",
+            "zh-TW": "亞提埃爾"
           }
         }
       ],
