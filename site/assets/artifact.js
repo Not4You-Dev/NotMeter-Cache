@@ -784,17 +784,18 @@
     return locale === "en" || locale === "zh-TW" ? locale : "ko";
   }
 
+  async function readJson(url, signal, accept = "application/json") {
+    const response = await fetch(url, { cache: "no-store", headers: { Accept: accept }, signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }
+
   async function cacheUrl(signal) {
     if (localCacheOverride) return localCacheOverride;
     if (Date.now() - state.refCheckedAt >= BATTLE_POLL_INTERVAL_MS) {
       state.refCheckedAt = Date.now();
-      const response = await fetch(PUBLIC_CACHE_REF_URL, {
-        cache: "no-store",
-        headers: { Accept: "application/vnd.github+json" },
-        signal,
-      });
-      if (!response.ok) throw new Error(`revision HTTP ${response.status}`);
-      const commits = await response.json();
+      state.revision = "";
+      const commits = await readJson(PUBLIC_CACHE_REF_URL, signal, "application/vnd.github+json");
       const revision = String(commits?.[0]?.sha || "");
       if (!/^[0-9a-f]{40}$/i.test(revision)) throw new Error("invalid revision");
       if (signal.aborted) throw new Error("aborted");
@@ -802,6 +803,28 @@
     }
     if (!state.revision) throw new Error("revision unavailable");
     return PUBLIC_CACHE_PATH.replace("/main/", `/${state.revision}/`);
+  }
+
+  async function readOccupation(signal) {
+    const primary = new AbortController();
+    const abort = () => primary.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    const timer = window.setTimeout(abort, REQUEST_TIMEOUT_MS / 2);
+    try {
+      const url = await cacheUrl(primary.signal);
+      return { payload: await readJson(url, primary.signal), fallback: false };
+    } catch (error) {
+      if (signal.aborted || localCacheOverride) throw error;
+    } finally {
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+    }
+    const pointer = await readJson("./data/client/notmeter-ranking-latest.json", signal);
+    if (signal.aborted || pointer?.schema !== "notmeter-cache-generation-v1" ||
+        pointer.version !== 1 || typeof pointer.revision !== "string" ||
+        !/^[a-f0-9]{40}$/.test(pointer.revision)) throw new Error("invalid snapshot");
+    const url = PUBLIC_CACHE_PATH.replace("/main/", `/${pointer.revision}/`);
+    return { payload: await readJson(url, signal), fallback: true };
   }
 
   function nextPollDelay(now = Date.now()) {
@@ -930,37 +953,35 @@
 
   async function refresh() {
     if (!state.active || state.request) return state.request;
-    showLoading(!state.data && !state.matchingPending);
+    showLoading(!state.data);
     const controller = new AbortController();
     state.requestController = controller;
     const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     state.request = (async () => {
       try {
-        const response = await fetch(await cacheUrl(controller.signal), {
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("unavailable");
-        const payload = await response.json();
+        const { payload, fallback } = await readOccupation(controller.signal);
         if (controller.signal.aborted || state.requestController !== controller) return;
         if (!isValidPayload(payload)) {
-          if (!state.data && state.matchingPending) {
+          if (!fallback && !state.data && state.matchingPending && payload?.schema === EXPECTED_SCHEMA &&
+              payload.region === serviceRegion && typeof payload.pairingRevision === "string" &&
+              payload.pairingRevision !== EXPECTED_REVISION) {
+            state.refreshFailed = false;
             if (state.active) render();
             return;
           }
           throw new Error("invalid");
         }
+        if (fallback && !payload.pairs.every(pair => pair.layers.every(isValidHistoryLayer) &&
+            new Set(pair.layers.map(layer => Number(layer.layer))).size === 2)) throw new Error("invalid layers");
         if (Number(payload.generatedAt) < Number(state.data?.generatedAt || 0)) throw new Error("older-generation");
         PAIRS.splice(0, PAIRS.length, ...payload.pairs.map(pair => ({ pairId: pair.pairId, west: pair.west, east: pair.east })));
         state.data = { ...payload, history: normalizeHistory(payload.history) };
         state.matchingPending = false;
-        state.refreshFailed = false;
+        state.refreshFailed = fallback;
         if (state.active) render();
       } catch (error) {
         if (state.active && state.requestController === controller) {
-          if (!state.data && state.matchingPending) render();
-          else if (!state.data) showError();
+          if (!state.data) { state.refreshFailed = true; showError(); }
           else { state.refreshFailed = true; renderUpdateLabel(); }
         }
       } finally {
@@ -1081,6 +1102,8 @@
 
   function render() {
     if (!state.active || !state.bound) return;
+    if (!state.data && state.refreshFailed) { showError(); return; }
+    if (!state.data && !state.revision && !localCacheOverride) { showLoading(true); return; }
     renderUpdateLabel();
     if (!state.data && !state.matchingPending) {
       showLoading(true);
