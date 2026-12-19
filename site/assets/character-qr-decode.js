@@ -102,7 +102,7 @@
 
   const lengthAt = (array, offset) => new DataView(array.buffer, array.byteOffset + offset, 4).getUint32(0, true);
   const prefixOf = array => String.fromCharCode(...array.subarray(0, 8));
-  const isCharacter = prefix => /^NMCHAR[1-4]\.$/.test(prefix);
+  const isCharacter = prefix => /^NMCHAR[1-5]\.$/.test(prefix);
   async function matches(bytes, digest) {
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
     return digest.every((value, i) => hash[i] === value);
@@ -325,6 +325,21 @@
 
   function unique(items, key) {
     valid(new Set(items.map(key)).size === items.length);
+  }
+
+  function wings(input) {
+    list(input, 2 + 4096 * 2, 2);
+    valid(input.length % 2 === 0);
+    const [EquippedId, AppearanceId] = input;
+    const Entries = [], ids = new Set();
+    for (let i = 2; i < input.length; i += 2) {
+      const Id = integer(input[i], 30000000, 40999999);
+      valid((Id < 31000000 || Id >= 40000000) && !ids.has(Id));
+      ids.add(Id);
+      Entries.push({ Id, Level: integer(input[i + 1], 0, 10) });
+    }
+    valid((EquippedId === 0 || ids.has(EquippedId)) && (AppearanceId === 0 || ids.has(AppearanceId)));
+    return { EquippedId, AppearanceId, Entries };
   }
 
   function pantheon(input) {
@@ -600,6 +615,7 @@
       data.Pantheon = pantheon(data.Pantheon);
     }
     if (data.QuickBar != null) data.QuickBar = quickBar(data.QuickBar);
+    if (data.Wings != null) data.Wings = wings(data.Wings);
   }
 
   async function snapshot({ prefix, bytes }) {
@@ -608,7 +624,7 @@
     const json = codecs.unpack(bytes.subarray(16), size);
     valid(json.length === size && await matches(json, bytes.subarray(4, 16)));
     const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json));
-    valid(prefix === "NMCHAR" + (data.QuickBar ? 4 : data.Pantheon ? 3 : data.Sheet ? 2 : 1) + ".");
+    valid(prefix === "NMCHAR" + (data.Wings ? 5 : data.QuickBar ? 4 : data.Pantheon ? 3 : data.Sheet ? 2 : 1) + ".");
     validateSnapshot(data);
     return data;
   }

@@ -256,6 +256,119 @@
 .cqd-item-name { color: var(--grade); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
 .cqd-tip .cqd-section { font-size: 13px; padding: 8px 16px; }
 .cqd-tip .cqd-pair { min-height: 36px; font-size: 13px; }
+.cqr-content > .cqr-pane:has(.cqd-wings), .cqd-content:has(> .cqd-wings) { height: 100%; }
+.cqd-wings {
+  display: grid;
+  grid-template-columns: minmax(260px, 38fr) minmax(0, 62fr);
+  gap: 12px;
+  height: 100%;
+  min-height: 196px;
+}
+.cqd-wing-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+}
+.cqd-wing-panel .cqd-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cqd-wing-panel .cqd-section .cqd-value { color: var(--gold); }
+.cqd-wing-list, .cqd-wing-totals {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-3) transparent;
+  scrollbar-gutter: stable;
+}
+.cqd-wing-list { padding: 4px; }
+.cqd-wing-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 4px 8px 14px;
+  column-gap: 20px;
+}
+.cqd-wing-totals:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cqd-wing-totals .cqd-pair, .cqd-wing-tip .cqd-pair {
+  padding: 6px 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  min-height: 36px;
+}
+.cqd-wing-totals .cqd-value, .cqd-wing-tip .cqd-value { font-size: 13.5px; }
+.cqd-wing-totals .cqd-note { grid-column: 1 / -1; padding-top: 14px; }
+.cqd-content .cqd-wing, .cqd-wing-header {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: 12px;
+  padding: 6px 10px;
+}
+.cqd-content [data-grade="Special"] { --grade: oklch(0.82 0.11 210); }
+.cqd-content .cqd-wing {
+  min-height: 64px;
+  border-radius: 8px;
+}
+.cqd-wing[data-equipped="true"] {
+  background-color: color-mix(in oklch, var(--grade) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--grade) 34%, transparent);
+}
+.cqd-content .cqd-wing:is(:hover,:focus-visible) {
+  background-color: color-mix(in oklch, var(--grade) 8%, transparent);
+}
+.cqd-content .cqd-wing[data-equipped="true"]:is(:hover,:focus-visible) {
+  background-color: color-mix(in oklch, var(--grade) 18%, transparent);
+}
+.cqd-wing-icon {
+  flex: none;
+  width: 48px;
+  aspect-ratio: 1;
+  background-image: url("./character-qr-details/wings.webp");
+  background-repeat: no-repeat;
+  transition: transform 150ms;
+}
+.cqd-wing:is(:hover,:focus-visible) .cqd-wing-icon { transform: translateY(-2px); }
+.cqd-wing-description { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.cqd-wing-status { font-size: 12px; color: var(--fg); }
+.cqd-wing-name, .cqd-wing-name .cqd-value { font-size: 14px; font-weight: 700; color: var(--grade); }
+.cqd-wing-tip {
+  inset: auto;
+  margin: 0;
+  padding: 0 14px 10px;
+  width: min(336px, 90vw);
+  max-height: calc(100dvh - 16px);
+  border-color: var(--grade);
+  color: var(--fg);
+}
+.cqd-wing-tip[popover] { position: fixed; }
+.cqd-wing-tip .cqd-wing-header {
+  width: auto;
+  margin: 0 -14px;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, color-mix(in oklch, var(--grade) 14%, transparent), transparent);
+  border-bottom: 1px solid var(--line-2);
+}
+.cqd-wing-header .cqd-wing-icon { width: 64px; }
+.cqd-wing-header .cqd-wing-name, .cqd-wing-header .cqd-value { font-size: 15px; }
+.cqd-wing-tip .cqd-section { background: transparent; padding: 10px 0 4px; }
+.cqd-wing-tip .cqd-pair { min-height: 28px; padding: 4px 0; }
+.cqd-content .cqd-wing-tip .cqd-note { margin: 4px 0; }
+@container (max-width: 860px) {
+  .cqd-wing-totals { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 560px) {
+  .cqd-wings { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+}
 @container (max-width: 720px) {
   .cqd-split { grid-template-columns: minmax(0,1fr); }
   .cqd-pantheon, .cqd-dial { max-width: 560px; justify-self: center; }

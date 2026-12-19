@@ -15,7 +15,10 @@
     "vi-VN": ["vi-VN", "Thông tin chỉ số", "Hiểu biết chủng loài", "Điện Vạn Thần", "Đã khóa", "Chưa khóa"]
   };
   const phrases = lang => Object.hasOwn(languages, lang) ? languages[lang] : languages.en;
-  const label = (tab, lang) => phrases(lang)[["stats", "insight", "pantheon"].indexOf(tab) + 1];
+  const wingTitles = { ko: "날개", en: "Wings", "zh-TW": "翅膀", "ja-JP": "翼", "de-DE": "Flügel",
+    "fr-FR": "Ailes", "es-ES": "Alas", "pt-BR": "Asas", "ru-RU": "Крылья", "vi-VN": "Cánh" };
+  const label = (tab, lang) => tab === "wings" ? wingTitles[lang] || wingTitles.en
+    : phrases(lang)[["stats", "insight", "pantheon"].indexOf(tab) + 1];
   const list = values => Array.isArray(values) ? values : [];
   const cache = new Map();
 
@@ -23,6 +26,7 @@
     if (tab === "stats") return !!snapshot?.Sheet?.Values;
     if (tab === "insight") return !!snapshot?.Insight?.Families && list(snapshot.Insight.Pages).length > 0;
     if (tab === "pantheon") return Array.isArray(snapshot?.Pantheon?.Pages);
+    if (tab === "wings") return Array.isArray(snapshot?.Wings?.Entries);
     return false;
   }
 
@@ -265,6 +269,146 @@
     show(ActivePage);
   }
 
+  function renderWings(root, data, snapshot, locale) {
+    const local = names => names[locale] || names["en-US"];
+    const text = Object.fromEntries(Object.entries(data.labels).map(([key, names]) => [key, local(names)]));
+    const { EquippedId, AppearanceId, Entries } = snapshot.Wings;
+    const catalog = snapshot.Profile.Key.Region === "WW" ? data.ww : data.kr;
+    const grades = ["Common", "Rare", "Legend", "Unique", "Special"];
+    const items = new Map();
+    const sums = new Map();
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    let complete = true;
+    for (const { Id, Level } of Entries) {
+      if (items.has(Id)) continue;
+      const record = catalog[Id];
+      const wing = data.items[record?.style];
+      const owned = wing?.owned[Level];
+      if (!owned) complete = false;
+      for (const [key, amount] of Object.entries(owned || {})) sums.set(key, (sums.get(key) || 0) + amount);
+      const equipped = Id === EquippedId;
+      const appearance = !equipped && Id === AppearanceId;
+      items.set(Id, {
+        id: Id, level: Level, order: record?.order ?? Infinity, grade: wing?.grade || "",
+        tile: wing?.tile, name: wing ? local(wing.names) : text.Unknown,
+        equip: wing?.equip, owned, equipped, appearance
+      });
+    }
+
+    const layout = el("div", "wings");
+    const left = el("section", "wing-panel");
+    const right = el("section", "wing-panel");
+    const heading = el("h3", "section", text.Wings);
+    heading.append(el("span", "value", number.format(items.size)));
+    const collection = el("div", "wing-list");
+    const totals = el("div", "wing-totals");
+    totals.tabIndex = 0;
+    totals.setAttribute("aria-label", text.TotalOwnedEffects);
+    left.append(heading, collection);
+    right.append(el("h3", "section", text.TotalOwnedEffects), totals);
+    layout.append(left, right);
+    const tip = el("div", "tip");
+    tip.classList.add("cqd-wing-tip");
+    tip.id = "cqd-wing-tip";
+    tip.setAttribute("role", "tooltip");
+    const floating = typeof tip.showPopover === "function";
+    if (floating) tip.popover = "auto";
+    tip.hidden = true;
+    root.append(layout, tip);
+
+    function title(node, item) {
+      node.dataset.grade = item.grade;
+      if (item.equipped) node.dataset.equipped = "true";
+      if (item.tile >= 0) node.append(tile("wing-icon", item.tile, data.columns, data.rows));
+      const details = el("span", "wing-description");
+      if (item.equipped || item.appearance)
+        details.append(el("span", "wing-status", item.equipped ? text.Equipped : text.Appearance));
+      const name = el("strong", "wing-name", item.name);
+      if (item.level > 0) name.prepend(el("span", "value", "+" + number.format(item.level) + " "));
+      details.append(name);
+      node.append(details);
+    }
+
+    function effects(node, entries, empty) {
+      if (!entries.length) node.append(el("p", "note", empty));
+      for (const [key, value] of entries) {
+        const { Names, Percent } = data.stats[key];
+        node.append(row(local(Names), Percent ? number.format(value / 100) + "%" : number.format(value)));
+      }
+    }
+
+    let active;
+    function close() {
+      if (!active) return;
+      active.removeAttribute("aria-describedby");
+      active = null;
+      if (floating && tip.matches(":popover-open")) tip.hidePopover();
+      tip.hidden = true;
+    }
+    function show(cell, item) {
+      if (active === cell || !root.isConnected) return;
+      close();
+      active = cell;
+      const header = el("div", "wing-header");
+      title(header, item);
+      tip.dataset.grade = item.grade;
+      tip.replaceChildren(header, el("h4", "section", text.EquipEffects));
+      effects(tip, Object.entries(item.equip || {}), item.equip ? text.NoEquipEffects : "—");
+      tip.append(el("h4", "section", text.OwnedEffects));
+      effects(tip, Object.entries(item.owned || {}), item.owned ? text.NoOwnedEffects : "—");
+      cell.setAttribute("aria-describedby", tip.id);
+      tip.hidden = false;
+      if (floating) tip.showPopover();
+      positionTip();
+    }
+    function positionTip() {
+      const rect = active.getBoundingClientRect();
+      const listBounds = collection.getBoundingClientRect();
+      if (rect.bottom <= listBounds.top || rect.top >= listBounds.bottom) return close();
+      const parent = root.getBoundingClientRect();
+      const bounds = floating ? (root.closest("dialog") || root).getBoundingClientRect() : parent;
+      const x = Math.min(rect.right + 12, Math.min(innerWidth, bounds.right) - tip.offsetWidth - 8);
+      const upper = Math.max(8, parent.top);
+      const lower = Math.min(innerHeight - 8, parent.bottom) - tip.offsetHeight;
+      const y = upper <= lower ? Math.max(upper, Math.min(rect.top, lower))
+        : rect.top + (rect.height - tip.offsetHeight) / 2;
+      tip.style.left = Math.max(8, x) - (floating ? 0 : parent.left) + "px";
+      tip.style.top = Math.max(8, Math.min(y, innerHeight - tip.offsetHeight - 8)) - (floating ? 0 : parent.top) + "px";
+    }
+
+    if (floating) tip.addEventListener("beforetoggle", event => {
+      if (event.newState === "closed" && active) {
+        active.removeAttribute("aria-describedby");
+        active = null;
+      }
+    });
+    const grade = item => item.grade ? grades.indexOf(item.grade) : grades.length;
+    const sorted = [...items.values()].sort((a, b) => b.equipped - a.equipped || b.appearance - a.appearance ||
+      b.level - a.level || grade(a) - grade(b) || a.order - b.order || a.id - b.id);
+    for (const item of sorted) {
+      const cell = button("wing", null, () => show(cell, item));
+      title(cell, item);
+      cell.addEventListener("pointerenter", () => show(cell, item));
+      cell.addEventListener("pointerleave", () => { if (active === cell) close(); });
+      cell.addEventListener("focus", () => show(cell, item));
+      cell.addEventListener("blur", () => { if (active === cell) close(); });
+      collection.append(cell);
+    }
+    collection.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !active) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    });
+    collection.addEventListener("scroll", () => {
+      if (!active) return;
+      if (active.matches(":focus-visible, :hover")) positionTip();
+      else close();
+    }, { passive: true });
+    const values = [...sums].sort(([a], [b]) => data.stats[a].Order - data.stats[b].Order);
+    effects(totals, complete ? values : [], complete ? text.NoOwnedEffects : text.Unknown);
+  }
+
   async function buffs(root, data, ids, lang, global) {
     const locale = Object.hasOwn(languages, lang) && lang !== "vi-VN" ? lang : "en";
     const icons = await load(global ? "global-details/icons" : "icons/buff-icons");
@@ -369,9 +513,10 @@
     const content = el("div", "content");
     root.replaceChildren(content);
     if (!available(tab, snapshot)) return;
-    const data = await load("character-qr-details/catalog");
+    const data = await load(tab === "wings" ? "character-qr-details/wings" : "character-qr-details/catalog");
     if (content.parentNode !== root) return;
     const locale = phrases(lang)[0];
+    if (tab === "wings") return renderWings(content, data, snapshot, locale);
     const numbers = [2, 1].map(maximumFractionDigits =>
       new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits }));
     const format = (value, percent) => Number.isFinite(value)

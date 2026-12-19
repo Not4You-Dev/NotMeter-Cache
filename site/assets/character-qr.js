@@ -13,7 +13,7 @@
     vi: ["QR nhân vật","Mở ảnh QR từ NotMeter để xem trang bị, kỹ năng và chỉ số tại thời điểm chia sẻ.","Thả ảnh QR nhân vật vào đây","Dán ảnh","Cách tạo ảnh QR","Tìm nhân vật của bạn trong NotMeter rồi chọn lần lượt các mục sau.","Thả tệp gốc vào đây hoặc sao chép ảnh rồi nhấn Ctrl+V. Hồ sơ nhân vật sẽ tự mở.","Ảnh chỉ được đọc trong trình duyệt này.","Đang đọc dữ liệu nhân vật…","Không tải được dữ liệu. Vui lòng thử lại.","Vui lòng mở trên máy tính."]
   };
   const scripts = new Map(), data = new Map();
-  const asset = path => "./assets/character-qr-" + path + "?v=20261220-2";
+  const asset = path => "./assets/character-qr-" + path + "?v=20261220-wings";
   function script(path) {
     if (!scripts.has(path)) scripts.set(path, new Promise((resolve,reject) => {
       const node = document.createElement("script");
@@ -273,7 +273,7 @@
     const tabs = el("nav","tabs"), body = el("div","content");
     const items = [["profile",labels.Info]];
     if (s.QuickBar) items.push(["quick",quick.Title]);
-    for (const key of ["stats","pantheon","insight"]) {
+    for (const key of ["stats","pantheon","wings","insight"]) {
       if (info.available(key,s)) items.push([key,info.label(key,language)]);
     }
     if (s.Profile.Daevanion?.length) items.push(["boards",labels.Title]);
