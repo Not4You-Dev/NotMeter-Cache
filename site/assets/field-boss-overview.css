@@ -78,8 +78,8 @@ body#notmeter-site.field-boss-view .app-shell { width: min(1296px, calc(100% - 6
 #field-boss-surface .fbx-bar :is(.fbx-clocks,.gfb-clocks) time { font: 550 14px var(--mono); color: #e0e7ef; letter-spacing: -.043em; }
 #field-boss-surface .fbx-bar .fbx-clocks small { color: var(--fg-3); font: 500 11px var(--mono); }
 #field-boss-surface .gfb-zone-heading { margin: 0 0 10px; }
-#field-boss-surface :is(#field-boss-snapshot-caption, #field-boss-cache-age, .gfb-notice:empty) { display: none; }
-#field-boss-surface #field-boss-snapshot { min-height: 0; padding-block: 8px; }
+#field-boss-surface #field-boss-snapshot,
+#field-boss-surface .gfb-notice:empty { display: none; }
 #field-boss-surface .fbx-page-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
 #notmeter-site #field-boss-surface .field-boss-content:has(.fb-districts) { border-top: 0 !important; padding-top: 0; }
 #field-boss-surface :is(#field-boss-overview, .gfb-overview):has(.fb-districts) ~ :is(#field-boss-tabs, #field-boss-list, .gfb-map-tabs, .gfb-rows) { display: none; }
