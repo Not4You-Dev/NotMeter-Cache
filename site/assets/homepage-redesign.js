@@ -206,6 +206,18 @@
     ? `<img class="nv-ic nv-game" src="./assets/${icon === "field-boss" ? "boss-icon" : "artifact-neutral"}.png" alt="">`
     : `<span class="nv-ic nv-${icon}" aria-hidden="true"><i></i><i></i><i></i></span>`;
   const cpIcon = alt => `<img class="nm-cp-icon" src="./assets/combat-power.png" alt="${alt}" width="14" height="14">`;
+  const filterIcon = name => {
+    const paths = {
+      metric: '<path d="M2 12h4l3-9 5 18 3-9h5"/>',
+      time: '<circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 13l3-3M18 7l2-2"/>',
+      keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M9 15h6"/>',
+      chart: '<path d="M5 21v-8M12 21V3M19 21V9"/>',
+      table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
+      minus: '<path d="M5 12h14"/>',
+      plus: '<path d="M5 12h14M12 5v14"/>',
+    };
+    return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+  };
   const markup = new WeakMap();
   function setMarkup(element, html) {
     if (markup.get(element) === html) return false;
@@ -266,7 +278,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-dungeon-portrait">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-ranking-filter">
     <link rel="stylesheet" href="./assets/rudra-challenge.css?v=20261202-shared-ranking">
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -309,11 +321,12 @@
         <div class="nm-rail" role="tablist"></div>
         <div class="nm-filters">
           <div class="nm-filter-groups"></div>
-          <div class="f-group"><span class="f-label cp-caption"></span><div class="nm-cp">
-            <div class="nm-cp-controls"></div><input class="cp-input mono" inputmode="decimal">
-            <notmeter-ranking-chapter hidden></notmeter-ranking-chapter>
-          </div></div>
-          <span class="f-spacer"></span><div class="nm-view-mode"></div>
+          <div class="nm-cp" role="group">
+            <div class="nm-cp-controls"></div>
+            <label class="cp-entry">${filterIcon("keyboard")}<input class="cp-input" inputmode="decimal"></label>
+          </div>
+          <notmeter-ranking-chapter inline hidden></notmeter-ranking-chapter>
+          <div class="nm-view-mode"></div>
         </div>
         <div class="nm-bosses"></div>
         <div class="nm-main">
@@ -557,15 +570,15 @@
         ? "<span>심연의 재련</span><span>루드라 챌린지</span>" : esc(dungeon.text)}</span>
       <span class="dg-diff">${esc(dungeon.diff)}</span>${dungeon.tag ? '<span class="dg-tag">' + esc(dungeon.tag) + '</span>' : ""}</button>`).join(""));
     updateChoices(dungeonRail, rail.map(dungeon => ({ value: dungeon.key, active: dungeon.active })), "dungeon");
-    const group = (name, body) => `<div class="f-group"><span class="f-label">${esc(name)}</span>${body}</div>`;
+    const group = (name, body) => `<div class="f-group" role="group" aria-label="${esc(name)}">${body}</div>`;
     const groupOptions = (id, key) => Array.from(source(id).children, element => [element.dataset[key], esc(element.textContent)]);
     const event = Boolean(snapshot.rudraJobs);
     $(".nm-view-mode").hidden = event;
-    for (const control of [$(".cp-caption"), $(".nm-cp-controls"), $(".cp-input")]) control.hidden = event;
+    $(".nm-cp").hidden = event;
+    $(".nm-filters notmeter-ranking-chapter").update?.(snapshot.chapter, snapshot.upcomingChapter, locale, snapshot.availableChapters);
     if (event) {
       const copy = globalThis.NotMeterRudraChallenge.text(locale);
       setMarkup($(".nm-filter-groups"), group(tr("period"), seg("period", "All", [["All", esc(tr("allPeriod"))]])));
-      $(".nm-cp notmeter-ranking-chapter").update?.(snapshot.chapter, snapshot.upcomingChapter, locale, snapshot.availableChapters);
       const boss = selectedRudraBoss();
       const bosses = snapshot.rudraBosses.map((item, index) => `<button type="button" class="boss${item === boss ? " on" : ""}"
         data-action="rudra-boss" data-value="${item.code}" aria-pressed="${item === boss}"><span class="bn">${pad(index + 1)}</span>${esc(item.name)}</button>`).join("");
@@ -577,22 +590,22 @@
     const period = groupOptions("period-filter-buttons", "rankingPeriod");
     const allowNdps = snapshot.service !== "Global" && !snapshot.timeBased && !snapshot.stageBased && !snapshot.dungeon.includes("dummy");
     setMarkup($(".nm-filter-groups"), group(label("지표", "Metric"), seg("metric", snapshot.metric, [
-      ["dps", snapshot.timeBased ? esc(tr("duration")) : "DPS"], ["ndps", "nDPS <small>" + esc(label("버프 보정", "Buff adjusted")) + "</small>", allowNdps ? "" : "disabled"],
+      ["dps", filterIcon(snapshot.timeBased ? "time" : "metric") + (snapshot.timeBased ? esc(tr("duration")) : "DPS")], ["ndps", "nDPS <small>" + esc(label("버프 보정", "Buff adjusted")) + "</small>", allowNdps ? "" : "disabled"],
     ])) + group(tr("period"), seg("period", snapshot.period, period)) +
       (difficulty.length ? group(["global-sunken-temple-1", "global-sunken-temple-2", "global-sunken-temple-3", "fire-temple-trial", "fire-temple-trial-24"].includes(snapshot.dungeon) ? api.trialStageLabel("") : label("난이도", "Difficulty"), seg("difficulty", snapshot.dungeon, difficulty)) : ""));
-    $(".cp-caption").textContent = label("CP 구간", "CP bracket");
-    setMarkup($(".nm-cp-controls"), `<button type="button" class="cp-all${cp ? "" : " on"}" data-action="cp-all" ${cpPending || !snapshot.cpOptions.length ? "disabled" : ""}>${esc(label("전체", "All"))}</button>
-        <div class="cp-box${cp ? " on" : ""}">
-          <button type="button" class="cp-step" data-action="cp-step" data-value="-25" aria-label="${esc(label("25K 낮게", "25K lower"))}" ${disabled ? "disabled" : ""}>−</button>
-          <span class="cp-label mono">${cpIcon("")}${esc(cpLabel())}</span>
-          <button type="button" class="cp-step" data-action="cp-step" data-value="25" aria-label="${esc(label("25K 높게", "25K higher"))}" ${disabled ? "disabled" : ""}>+</button>
+    $(".nm-cp").setAttribute("aria-label", label("CP 구간", "CP bracket"));
+    const reset = esc(tr("allCp"));
+    setMarkup($(".nm-cp-controls"), `<div class="cp-box${cp ? " on" : ""}">
+          <button type="button" class="cp-step" data-action="cp-step" data-value="-25" aria-label="${esc(label("25K 낮게", "25K lower"))}" ${disabled ? "disabled" : ""}>${filterIcon("minus")}</button>
+          <button type="button" class="cp-all${cp ? "" : " on"}" data-action="cp-all" title="${reset}" aria-pressed="${!cp}" ${cpPending || !snapshot.cpOptions.length ? "disabled" : ""}>
+            <span class="cp-label">${cpIcon("")}${esc(cpLabel())}</span></button>
+          <button type="button" class="cp-step" data-action="cp-step" data-value="25" aria-label="${esc(label("25K 높게", "25K higher"))}" ${disabled ? "disabled" : ""}>${filterIcon("plus")}</button>
         </div>`);
     const cpInput = $(".cp-input");
     cpInput.placeholder = label("내 CP 입력", "Enter CP");
     cpInput.setAttribute("aria-label", cpInput.placeholder);
     cpInput.disabled = cpPending || ["loading", "error"].includes(snapshot.name);
-    $(".nm-cp notmeter-ranking-chapter").update?.(snapshot.chapter, snapshot.upcomingChapter, locale, snapshot.availableChapters);
-    setMarkup($(".nm-view-mode"), seg("view", view, [["chart", esc(words()[4])], ["table", esc(words()[5])]]));
+    setMarkup($(".nm-view-mode"), seg("view", view, [["chart", filterIcon("chart") + esc(words()[4])], ["table", filterIcon("table") + esc(words()[5])]]));
     const bossRail = $(".nm-bosses");
     const solo = currentDungeon?.key === "urugugu-fanaticism-solo";
     setMarkup(bossRail, bossOptions.map(boss => `<button type="button" class="boss" data-action="boss"
@@ -1562,11 +1575,19 @@
     },
     "cp-all"() { void selectCp(snapshot.cpOptions.find(option => !option.minCombatPower)?.value); },
     "cp-step"(value) {
-      const current = (cpNoMatch ?? snapshot.cpOptions.find(option => option.value === snapshot.cpValue)?.minCombatPower) / 1000 || 800;
       const options = cpBrackets();
+      if (!options.length || cpPending) return;
+      const under = snapshot.cpOptions.find(option => option.value === "preset:99");
+      const first = options[0].minCombatPower / 1000;
+      const current = (cpNoMatch ?? snapshot.cpOptions.find(option => option.value === snapshot.cpValue)?.minCombatPower) / 1000;
+      if (!current || current < first) {
+        if (Number(value) > 0) selectCpBracket(first);
+        else if (under && snapshot.cpValue !== under.value) void selectCp(under.value);
+        else actions["cp-all"]();
+        return;
+      }
       const next = Math.min(options.at(-1).minCombatPower / 1000, current + Number(value));
-      const hasUnder800 = snapshot.cpOptions.some(option => option.value === "preset:99");
-      selectCpBracket(hasUnder800 ? next : Math.max(options[0].minCombatPower / 1000, next));
+      selectCpBracket(under ? next : Math.max(first, next));
     },
     "only-boss"(value) { onlyBoss = onlyBoss === Number(value) ? 0 : Number(value); renderRanking(); },
     "top20-order"(value) {

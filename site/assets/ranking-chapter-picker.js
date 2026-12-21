@@ -9,8 +9,7 @@
   };
 
   class RankingChapterPicker extends HTMLElement {
-    constructor() {
-      super();
+    mountSelect() {
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>
         :host { display: inline-flex; flex: none; vertical-align: middle; }
@@ -26,13 +25,41 @@
         select:focus-visible { outline: 2px solid var(--fg-2, #a3adba); outline-offset: -2px; }
       </style><label part="field"><select part="select"></select></label>`;
       this.select = root.querySelector("select");
-      this.select.addEventListener("change", () => {
-        const next = this.select.selectedOptions[0];
-        if (!next || next.disabled || !this.available?.includes(next.value) || next.value === this.chapter) return;
-        this.dispatchEvent(new CustomEvent("notmeter:ranking-chapter-select", {
-          bubbles: true, composed: true, detail: { chapter: next.value },
-        }));
-      });
+      this.select.addEventListener("change", () => this.choose(this.select.value));
+    }
+
+    choose(id) {
+      if (!this.available?.includes(id) || id === this.chapter) return;
+      this.dispatchEvent(new CustomEvent("notmeter:ranking-chapter-select", {
+        bubbles: true, composed: true, detail: { chapter: id },
+      }));
+    }
+
+    renderButtons(name, pending) {
+      const label = document.createElement("span");
+      label.className = "chapter-title";
+      label.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>';
+      label.append(name);
+      const group = document.createElement("div");
+      group.className = "nm-seg";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", name);
+      const options = [...this.available].sort();
+      if (this.upcoming && !options.includes(this.upcoming)) options.push(this.upcoming);
+      for (const id of options) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.chapter = id;
+        button.disabled = !this.available.includes(id);
+        button.textContent = id;
+        if (button.disabled) button.title = pending;
+        button.classList.toggle("on", id === this.chapter);
+        button.setAttribute("aria-pressed", String(id === this.chapter));
+        button.setAttribute("aria-label", name + " " + id + (button.disabled ? " · " + pending : ""));
+        button.addEventListener("click", () => this.choose(id));
+        group.append(button);
+      }
+      this.replaceChildren(label, group);
     }
 
     update(chapter, upcoming, locale, available = [chapter]) {
@@ -45,12 +72,18 @@
       this.upcoming = upcoming;
       this.lang = locale;
       this.hidden = !chapter;
+      const [name, pending] = labels[locale] || labels[locale.split("-")[0]] || labels.en;
+      if (this.hasAttribute("inline")) {
+        if (chapter) this.renderButtons(name, pending);
+        else this.replaceChildren();
+        return;
+      }
+      if (!this.select) this.mountSelect();
       if (!chapter) {
         this.select.replaceChildren();
         this.select.removeAttribute("data-ranking-chapter");
         return;
       }
-      const [name, pending] = labels[locale] || labels[locale.split("-")[0]] || labels.en;
       this.select.setAttribute("aria-label", name);
       this.select.dataset.rankingChapter = chapter;
       this.select.replaceChildren(...choices.map(id => new Option(`${name} ${id}`, id, id === chapter, id === chapter)));
