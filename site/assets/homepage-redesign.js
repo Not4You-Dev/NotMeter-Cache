@@ -279,7 +279,7 @@
 
   root.innerHTML = `
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-ranking-filter">
-    <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-live-channels">
+    <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     <link rel="stylesheet" href="./assets/rudra-challenge.css?v=20261202-shared-ranking">
     <div class="nm-app">
       <div class="nm-ambient"></div>

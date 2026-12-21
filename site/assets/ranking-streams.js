@@ -71,12 +71,13 @@
   }
 
   function create(root, notice) {
-    let region, locale, copy, timer, controller, data, drawn, active, panel, lastFetch = 0;
+    let region, locale, copy, timer, controller, data, drawn, active, panel, leaveTimer, lastFetch = 0;
     const groups = new Map();
     const inquiry = link("stream-dm", discord);
     notice.append(inquiry);
 
     function close(restore = false) {
+      clearTimeout(leaveTimer);
       const trigger = active;
       if (!trigger) return;
       active = null;
@@ -152,7 +153,13 @@
         const faces = element("span", "stream-faces");
         faces.append(...group.slice(0, 4).map(avatar));
         button.append(brand, element("span", "stream-count", copy.count.replace("{n}", group.length)), faces);
-        button.onclick = event => active === button ? close() : open(button, !event.detail);
+        button.onpointerenter = event => {
+          if (event.pointerType === "mouse" && active !== button) open(button, false);
+        };
+        button.onclick = event => {
+          if (active !== button) open(button, !event.detail);
+          else if (!event.detail || event.pointerType !== "mouse") close();
+        };
         root.append(button);
       }
       root.hidden = !groups.size;
@@ -199,6 +206,10 @@
     }, true);
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && active) close(true);
+    });
+    root.addEventListener("pointerenter", () => clearTimeout(leaveTimer));
+    root.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse" && active) leaveTimer = setTimeout(() => close(), 150);
     });
     root.addEventListener("focusout", event => {
       if (active && event.relatedTarget && !root.contains(event.relatedTarget)) close();

@@ -55,6 +55,9 @@
 .stream-faces :nth-child(1) { z-index: 4; }
 .stream-faces :nth-child(2) { z-index: 3; }
 .stream-faces :nth-child(3) { z-index: 2; }
+.nm-streams:has(.stream-popup)::after {
+  content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 8px;
+}
 .stream-popup {
   display: flex; flex-direction: column; overflow: hidden; position: absolute; right: 0; top: calc(100% + 8px);
   width: min(100%, 390px); max-height: min(520px, 60dvh);
