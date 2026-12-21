@@ -1,18 +1,61 @@
 (() => {
   "use strict";
-  const hour = 3600000;
   const copy = {
-    ko: ["가장 가까운 출현", "다음 출현 · 서버", "내 시간", "고정 일정", "출현 타임라인", "임박 구간은 1시간 눈금, 이후 구간은 12시간 눈금", "마커를 누르면 알림이 켜집니다", "임박", "이후", "지금", "2시간 이내", "그 이후", "고정 일정은 게임 클라이언트 기준이며, 점검·실시간 변경으로 달라질 수 있습니다.", "일", "시간", "분", "초"],
-    en: ["Next to spawn", "Next spawn · Server", "Your time", "Fixed schedule", "Spawn timeline", "Hourly ticks for upcoming spawns, then 12-hour ticks", "Select a marker to add alerts", "Upcoming", "Later", "Now", "Within 2 hours", "After that", "Fixed schedules may change with maintenance or live updates.", "Days", "Hours", "Min", "Sec"],
-    "zh-TW": ["最近的出現", "下次出現 · 伺服器", "我的時間", "固定時程", "出現時間軸", "近期每小時一格，之後每 12 小時一格", "點選標記即可新增通知", "近期", "之後", "現在", "2 小時內", "2 小時後", "固定時程可能因維護或即時調整而變更。", "天", "時", "分", "秒"],
-    "ja-JP": ["次の出現", "次の出現 · サーバー", "現地時刻", "固定スケジュール", "出現タイムライン", "直近は1時間刻み、その後は12時間刻み", "マーカーを押すと通知を追加できます", "直近", "以降", "現在", "2時間以内", "それ以降", "固定スケジュールはメンテナンスなどで変更される場合があります。", "日", "時間", "分", "秒"],
-    "de-DE": ["Nächster Spawn", "Nächster Spawn · Server", "Ortszeit", "Fester Zeitplan", "Spawn-Zeitachse", "Zunächst stündlich, danach alle 12 Stunden", "Marker auswählen, um Alarme hinzuzufügen", "Demnächst", "Später", "Jetzt", "Innerhalb von 2 Stunden", "Danach", "Feste Zeiten können sich durch Wartung oder Updates ändern.", "Tage", "Std.", "Min.", "Sek."],
-    "fr-FR": ["Prochaine apparition", "Prochaine apparition · Serveur", "Heure locale", "Horaire fixe", "Chronologie des apparitions", "Graduations horaires, puis toutes les 12 heures", "Sélectionnez un repère pour ajouter des alertes", "Bientôt", "Plus tard", "Maintenant", "Dans les 2 heures", "Au-delà", "Les horaires fixes peuvent changer avec la maintenance ou les mises à jour.", "Jours", "Heures", "Min", "Sec"],
-    "es-ES": ["Próxima aparición", "Próxima aparición · Servidor", "Hora local", "Horario fijo", "Cronología de apariciones", "Marcas de una hora y luego de 12 horas", "Selecciona un marcador para añadir alertas", "Pronto", "Más tarde", "Ahora", "En 2 horas o menos", "Después", "Los horarios fijos pueden cambiar por mantenimiento o actualizaciones.", "Días", "Horas", "Min", "Seg"],
-    "pt-BR": ["Próxima aparição", "Próxima aparição · Servidor", "Hora local", "Horário fixo", "Linha do tempo", "Marcas de uma hora e depois de 12 horas", "Selecione um marcador para adicionar alertas", "Em breve", "Mais tarde", "Agora", "Em até 2 horas", "Depois", "Os horários fixos podem mudar com manutenções ou atualizações.", "Dias", "Horas", "Min", "Seg"],
-    "ru-RU": ["Ближайшее появление", "Следующее появление · Сервер", "Местное время", "Фиксированное расписание", "График появлений", "Сначала шаг в час, затем в 12 часов", "Нажмите на метку, чтобы добавить уведомления", "Скоро", "Позже", "Сейчас", "В течение 2 часов", "Позже", "Фиксированное расписание может меняться при обслуживании или обновлениях.", "Дни", "Часы", "Мин", "Сек"],
-    vi: ["Sắp xuất hiện nhất", "Lần tới · Máy chủ", "Giờ địa phương", "Lịch cố định", "Dòng thời gian xuất hiện", "Mốc mỗi giờ, sau đó mỗi 12 giờ", "Chọn mốc để thêm thông báo", "Sắp tới", "Sau đó", "Bây giờ", "Trong 2 giờ", "Sau đó", "Lịch cố định có thể thay đổi do bảo trì hoặc cập nhật.", "Ngày", "Giờ", "Phút", "Giây"],
-    th: ["การเกิดครั้งถัดไป", "เกิดครั้งถัดไป · เซิร์ฟเวอร์", "เวลาท้องถิ่น", "กำหนดการคงที่", "ไทม์ไลน์การเกิด", "แบ่งทุกชั่วโมง จากนั้นแบ่งทุก 12 ชั่วโมง", "เลือกจุดเพื่อเพิ่มการแจ้งเตือน", "เร็ว ๆ นี้", "ภายหลัง", "ตอนนี้", "ภายใน 2 ชั่วโมง", "หลังจากนั้น", "กำหนดการอาจเปลี่ยนได้จากการปิดปรับปรุงหรืออัปเดต", "วัน", "ชม.", "นาที", "วินาที"],
+    "ko": {
+      all: "전체 지역", search: "보스 · 키벨리스크 검색", more: "{n}개 더 보기", fold: "접기", noMatch: "검색 결과가 없습니다.", close: "닫기",
+      server: "서버", local: "내 시간", fixed: "고정 일정", remaining: "남음", wait: "주기 대기", progress: "3시간 주기 중 {pct}% 경과",
+      empty: "표시할 출현 예정 정보가 없습니다.", note: "고정 일정은 게임 클라이언트 기준이며, 점검·실시간 변경으로 달라질 수 있습니다.",
+    },
+    "en": {
+      all: "All areas", search: "Search bosses or Kisk locations", more: "Show {n} more", fold: "Show less", noMatch: "No matches found.", close: "Close",
+      server: "Server", local: "Your time", fixed: "Fixed schedule", remaining: "Remaining", wait: "Waiting for cycle", progress: "{pct}% of the 3-hour window",
+      empty: "No upcoming spawn information.", note: "Fixed schedules may change with maintenance or live updates.",
+    },
+    "zh-TW": {
+      all: "所有區域", search: "搜尋首領或奇柏利斯克", more: "再顯示 {n} 個", fold: "收合", noMatch: "找不到符合的結果。", close: "關閉",
+      server: "伺服器", local: "我的時間", fixed: "固定時程", remaining: "剩餘", wait: "等待週期", progress: "3 小時週期已過 {pct}%",
+      empty: "沒有即將出現的資訊。", note: "固定時程可能因維護或即時調整而變更。",
+    },
+    "ja-JP": {
+      all: "全エリア", search: "ボス・キベリスクを検索", more: "さらに{n}件表示", fold: "折りたたむ", noMatch: "該当する結果はありません。", close: "閉じる",
+      server: "サーバー", local: "現地時刻", fixed: "固定スケジュール", remaining: "残り", wait: "周期待ち", progress: "3時間周期の {pct}% 経過",
+      empty: "次の出現情報はありません。", note: "固定スケジュールはメンテナンスなどで変更される場合があります。",
+    },
+    "de-DE": {
+      all: "Alle Gebiete", search: "Boss oder Ort suchen", more: "{n} weitere anzeigen", fold: "Weniger anzeigen", noMatch: "Keine Treffer.", close: "Schließen",
+      server: "Server", local: "Ortszeit", fixed: "Fester Zeitplan", remaining: "Verbleibend", wait: "Wartezeit", progress: "{pct}% des 3-Stunden-Fensters",
+      empty: "Keine bevorstehenden Spawn-Daten.", note: "Feste Zeiten können sich durch Wartung oder Updates ändern.",
+    },
+    "fr-FR": {
+      all: "Toutes les zones", search: "Rechercher un boss ou un lieu", more: "Afficher {n} de plus", fold: "Réduire", noMatch: "Aucun résultat.", close: "Fermer",
+      server: "Serveur", local: "Heure locale", fixed: "Horaire fixe", remaining: "Restant", wait: "Cycle en attente", progress: "{pct}% de la fenêtre de 3 heures",
+      empty: "Aucune apparition à venir.", note: "Les horaires fixes peuvent changer avec la maintenance ou les mises à jour.",
+    },
+    "es-ES": {
+      all: "Todas las zonas", search: "Buscar jefe o ubicación", more: "Mostrar {n} más", fold: "Mostrar menos", noMatch: "Sin resultados.", close: "Cerrar",
+      server: "Servidor", local: "Hora local", fixed: "Horario fijo", remaining: "Restante", wait: "En espera", progress: "{pct}% de la ventana de 3 horas",
+      empty: "No hay próximas apariciones.", note: "Los horarios fijos pueden cambiar por mantenimiento o actualizaciones.",
+    },
+    "pt-BR": {
+      all: "Todas as áreas", search: "Buscar chefe ou local", more: "Mostrar mais {n}", fold: "Mostrar menos", noMatch: "Nenhum resultado.", close: "Fechar",
+      server: "Servidor", local: "Hora local", fixed: "Horário fixo", remaining: "Restante", wait: "Aguardando ciclo", progress: "{pct}% da janela de 3 horas",
+      empty: "Sem próximas aparições.", note: "Os horários fixos podem mudar com manutenções ou atualizações.",
+    },
+    "ru-RU": {
+      all: "Все зоны", search: "Поиск по боссу или месту", more: "Показать ещё {n}", fold: "Свернуть", noMatch: "Ничего не найдено.", close: "Закрыть",
+      server: "Сервер", local: "Местное время", fixed: "Фиксированное расписание", remaining: "Осталось", wait: "Ожидание цикла", progress: "{pct}% трёхчасового окна",
+      empty: "Нет данных о ближайших появлениях.", note: "Фиксированное расписание может меняться при обслуживании или обновлениях.",
+    },
+    "vi": {
+      all: "Tất cả khu vực", search: "Tìm trùm hoặc vị trí", more: "Xem thêm {n}", fold: "Thu gọn", noMatch: "Không có kết quả.", close: "Đóng",
+      server: "Máy chủ", local: "Giờ địa phương", fixed: "Lịch cố định", remaining: "Còn lại", wait: "Chờ chu kỳ", progress: "Đã qua {pct}% cửa sổ 3 giờ",
+      empty: "Chưa có lịch xuất hiện sắp tới.", note: "Lịch cố định có thể thay đổi do bảo trì hoặc cập nhật.",
+    },
+    "th": {
+      all: "ทุกพื้นที่", search: "ค้นหาบอสหรือสถานที่", more: "แสดงอีก {n} รายการ", fold: "ย่อ", noMatch: "ไม่พบผลลัพธ์", close: "ปิด",
+      server: "เซิร์ฟเวอร์", local: "เวลาท้องถิ่น", fixed: "กำหนดการคงที่", remaining: "เหลือ", wait: "รอรอบ", progress: "ผ่านไป {pct}% ของช่วง 3 ชั่วโมง",
+      empty: "ไม่มีข้อมูลการเกิดที่กำลังจะมาถึง", note: "กำหนดการอาจเปลี่ยนได้จากการปิดปรับปรุงหรืออัปเดต",
+    },
   };
   const node = (tag, cls, text) => {
     const element = document.createElement(tag);
@@ -20,355 +63,294 @@
     if (text !== undefined) element.textContent = text;
     return element;
   };
-  const bossIcon = () => {
-    const icon = node("img", "fbx-ic");
-    icon.src = "./assets/boss-icon.png";
-    icon.alt = "";
-    return icon;
-  };
-  const pad = value => String(value).padStart(2, "0");
-  const groupCopy = {
-    ko: ["곧 출현", "오늘 안", "그 이후", "남음", "주기 대기", "3시간 주기 중 {pct}% 경과", "서버", "표시할 출현 예정 정보가 없습니다.", "알림 켜짐", "{n}개", "출현 알림 받기"],
-    en: ["Spawning soon", "Within a day", "Later", "Remaining", "Waiting for cycle", "{pct}% of the 3-hour window", "Server", "No upcoming spawn information.", "Alert on", "{n}", "Get spawn alert"],
-    "zh-TW": ["即將出現", "一天內", "之後", "剩餘", "等待週期", "3 小時週期已過 {pct}%", "伺服器", "沒有即將出現的資訊。", "通知已開啟", "{n} 個", "接收出現通知"],
-    "ja-JP": ["まもなく出現", "24時間以内", "それ以降", "残り", "周期待ち", "3時間周期の {pct}% 経過", "サーバー", "次の出現情報はありません。", "通知オン", "{n}件", "出現通知を受け取る"],
-    "de-DE": ["Erscheint bald", "Innerhalb eines Tages", "Später", "Verbleibend", "Wartezeit", "{pct}% des 3-Stunden-Fensters", "Server", "Keine bevorstehenden Spawn-Daten.", "Alarm an", "{n}", "Spawn-Alarm erhalten"],
-    "fr-FR": ["Apparition imminente", "Dans la journée", "Plus tard", "Restant", "Cycle en attente", "{pct}% de la fenêtre de 3 heures", "Serveur", "Aucune apparition à venir.", "Alerte active", "{n}", "Recevoir une alerte"],
-    "es-ES": ["Aparece pronto", "En un día", "Más tarde", "Restante", "En espera", "{pct}% de la ventana de 3 horas", "Servidor", "No hay próximas apariciones.", "Alerta activa", "{n}", "Recibir alerta"],
-    "pt-BR": ["Aparece em breve", "Em um dia", "Mais tarde", "Restante", "Aguardando ciclo", "{pct}% da janela de 3 horas", "Servidor", "Sem próximas aparições.", "Alerta ativo", "{n}", "Receber alerta"],
-    "ru-RU": ["Скоро появится", "В течение суток", "Позже", "Осталось", "Ожидание цикла", "{pct}% трёхчасового окна", "Сервер", "Нет данных о ближайших появлениях.", "Уведомление включено", "{n}", "Получать уведомления"],
-    vi: ["Sắp xuất hiện", "Trong ngày", "Sau đó", "Còn lại", "Chờ chu kỳ", "Đã qua {pct}% cửa sổ 3 giờ", "Máy chủ", "Chưa có lịch xuất hiện sắp tới.", "Đã bật thông báo", "{n}", "Nhận thông báo"],
-    th: ["ใกล้จะเกิด", "ภายในหนึ่งวัน", "ภายหลัง", "เหลือ", "รอรอบ", "ผ่านไป {pct}% ของช่วง 3 ชั่วโมง", "เซิร์ฟเวอร์", "ไม่มีข้อมูลการเกิดที่กำลังจะมาถึง", "เปิดแจ้งเตือน", "{n}", "รับการแจ้งเตือน"],
-  };
-  const areaCopy = { ko: "전체 지역", en: "All areas", "zh-TW": "所有區域", "ja-JP": "全エリア", "de-DE": "Alle Gebiete",
-    "fr-FR": "Toutes les zones", "es-ES": "Todas las zonas", "pt-BR": "Todas as áreas", "ru-RU": "Все зоны",
-    vi: "Tất cả khu vực", th: "ทุกพื้นที่" };
-  const parts = ms => {
-    const sec = Math.max(0, Math.floor(ms / 1000));
-    return [Math.floor(sec / 86400), Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60];
-  };
-  function short(ms) {
-    const [d, h, m] = parts(ms);
-    return d ? d + "d " + h + "h" : h ? h + "h " + pad(m) + "m" : m + "m";
+  const portraitUrl = new URL("./field-boss-portraits.js?v=20261222-districts", document.currentScript.src);
+  const hour = 3600000;
+  const pad = n => String(n).padStart(2, "0");
+  const normalize = text => text.normalize("NFC").toLowerCase().replace(/\s+/g, "");
+  const scenes = ["ruins", "cavern", "crystal", "sanctuary", "tower", "cavern"];
+  const worldAreas = { 1010: 0, 1110: 1, 20: 4 };
+  const views = new WeakMap();
+  let loading = false;
+
+  function loadPortraits() {
+    if (globalThis.NotMeterFieldBossPortraits || loading) return;
+    loading = true;
+    const tag = document.createElement("script");
+    tag.src = portraitUrl.href;
+    tag.onload = () => {
+      for (const image of document.querySelectorAll("#field-boss-surface img[data-fb-art]")) applyArt(image);
+    };
+    tag.onerror = () => { loading = false; tag.remove(); };
+    document.head.append(tag);
   }
 
-  function fitMarkerLabels(track, markers, inset) {
-    const { left, width } = track.getBoundingClientRect();
-    const labels = markers.map(marker => {
-      const label = marker.querySelector("em");
-      const rect = label.getBoundingClientRect();
-      return { label, width: rect.width, start: rect.left - left };
-    });
-    const gap = 4;
-    const crowded = labels.reduce((total, label) => total + label.width + gap, -gap) > width - inset;
-    const lines = crowded ? [labels.filter((_, i) => i % 2 === 0), labels.filter((_, i) => i % 2 === 1)] : [labels];
-    for (const [lineIndex, line] of lines.entries()) {
-      let end = inset;
-      for (const label of line) {
-        label.x = Math.max(end, label.start);
-        end = label.x + label.width + gap;
-      }
-      end = width;
-      for (let i = line.length - 1; i >= 0; i--) {
-        const label = line[i];
-        label.x = Math.min(label.x, end - label.width);
-        end = label.x - gap;
-      }
-      for (const label of line) {
-        const x = Math.max(inset, label.x);
-        if (Math.abs(x - label.start) > 0.5) label.label.style.setProperty("--fbx-label-shift", (x - label.start) + "px");
-        if (lineIndex) label.label.style.setProperty("--fbx-label-rise", "14px");
-      }
+  function applyArt(image) {
+    const art = globalThis.NotMeterFieldBossPortraits;
+    const id = image.dataset.fbArt;
+    const source = art?.crests[id] || art?.bosses[id];
+    if (source) {
+      image.src = source;
+      image.classList.remove("fb-fallback");
+      image.hidden = false;
+    } else if (Number(id) < 3) {
+      image.hidden = true;
+    } else {
+      image.src = "./assets/boss-icon.png";
+      image.classList.add("fb-fallback");
     }
+  }
+
+  function artwork(id) {
+    const image = node("img", Number(id) < 3 ? "fb-crest" : "");
+    image.dataset.fbArt = id;
+    image.alt = "";
+    image.decoding = "async";
+    applyArt(image);
+    return image;
+  }
+
+  function control(cls, text, action) {
+    const button = node("button", cls, text);
+    button.type = "button";
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  function countdown(ms, locale) {
+    const sec = Math.ceil(ms / 1000);
+    const h = Math.floor(sec / 3600);
+    if (h >= 24) {
+      return new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "short" }).format(Math.floor(h / 24)) + " " +
+        new Intl.NumberFormat(locale, { style: "unit", unit: "hour", unitDisplay: "short" }).format(h % 24);
+    }
+    return (h ? pad(h) + ":" : "") + pad(Math.floor(sec / 60) % 60) + ":" + pad(sec % 60);
   }
 
   function mount(host, panel) {
-    const hero = node("section", "fbx-hero"), timeline = node("section", "fbx-tl");
-    const areaNav = node("nav", "fbx-area-nav");
-    const groups = node("div", "fbx-groups");
-    host.replaceChildren(hero, timeline, areaNav, groups);
-    hero.hidden = timeline.hidden = areaNav.hidden = groups.hidden = true;
-    let context, activeHero, heroKey, lanes, unitValues, dates;
-    let previousTitle, groupViews, groupEmpty, dateFormatter, areaScope, area = "";
-    const rows = new Map();
-    let timelineKey = "";
-    const watch = () => globalThis.NotMeterBossAlerts;
-    const entry = item => ({ ...item.alert, targetAt: item.time });
-    const watching = item => Boolean(item.alert && watch()?.isWatching?.(item.alert));
-    const visible = item => !panel.classList.contains("fbx-mine") || watching(item);
-    function timeFormat(zone) {
-      return new Intl.DateTimeFormat(context.locale, {
-        month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone,
-      });
-    }
+    loadPortraits();
+    let context, words, zone, date, local, area = "", scope, query = "", signature, selected;
+    const expanded = new Set(), rowViews = [];
+    const filters = node("div", "fb-district-filters");
+    const nav = node("nav", "fbx-area-nav");
+    const search = node("label", "fb-district-search");
+    const input = node("input");
+    input.type = "search";
+    input.autocomplete = "off";
+    input.maxLength = 80;
+    input.addEventListener("input", () => { query = normalize(input.value); update(); });
+    search.append(input);
+    filters.append(nav, search);
+    const board = node("div", "fb-districts");
+    const empty = node("p", "fb-district-empty");
+    const footnote = node("p", "fb-district-caption");
+    const dialog = node("dialog", "fb-detail");
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => { selected = null; dialog.replaceChildren(); });
+    host.replaceChildren(filters, board, empty, footnote, dialog);
 
-    function buildHero(item, words) {
-      const badge = node("span", "fbx-hero-k");
-      badge.append(node("i"), document.createTextNode(words[0] + " · " + context.server));
-      const title = node("h2", "fbx-next-title", item.name);
-      if (item.name !== previousTitle) title.classList.add("fbx-title-enter");
-      previousTitle = item.name;
-      const titleLine = node("div", "fbx-hero-name");
-      titleLine.append(bossIcon(), title);
-      const meta = [item.fixed && words[3], item.schedule || item.location].filter(Boolean).join(" · ");
-      const clock = node("div", "fbx-clock");
-      clock.setAttribute("aria-hidden", "true");
-      unitValues = [0, 1, 2, 3].map(index => {
-        const unit = node("span", "fbx-unit"), number = node("b");
-        const colon = index < 3 ? node("span", "fbx-colon", ":") : null;
-        unit.append(number, node("span", "", words[13 + index])); clock.append(unit);
-        if (colon) clock.append(colon);
-        return { unit, number, colon };
-      });
-      const main = node("div");
-      main.append(badge, titleLine);
-      if (meta) main.append(node("span", "fbx-hero-meta", meta));
-      main.append(clock);
-      const side = node("div", "fbx-hero-side"), detail = node("dl");
-      dates = [1, 2].map(index => {
-        const pair = node("div"), date = node("dd", "mono");
-        pair.append(node("dt", "", words[index]), date); detail.append(pair); return date;
-      });
-      side.append(detail);
-      const alert = item.alert && watch()?.createButton(entry(item));
-      if (alert) {
-        const labels = groupCopy[context.locale] || groupCopy.en;
-        alert.classList.add("fbx-alert");
-        alert.dataset.bossWatchAddLabel = labels[10];
-        if (alert.getAttribute("aria-pressed") !== "true") alert.querySelector("span").textContent = labels[10];
-        side.append(alert);
-      }
-      hero.replaceChildren(main, side);
-    }
-
-    function buildTimeline(words) {
-      const head = node("div", "fbx-tl-head");
-      const hint = node("span", "", words[6]);
-      hint.className = "fbx-tl-hint";
-      head.append(node("b", "", words[4]), node("small", "", words[5]), hint);
-      const legend = node("div", "fbx-tl-legend");
-      [words[10], words[11], (groupCopy[context.locale] || groupCopy.en)[8]].forEach((text, i) => {
-        const item = node("span");
-        item.append(node("i", ["soon", "today", "on"][i]), document.createTextNode(text)); legend.append(item);
-      });
-      legend.append(node("span", "fbx-tl-note", words[12]));
-      lanes = [[0, 6, 1], [6, 60, 12]].map(([from, to, step], index) => {
-        const lane = node("div", "fbx-lane " + (index ? "far" : "near"));
-        const label = node("span", "fbx-lane-l"), track = node("div", "fbx-lane-track");
-        label.append(node("b", "", words[7 + index]), node("small", "", from + "–" + to + (context.locale === "ko" ? "시간" : "h")));
-        track.append(node("div", "fbx-tl-rule"));
-        const tickValues = [];
-        for (let tick = from; tick <= to; tick += step) tickValues.push(tick);
-        for (const tick of tickValues) {
-          const mark = node("div", "fbx-tl-tick");
-          mark.classList.toggle("first", tick === from);
-          mark.classList.toggle("last", tick === to);
-          mark.classList.toggle("now-t", !index && tick === 1);
-          mark.style.left = (tick - from) / (to - from) * 100 + "%";
-          mark.append(node("span", "", tick ? "+" + tick + "h" : words[9])); track.append(mark);
-        }
-        if (!index) track.append(node("div", "fbx-tl-now"));
-        const markers = node("div", "fbx-tl-markers");
-        track.append(markers); lane.append(label, track);
-        return { lane, markers, from, to };
-      });
-      timeline.replaceChildren(head, ...lanes.map(lane => lane.lane), legend);
-    }
-
-    function buildGroups(labels, words) {
-      const hourCount = new Intl.NumberFormat(context.locale, { style: "unit", unit: "hour" });
-      const limits = [words[10], context.locale === "ko" ? "24시간 이내" : "≤ " + hourCount.format(24),
-        context.locale === "ko" ? "24시간 초과" : "> " + hourCount.format(24)];
-      groupViews = [0, 1, 2].map(index => {
-        const section = node("section", "fbx-group"), head = node("div", "fbx-group-h");
-        const count = node("small"), list = node("div", "fbx-group-rows");
-        head.append(node("b", "", labels[index]), count, node("span", "", limits[index]));
-        section.append(head, list);
-        return { section, count, list, ids: "" };
-      });
-      groupEmpty = node("p", "fbx-empty", labels[7]);
-      groups.replaceChildren(...groupViews.map(group => group.section), groupEmpty);
-      dateFormatter = timeFormat(context.zone);
-    }
-    function buildRow(item, labels, words) {
-      const row = node("div", "fbx-row");
-      const who = node("span", "fbx-who");
-      const schedule = [item.schedule || (item.fixed ? words[3] : ""), item.location].filter(Boolean).join(" · ");
-      who.append(node("b", "", item.name));
-      if (schedule) who.append(node("small", "", schedule));
-      who.title = [item.name, schedule].filter(Boolean).join(" · ");
-      const left = node("span", "fbx-left"), remaining = node("b");
-      left.append(remaining, node("small", "", labels[3]));
-      const progress = node("span", "fbx-prog"), track = node("span", "fbx-prog-track");
-      const fill = node("i"), progressText = node("small");
-      track.append(fill); progress.append(track, progressText);
-      const when = node("span", "fbx-when"), date = node("b");
-      when.append(date, node("span", "", labels[6]));
-      const action = node("span", "fbx-act");
-      const alert = item.alert && watch()?.createButton(entry(item));
-      if (alert) { alert.classList.add("fbx-alert", "sm"); action.append(alert); }
-      row.append(bossIcon(), who, left, progress, when, action);
-      return { row, remaining, fill, progressText, date, time: item.time };
-    }
-    function updateGroups(items, now, words) {
-      const labels = groupCopy[context.locale] || groupCopy.en;
-      if (!groupViews) buildGroups(labels, words);
-      const shown = items.filter(visible);
-      const liveIds = new Set(items.map(item => item.id));
-      for (const id of rows.keys()) if (!liveIds.has(id)) rows.delete(id);
-      const buckets = [[], [], []];
-      for (const item of shown) {
-        const delta = item.time - now;
-        const bucket = delta <= 2 * hour ? 0 : delta <= 24 * hour ? 1 : 2;
-        let refs = rows.get(item.id);
-        if (!refs || refs.time !== item.time) {
-          refs = buildRow(item, labels, words); rows.set(item.id, refs);
-          refs.date.textContent = dateFormatter.format(item.time);
-        }
-        const units = parts(delta);
-        const leading = units.findIndex(value => value !== 0);
-        const start = leading < 0 ? 3 : Math.min(leading, 2);
-        refs.remaining.textContent = units.slice(start, Math.min(start + 2, 4))
-          .map((value, index) => (index ? pad(value) : value) + (context.locale === "ko" ? "" : " ") + words[13 + start + index]).join(" ");
-        const ratio = Math.max(0, 1 - delta / (3 * hour));
-        refs.fill.style.width = (ratio * 100) + "%";
-        refs.progressText.textContent = ratio ? labels[5].replace("{pct}", Math.round(ratio * 100)) : labels[4];
-        refs.row.classList.toggle("soon", bucket === 0);
-        buckets[bucket].push({ item, row: refs.row });
-      }
-      for (const [index, group] of groupViews.entries()) {
-        const items = buckets[index];
-        const key = items.map(({ item }) => item.id + ":" + item.time).join("|");
-        if (key !== group.ids) {
-          const focused = group.list.contains(document.activeElement) ? document.activeElement : null;
-          group.ids = key;
-          group.list.replaceChildren(...items.map(item => item.row));
-          if (focused && group.list.contains(focused)) focused.focus({ preventScroll: true });
-        }
-        group.section.hidden = !items.length;
-        group.count.textContent = items.length;
-      }
-      groups.hidden = false;
-      groupEmpty.hidden = shown.length > 0;
-    }
-    function buildAreas() {
-      const all = areaCopy[context.locale] || areaCopy.en;
-      areaNav.setAttribute("aria-label", all);
-      const choices = [{ id: "", name: all }, ...context.areas];
-      areaNav.replaceChildren(...choices.map(({ id, name }) => {
-        const button = node("button", "fbx-area", name);
-        button.type = "button";
-        button.dataset.area = id;
-        button.setAttribute("aria-pressed", String(area === id));
-        button.addEventListener("click", () => {
-          area = id;
-          try { localStorage.setItem("nm-fbx-area:" + areaScope, area); } catch {}
-          for (const option of areaNav.children) option.setAttribute("aria-pressed", String(option.dataset.area === area));
+    function buildNav() {
+      nav.setAttribute("aria-label", words.all);
+      nav.replaceChildren(...[{ id: "", name: words.all }, ...context.areas].map(item => {
+        const button = control("fbx-area", item.name, () => {
+          area = item.id;
+          try { localStorage.setItem("nm-fbx-area:" + scope, area); } catch {}
+          for (const option of nav.children) option.setAttribute("aria-pressed", String(option.dataset.area === area));
           update();
         });
+        button.dataset.area = item.id;
+        button.setAttribute("aria-pressed", String(area === item.id));
+        if (!item.id) button.append(node("small"));
         return button;
       }));
-      areaNav.hidden = false;
+    }
+
+    function set(next) {
+      const changed = !context || context.key !== next.key || context.locale !== next.locale || context.zone !== next.zone;
+      context = next;
+      signature = null;
+      if (!changed) {
+        if (selected) {
+          const replacement = next.items.find(item => item.id === selected.item.id && item.time === selected.item.time);
+          if (replacement) selected.item = replacement;
+          else dialog.close();
+        }
+        return;
+      }
+      if (dialog.open) dialog.close();
+      words = copy[next.locale] || copy.en;
+      const key = next.key.split(":")[0];
+      if (scope !== key) {
+        scope = key;
+        try { area = localStorage.getItem("nm-fbx-area:" + scope) || ""; } catch { area = ""; }
+      }
+      if (!next.areas.some(item => item.id === area)) area = "";
+      input.value = query = "";
+      expanded.clear();
+      input.placeholder = words.search;
+      input.setAttribute("aria-label", words.search);
+      footnote.textContent = words.note;
+      footnote.hidden = panel.id === "field-boss-global";
+      const timeOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+      zone = new Intl.DateTimeFormat("en-GB", { ...timeOptions, timeZone: next.zone });
+      const options = { ...timeOptions, month: "numeric", day: "numeric", second: "2-digit" };
+      date = new Intl.DateTimeFormat(next.locale, { ...options, timeZone: next.zone });
+      local = new Intl.DateTimeFormat(next.locale, options);
+      buildNav();
+    }
+
+    function schedule(item) {
+      return [item.schedule || (item.fixed ? words.fixed : ""), item.location].filter(Boolean).join(" · ");
+    }
+
+    function watchButton(item) {
+      return item.alert && globalThis.NotMeterBossAlerts?.createButton?.({ ...item.alert, targetAt: item.time });
+    }
+
+    function fillTimer(timer, delta) {
+      const value = countdown(delta, context.locale);
+      if (timer.textContent !== value) timer.textContent = value;
+      const status = delta <= 300000 ? "hot" : delta <= 900000 ? "soon" : "";
+      if (timer.dataset.status !== status) timer.dataset.status = status;
+    }
+
+    function showDetail(item, region) {
+      const body = node("div", "fb-detail-body");
+      const top = node("div", "fb-detail-top");
+      const close = control("fb-detail-close", "×", () => dialog.close());
+      close.setAttribute("aria-label", words.close);
+      top.append(node("strong", "", region.name), close);
+      const portrait = node("div", "fb-detail-scene");
+      portrait.dataset.scene = scenes[worldAreas[region.id] ?? Number(region.id)] || "tower";
+      const title = node("div");
+      title.append(node("h2", "", item.name), node("span", "", schedule(item)));
+      portrait.append(artwork(item.alert?.code ?? item.id.split(":").pop()), title);
+      const spec = node("dl");
+      const timer = node("dd", "fb-remaining");
+      spec.append(node("dt", "", words.remaining), timer, node("dt", "", words.server), node("dd", "", date.format(item.time)),
+        node("dt", "", words.local), node("dd", "", local.format(item.time)));
+      const cycle = node("p", "fb-detail-cycle");
+      body.append(top, portrait, spec, cycle);
+      const button = watchButton(item);
+      if (button) body.append(button);
+      selected = { item, timer, cycle };
+      dialog.setAttribute("aria-label", item.name);
+      dialog.replaceChildren(body);
+      updateDetail(Date.now());
+      dialog.showModal();
+    }
+
+    function updateDetail(now) {
+      if (!selected) return;
+      const { item, timer, cycle } = selected;
+      const delta = item.time - now;
+      if (delta <= 0 || !context.items.includes(item)) { dialog.close(); return; }
+      fillTimer(timer, delta);
+      const pct = Math.floor(100 * (1 - delta / (3 * hour)));
+      const label = pct < 0 ? words.wait : words.progress.replace("{pct}", String(pct));
+      if (cycle.textContent !== label) cycle.textContent = label;
+    }
+
+    function row(item, region, now) {
+      const container = node("div", "fb-district-row");
+      const info = control("fb-district-info", undefined, () => showDetail(item, region));
+      const avatar = node("span", "fb-face");
+      avatar.append(artwork(item.alert?.code ?? item.id.split(":").pop()));
+      const who = node("span", "fb-district-who");
+      const detail = schedule(item);
+      who.append(node("strong", "fb-district-name", item.name), node("small", "", detail || "—"));
+      const times = node("span", "fb-district-times"), timer = node("strong", "fb-remaining");
+      const stamp = node("time", "", zone.format(item.time));
+      stamp.dateTime = new Date(item.time).toISOString();
+      if (item.time - now >= 24 * hour) {
+        stamp.textContent = new Intl.DateTimeFormat(context.locale, {
+          timeZone: context.zone, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        }).format(item.time);
+      }
+      times.append(timer, stamp);
+      info.title = [item.name, detail, words.server + " " + date.format(item.time), words.local + " " + local.format(item.time)].filter(Boolean).join("\n");
+      info.setAttribute("aria-haspopup", "dialog");
+      info.append(avatar, who, times);
+      container.append(info);
+      const button = watchButton(item);
+      if (button) container.append(button);
+      rowViews.push({ item, timer });
+      return container;
+    }
+
+    function draw(items, now) {
+      rowViews.length = 0;
+      const panels = [];
+      for (const region of context.areas) {
+        if (area && region.id !== area) continue;
+        const list = items.filter(item => item.area === region.id);
+        if (!list.length) continue;
+        const index = worldAreas[region.id] ?? Number(region.id);
+        const section = node("section", "fb-district");
+        section.dataset.area = region.id;
+        section.dataset.scene = scenes[index] || "tower";
+        const heading = node("header", "fb-district-top");
+        heading.append(artwork(index < 4 ? index % 2 : 2), node("h2", "", region.name), node("b", "", String(list.length)));
+        const rows = node("div", "fb-district-list");
+        const full = area || query || expanded.has(region.id);
+        rows.replaceChildren(...list.slice(0, full ? list.length : 4).map(item => row(item, region, now)));
+        section.append(heading, rows);
+        if (!area && !query && list.length > 4) {
+          const more = control("fb-district-more", full ? words.fold : words.more.replace("{n}", String(list.length - 4)), () => {
+            const scroll = section.getBoundingClientRect().top;
+            if (full) expanded.delete(region.id);
+            else expanded.add(region.id);
+            update();
+            const current = [...board.children].find(el => el.dataset.area === region.id);
+            current?.querySelector(".fb-district-more")?.focus({ preventScroll: true });
+            if (full && scroll < 0) current?.scrollIntoView({ block: "nearest" });
+          });
+          more.setAttribute("aria-expanded", String(Boolean(full)));
+          section.append(more);
+        }
+        panels.push(section);
+      }
+      board.classList.toggle("fb-single", Boolean(area) || panels.length === 1);
+      board.replaceChildren(...panels);
+      board.hidden = !panels.length;
+      empty.hidden = Boolean(panels.length);
+      empty.textContent = query ? words.noMatch : words.empty;
     }
 
     function update(now = Date.now()) {
       if (!context || host.closest("[hidden]")) return;
-      const words = copy[context.locale] || copy.en;
-      for (const item of context.items) {
-        if (item.renew && item.time <= now) item.time = item.renew(now);
+      const mine = panel.classList.contains("fbx-mine");
+      for (const item of context.items) if (item.renew && item.time <= now) item.time = item.renew(now);
+      const all = context.items.filter(item => item.time > now && (!mine || (item.alert && globalThis.NotMeterBossAlerts?.isWatching?.(item.alert))));
+      const items = all.filter(item => (!area || item.area === area) && (!query || normalize(item.name + schedule(item)).includes(query)))
+        .sort((a, b) => a.time - b.time);
+      const next = [area, query, mine, ...expanded, ...items.map(item => item.id + ":" + item.time + ":" + (item.time - now >= 24 * hour))].join("|");
+      if (next !== signature) {
+        signature = next;
+        draw(items, now);
       }
-      const upcoming = context.items.filter(item => item.time > now && (!area || item.area === area)).sort((a, b) => a.time - b.time);
-      updateGroups(upcoming, now, words);
-      const next = upcoming[0];
-      hero.hidden = !next;
-      const nextKey = next && [context.key, context.locale, next.id, next.name, next.fixed, next.schedule, next.time].join("|");
-      if (next && (heroKey !== nextKey || !unitValues)) {
-        heroKey = nextKey;
-        buildHero(next, words);
-      }
-      if (next) {
-        const remaining = parts(next.time - now);
-        unitValues.forEach(({ unit, number, colon }, index) => {
-          if (index === 0) unit.hidden = colon.hidden = remaining[0] === 0;
-          const value = pad(remaining[index]);
-          if (number.textContent !== value) number.textContent = value;
-        });
-        if (activeHero !== next.time) {
-          activeHero = next.time;
-          dates[0].textContent = timeFormat(context.zone).format(next.time);
-          dates[1].textContent = timeFormat(undefined).format(next.time);
-        }
-      }
-      if (!lanes) buildTimeline(words);
-      timeline.hidden = false;
-      timeline.classList.toggle("fbx-alerts-disabled", !watch()?.canWatch?.());
-      const key = upcoming.map(item => item.id + ":" + item.time + ":" + watching(item)).join("|");
-      const frame = [key, Math.floor(now / 60000), Math.round(host.clientWidth), watch()?.canWatch?.()].join("|");
-      if (frame === timelineKey) return;
-      timelineKey = frame;
-      const date = timeFormat(context.zone);
-      for (const { markers, from, to } of lanes) {
-        const focused = markers.contains(document.activeElement) ? document.activeElement.dataset.marker : "";
-        const gap = from ? 4.5 : 9;
-        const clusters = [];
-        for (const item of upcoming) {
-          const left = item.time - now;
-          if (left < from * hour || left > to * hour || (!from && left === to * hour)) continue;
-          const position = ((left / hour - from) / (to - from)) * 100;
-          const last = clusters.at(-1);
-          if (last && position - last.position < gap) last.items.push(item);
-          else clusters.push({ position, items: [item] });
-        }
-        const controls = clusters.map(cluster => {
-          const first = cluster.items[0], left = first.time - now, many = cluster.items.length > 1;
-          const button = node("button", "fbx-tl-hit");
-          button.type = "button";
-          button.disabled = !watch()?.canWatch?.();
-          button.dataset.marker = first.id;
-          button.style.left = cluster.position + "%";
-          button.classList.toggle("r", cluster.position > 92);
-          button.classList.toggle("fbx-tl-edge-start", cluster.position < 4);
-          button.classList.toggle("fbx-tl-edge-end", cluster.position > 96);
-          const list = cluster.items.map(item => item.name + " · " + date.format(item.time)).join("\n");
-          button.title = list;
-          button.setAttribute("aria-label", list);
-          const on = cluster.items.every(watching);
-          const marker = node("span", "fbx-tl-m " + (left <= 2 * hour ? "soon" : "today") + (many ? " many" : "") + (on ? " on" : ""));
-          button.setAttribute("aria-pressed", String(on));
-          if (many) marker.append(node("b", "", String(cluster.items.length)));
-          const count = (groupCopy[context.locale] || groupCopy.en)[9].replace("{n}", cluster.items.length);
-          const label = node("em", "", short(left) + (many ? " · " + count : ""));
-          button.append(marker, label);
-          button.addEventListener("click", () => { watch()?.enableEntries?.(cluster.items.filter(item => item.alert).map(entry)); update(); });
-          return button;
-        });
-        markers.replaceChildren(...controls);
-        fitMarkerLabels(markers, controls, from ? 0 : 7);
-        if (focused) controls.find(button => button.dataset.marker === focused)?.focus({ preventScroll: true });
+      const count = nav.firstElementChild.lastElementChild;
+      if (count.textContent !== String(all.length)) count.textContent = String(all.length);
+      for (const { item, timer } of rowViews) fillTimer(timer, item.time - now);
+      updateDetail(now);
+      const trigger = panel.querySelector(".fbx-sv-trigger");
+      const crest = trigger?.querySelector(".fb-crest");
+      const race = Math.floor(Number(context.key.split(":")[1]) / 1000) - 1;
+      if (trigger && (race === 0 || race === 1) && crest?.dataset.fbArt !== String(race)) {
+        crest?.remove();
+        trigger.prepend(artwork(race));
       }
     }
-    function set(next) {
-      const differentView = !context || context.key !== next.key || context.locale !== next.locale || context.zone !== next.zone;
-      context = next;
-      if (differentView) {
-        const scope = context.key.split(":")[0];
-        if (scope !== areaScope) {
-          areaScope = scope;
-          try { area = localStorage.getItem("nm-fbx-area:" + areaScope) || ""; } catch { area = ""; }
-        }
-        if (!context.areas.some(item => item.id === area)) area = "";
-        buildAreas();
-        lanes = null; heroKey = null; groupViews = null; rows.clear();
-      }
-      else {
-        rows.clear();
-        if (groupViews) for (const group of groupViews) group.ids = "reset";
-      }
-      activeHero = null;
-      timelineKey = "";
-    }
+    views.set(host, update);
     return { set, update };
   }
+
+  function refreshFilters() {
+    for (const host of document.querySelectorAll("#field-boss-overview, .gfb-overview")) views.get(host)?.();
+  }
+  document.addEventListener("notmeter:boss-watch-change", refreshFilters);
+  document.addEventListener("click", event => {
+    if (event.target.closest?.(".fbx-alert-filter")) refreshFilters();
+  });
   const headingCopy = {
     ko: ["실시간", "서버별 출현 시간·남은 시간과 내 알림", "지역", "한국", "대만", "글로벌"],
     en: ["Live", "Server spawn schedules, countdowns, and your alerts", "Region", "Korea", "Taiwan", "Global"],
