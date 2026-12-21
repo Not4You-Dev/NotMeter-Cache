@@ -332,13 +332,6 @@
       if (count.textContent !== String(all.length)) count.textContent = String(all.length);
       for (const { item, timer } of rowViews) fillTimer(timer, item.time - now);
       updateDetail(now);
-      const trigger = panel.querySelector(".fbx-sv-trigger");
-      const crest = trigger?.querySelector(".fb-crest");
-      const race = Math.floor(Number(context.key.split(":")[1]) / 1000) - 1;
-      if (trigger && (race === 0 || race === 1) && crest?.dataset.fbArt !== String(race)) {
-        crest?.remove();
-        trigger.prepend(artwork(race));
-      }
     }
     views.set(host, update);
     return { set, update };

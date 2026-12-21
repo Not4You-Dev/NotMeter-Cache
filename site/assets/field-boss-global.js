@@ -305,7 +305,7 @@
   function updateNotice() {
     refs.notice.textContent = state.cacheStatus === "error" ? t("loadError") + (state.cache ? " " + t("stale") : "") :
       state.cacheStatus === "loading" ? t("loading") : !state.cache?.servers.some(s => s.serverId === state.serverId && s.maps.some(m => m.entries.length)) ? t("pending") :
-      `${t("updated")} ${dateTime(state.cache.generatedAt * 1000, localZone())} (${zoneLabel(localZone())})`;
+      "";
   }
   function tick() {
     if (!panel || !state.active) return;
