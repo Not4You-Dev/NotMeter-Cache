@@ -40,6 +40,36 @@ export function youtubeStatus(channel, html) {
   return { video, title: clean(details.title) };
 }
 
+export function listedStream(channel, html) {
+  const raw = html.match(/var ytInitialData\s*=\s*(\{.*?\});\s*<\/script>/s)?.[1];
+  if (!raw) throw Error("Missing public channel data");
+  const page = JSON.parse(raw);
+  if (page.metadata?.channelMetadataRenderer?.externalId !== channel.id) throw Error("Unverified channel");
+  const tabs = page.contents?.twoColumnBrowseResultsRenderer?.tabs;
+  const tab = tabs?.find(item => item.tabRenderer?.selected)?.tabRenderer;
+  if (!tab?.endpoint?.commandMetadata?.webCommandMetadata?.url?.endsWith("/streams")) throw Error("Missing broadcast tab");
+  const items = tab.content?.richGridRenderer?.contents;
+  if (!Array.isArray(items)) throw Error("Unknown broadcast list");
+  for (const item of items) {
+    const row = item.richItemRenderer?.content?.lockupViewModel;
+    const video = row?.contentId;
+    if (!/^[\w-]{11}$/.test(video)) continue;
+    const overlays = row.contentImage?.thumbnailViewModel?.overlays || [];
+    const live = overlays.some(overlay => overlay.thumbnailBottomOverlayViewModel?.badges?.some(entry => {
+      const badge = entry.thumbnailBadgeViewModel;
+      return badge?.badgeStyle === "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE" && badge.animationActivationTargetId === video;
+    }));
+    if (!live) continue;
+    const meta = row.metadata?.lockupMetadataViewModel;
+    const label = meta?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content;
+    const number = /^([\d,]+)(?:명 시청 중| watching)$/.exec(label)?.[1];
+    return { video, title: clean(meta?.title?.content), ...(number ? { viewers: Number(number.replaceAll(",", "")) } : {}) };
+  }
+  return null;
+}
+
+
+
 async function youtube(channel) {
   const response = await fetch("https://www.youtube.com/channel/" + channel.id + "/live", {
     headers: { "Accept-Language": "ko-KR,ko;q=0.9" }, signal: AbortSignal.timeout(12000),
@@ -54,7 +84,23 @@ async function youtube(channel) {
     const player = html.indexOf("ytInitialPlayerResponse = ");
     if (player >= 0 && html.indexOf("</script>", player) >= 0 && html.includes('<link rel="canonical"')) break;
   }
-  return youtubeStatus(channel, html);
+  let primary;
+  try {
+    primary = youtubeStatus(channel, html);
+    if (!primary) return null;
+  } catch {
+    primary = null;
+  }
+  try {
+    const listed = await fetch("https://www.youtube.com/channel/" + channel.id + "/streams", {
+      headers: { "Accept-Language": "ko-KR,ko;q=0.9" }, signal: AbortSignal.timeout(12000),
+    });
+    if (!listed.ok) throw Error("YouTube list HTTP " + listed.status);
+    return listedStream(channel, await listed.text());
+  } catch (error) {
+    if (primary) return primary;
+    throw error;
+  }
 }
 
 async function decapi(method, channel) {
