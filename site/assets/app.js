@@ -7416,7 +7416,9 @@
     populateFilters();
     Object.assign(state, {
       dungeonKey: placement.dungeonKey,
-      bossIndex: placement.bossIndex ?? 0,
+      bossIndex: service === "Global" && placement.bossKey
+        ? global.dungeon(placement.dungeonKey).bosses.findIndex(boss => boss.key === placement.bossKey) + 1
+        : placement.bossIndex ?? 0,
       period, rankingMetric: "dps", cpFilterMode: "standard", cpTierIndex: 0,
       customCpPresetTierIndex: 0, customCpEditorOpen: false, mode: "class", selectedJob: job,
     });
@@ -7571,7 +7573,7 @@
       rank.dataset.label = t("classTop10PlacementRank");
       const dps = document.createElement("span");
       dps.className = "class-top10-result-dps";
-      dps.textContent = formatInteger(placement.dps);
+      dps.textContent = formatInteger(Math.round(placement.dps));
       dps.dataset.label = "DPS";
       const points = document.createElement("span");
       points.className = "class-top10-result-points";

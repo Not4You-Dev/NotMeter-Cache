@@ -306,7 +306,7 @@
         const name = placement.bossKey || placement.bossName ? context.bossName(placement) : "";
         const link = element("button", "td-link");
         link.type = "button";
-        const dps = `${formatInteger(placement.dps)} DPS`;
+        const dps = `${formatInteger(Math.round(placement.dps))} DPS`;
         function setBoss(title) {
           link.textContent = title;
           link.title = `${part.name} · ${title} · ${dps}`;
