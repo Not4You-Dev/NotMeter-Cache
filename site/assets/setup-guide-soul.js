@@ -4,7 +4,7 @@
   let selectedSlot = "3";
 
   globalThis.NotMeterGuideSoul = function (ctx) {
-    const { job, cache, locale, t, name, slotName, soulSlots, el, num, pct, empty, label } = ctx;
+    const { job, cache, locale, t, name, slotName, soulSlots, el, image, num, pct, empty, label } = ctx;
     const root = el("section", "gxe-root");
     const slots = soulSlots(job?.soulEngravings, cache?.version).filter(slot =>
       slot?.pendingGradeFilter || slot?.stats?.length || slot?.skills?.length);
@@ -65,7 +65,15 @@
           fill.style.width = rate + "%";
           track.append(fill);
         }
-        row.append(el("span", "gxe-name", title), el("em", "", middle), usage, track);
+        const caption = el("span", "gxe-name", title);
+        if (category === "skills" && choice.icon) {
+          const icon = image(choice.icon, "gxe-icon");
+          if (icon.hasAttribute("src")) {
+            icon.addEventListener("error", () => icon.remove(), { once: true });
+            caption.prepend(icon);
+          }
+        }
+        row.append(caption, el("em", "", middle), usage, track);
         column.append(row);
       }
       return column;

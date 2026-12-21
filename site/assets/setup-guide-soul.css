@@ -140,6 +140,14 @@
   display: flex;
   align-items: center;
   min-height: 28px;
+  min-width: 0;
+  gap: 8px;
+}
+.nm-guide .gxe-skills .gxe-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 6px;
 }
 .nm-guide .gxe-detail > div:last-child {
   border-bottom: 0;
@@ -200,6 +208,8 @@
   .nm-guide .gxe-case .gxe-slot { min-width: 60px; padding-inline: 8px; white-space: nowrap; }
 }
 @media (max-width: 560px) {
+  .nm-guide .gxe-skills .gxe-name { gap: 6px; }
+  .nm-guide .gxe-skills .gxe-icon { width: 24px; height: 24px; border-radius: 5px; }
   .nm-guide .gxe-case { padding: 10px; }
   .nm-guide .gxe-case .gxe-slot { min-height: 69px; }
   .nm-guide .gxe-front { gap: 12px; min-height: 108px; }
