@@ -13,6 +13,12 @@
       return root;
     }
 
+    const skillIcons = new Map();
+    for (const group of Object.values(job.skills || {})) {
+      for (const skill of group || []) {
+        if (skill.skillId && skill.icon) skillIcons.set(skill.skillId, skill.icon);
+      }
+    }
     const groups = [
       label(["장비", "Gear", "裝備", "装備", "Ausrüstung", "Équipement", "Equipo", "Equipamento", "Trang bị", "Снаряжение", "อุปกรณ์"]),
       label(["장신구", "Accessories", "飾品", "アクセサリー", "Accessoires", "Accessoires", "Accesorios", "Acessórios", "Trang sức", "Аксессуары", "เครื่องประดับ"]),
@@ -66,12 +72,21 @@
           track.append(fill);
         }
         const caption = el("span", "gxe-name", title);
-        if (category === "skills" && choice.icon) {
-          const icon = image(choice.icon, "gxe-icon");
-          if (icon.hasAttribute("src")) {
-            icon.addEventListener("error", () => icon.remove(), { once: true });
-            caption.prepend(icon);
+        if (category === "skills") {
+          const sources = [...new Set([skillIcons.get(choice.skillId), choice.icon].filter(Boolean))];
+          function showIcon() {
+            while (sources.length) {
+              const icon = image(sources.shift(), "gxe-icon");
+              if (!icon.hasAttribute("src")) continue;
+              icon.addEventListener("error", () => {
+                icon.remove();
+                showIcon();
+              }, { once: true });
+              caption.prepend(icon);
+              break;
+            }
           }
+          showIcon();
         }
         row.append(caption, el("em", "", middle), usage, track);
         column.append(row);
