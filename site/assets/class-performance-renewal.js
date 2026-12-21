@@ -28,56 +28,67 @@
   };
   const resultLabels = {
     "ko": {
+      captions: ["집계 지역","최소 CP","비교 기준","파티 구성"],
       exclude: "직업 제외", metrics: ["중앙값","상위 25%","상위 10%"],
       rules: [["검증된 처치만","허수아비·우루구구 1인 제외","훈련용 허수아비 제외"],["파티 CP 차이 ≤ 100K","본인 피해 기여도 10% 초과"],["보스별 두 번째 DPS","상위 3회 중 대표 기록 1건"],["직업 중앙값 100","같은 보스·10K CP별 보정"]],
       rank: "순위", job: "직업", score: "보정 점수", delta: "기준 대비", interval: "변동 범위", characters: "캐릭터", records: "대표 기록", confidence: "신뢰도", place: "{n}위",
     },
     "en": {
+      captions: ["Region","Minimum CP","Compare by","Party makeup"],
       exclude: "Exclude classes", metrics: ["Median","Top 25%","Top 10%"],
       rules: [["Verified kills only","No dummies or solo Urugugu","Training dummies excluded"],["Party CP gap ≤ 100K","Personal damage share > 10%"],["2nd-best DPS per boss","One result from the top 3"],["Class median = 100","Adjusted by boss and 10K CP band"]],
       rank: "Rank", job: "Class", score: "Adjusted score", delta: "vs. median", interval: "Range", characters: "Characters", records: "Records", confidence: "Confidence", place: "#{n}",
     },
     "zh-TW": {
+      captions: ["統計地區","最低 CP","比較基準","隊伍組成"],
       exclude: "排除職業", metrics: ["中位數","前 25%","前 10%"],
       rules: [["僅計已驗證的擊殺","排除稻草人及烏魯古古峽谷單人紀錄","排除訓練用稻草人"],["隊伍 CP 差距 ≤ 100K","個人傷害占比超過 10%"],["各首領次高 DPS","取前 3 次中的 1 筆代表紀錄"],["職業中位數為 100","依相同首領及每 10K CP 區間校正"]],
       rank: "排名", job: "職業", score: "校正分數", delta: "與中位數之差", interval: "波動範圍", characters: "角色數", records: "代表紀錄", confidence: "可信度", place: "第 {n} 名",
     },
     "ja-JP": {
+      captions: ["集計地域","最低CP","比較基準","パーティー構成"],
       exclude: "クラス除外", metrics: ["中央値","上位25%","上位10%"],
       rules: [["検証済みの討伐のみ","カカシとウルググ峡谷のソロを除外","訓練用カカシを除外"],["パーティー内CP差 ≤ 100K","本人のダメージ貢献率が10%超"],["ボス別に2番目に高いDPS","上位3回から代表記録を1件採用"],["クラス間の中央値は100","同じボスで10K CP帯ごとに補正"]],
       rank: "順位", job: "クラス", score: "補正スコア", delta: "中央値比", interval: "変動幅", characters: "キャラ数", records: "代表記録", confidence: "信頼度", place: "{n}位",
     },
     "th-TH": {
+      captions: ["ภูมิภาค","CP ขั้นต่ำ","เกณฑ์เปรียบเทียบ","สมาชิกปาร์ตี้"],
       exclude: "ยกเว้นอาชีพ", metrics: ["มัธยฐาน","สูงสุด 25%","สูงสุด 10%"],
       rules: [["นับเฉพาะการสังหารที่ยืนยันแล้ว","ไม่รวมหุ่นฝึกและอูรูกูกูแบบเดี่ยว","ไม่รวมหุ่นฝึกซ้อม"],["ส่วนต่าง CP ในปาร์ตี้ ≤ 100K","สัดส่วนความเสียหายส่วนตัวเกิน 10%"],["DPS อันดับ 2 ของแต่ละบอส","เลือก 1 สถิติจาก 3 ครั้งที่ดีที่สุด"],["มัธยฐานทุกอาชีพเท่ากับ 100","ปรับตามบอสและช่วง CP ละ 10K"]],
       rank: "อันดับ", job: "อาชีพ", score: "คะแนนปรับแล้ว", delta: "เทียบมัธยฐาน", interval: "ช่วงคะแนน", characters: "ตัวละคร", records: "สถิติที่เลือก", confidence: "ความเชื่อมั่น", place: "อันดับ {n}",
     },
     "fr-FR": {
+      captions: ["Région","CP min.","Critère","Composition du groupe"],
       exclude: "Exclure des classes", metrics: ["Médiane","Top 25 %","Top 10 %"],
       rules: [["Victoires vérifiées","Hors mannequins et Urugugu en solo","Mannequins d’entraînement exclus"],["Écart de CP du groupe ≤ 100K","Part des dégâts infligés > 10 %"],["2ᵉ meilleur DPS par boss","Un résultat sur les 3 meilleurs"],["Médiane des classes à 100","Par boss et tranche de 10K CP"]],
       rank: "Rang", job: "Classe", score: "Score ajusté", delta: "Écart à la médiane", interval: "Plage", characters: "Personnages", records: "Résultats", confidence: "Fiabilité", place: "Rang {n}",
     },
     "de-DE": {
+      captions: ["Region","Mindest-CP","Vergleichswert","Gruppenaufbau"],
       exclude: "Klassen ausschließen", metrics: ["Median","Obere 25 %","Obere 10 %"],
       rules: [["Nur bestätigte Siege","Ohne Puppen und Solo-Urugugu","Ohne Trainingspuppen"],["CP-Abstand in der Gruppe ≤ 100K","Eigener Schadensanteil > 10 %"],["Zweitbester DPS je Boss","Ein Wert aus den besten 3 Kämpfen"],["Klassenmedian bei 100","Je Boss und 10K-CP-Bereich"]],
       rank: "Rang", job: "Klasse", score: "Bereinigter Wert", delta: "Zum Median", interval: "Spanne", characters: "Charaktere", records: "Wertungen", confidence: "Stabilität", place: "Rang {n}",
     },
     "es-ES": {
+      captions: ["Región","CP mín.","Comparar por","Composición del grupo"],
       exclude: "Excluir clases", metrics: ["Mediana","25 % superior","10 % superior"],
       rules: [["Solo bajas verificadas","Sin muñecos ni Urugugu en solitario","Sin muñecos de entrenamiento"],["Diferencia de CP del grupo ≤ 100K","Aporte de daño individual > 10 %"],["2.º mejor DPS por jefe","Un registro de los 3 mejores"],["Mediana de clases de 100","Por jefe y tramo de 10K CP"]],
       rank: "Puesto", job: "Clase", score: "Puntos ajustados", delta: "Dif. con mediana", interval: "Rango", characters: "Personajes", records: "Registros", confidence: "Fiabilidad", place: "Puesto {n}",
     },
     "pt-BR": {
+      captions: ["Região","CP mín.","Comparar por","Composição do grupo"],
       exclude: "Excluir classes", metrics: ["Mediana","Top 25%","Top 10%"],
       rules: [["Só vitórias verificadas","Sem bonecos nem Urugugu solo","Sem bonecos de treinamento"],["Diferença de CP do grupo ≤ 100K","Contribuição de dano pessoal > 10%"],["2º melhor DPS por chefe","Um registro dos 3 melhores"],["Mediana das classes em 100","Por chefe e faixa de 10K CP"]],
       rank: "Posição", job: "Classe", score: "Pontos ajustados", delta: "vs. mediana", interval: "Variação", characters: "Personagens", records: "Registros", confidence: "Confiança", place: "{n}º lugar",
     },
     "vi": {
+      captions: ["Khu vực","CP tối thiểu","Tiêu chí so sánh","Thành phần nhóm"],
       exclude: "Loại trừ lớp", metrics: ["Trung vị","Top 25%","Top 10%"],
       rules: [["Chỉ tính lượt hạ boss đã xác minh","Loại trừ hình nộm và Urugugu một người","Loại trừ hình nộm luyện tập"],["Chênh lệch CP nhóm ≤ 100K","Tỷ lệ sát thương cá nhân > 10%"],["DPS cao thứ 2 mỗi boss","Chọn 1 trong 3 lần tốt nhất"],["Trung vị các lớp là 100","Theo boss và từng khoảng 10K CP"]],
       rank: "Hạng", job: "Lớp", score: "Điểm hiệu chỉnh", delta: "So với trung vị", interval: "Khoảng điểm", characters: "Nhân vật", records: "Bản ghi", confidence: "Độ tin cậy", place: "Hạng {n}",
     },
     "ru-RU": {
+      captions: ["Регион","Мин. CP","Критерий","Состав группы"],
       exclude: "Исключить классы", metrics: ["Медиана","Топ 25%","Топ 10%"],
       rules: [["Только проверенные победы","Без манекенов и соло в Уругугу","Без тренировочных манекенов"],["Разница CP в группе ≤ 100K","Личная доля урона > 10%"],["Второй по величине DPS на боссе","Один бой из трёх лучших"],["Медиана классов равна 100","По боссам с шагом в 10K CP"]],
       rank: "Место", job: "Класс", score: "Балл с поправкой", delta: "К медиане", interval: "Диапазон", characters: "Персонажи", records: "Записи", confidence: "Надёжность", place: "{n}-е место",
@@ -86,7 +97,9 @@
   const icons = {
     medal: '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"></path><path d="M11 12 5.12 2.2"></path><path d="m13 12 5.88-9.8"></path><path d="M8 7h8"></path><circle cx="12" cy="17" r="5"></circle><path d="M12 18v-2h-.5"></path></svg>',
     chevron: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>',
-    down: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>',
+    gauge: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>',
+    metric: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6"></path><path d="M12 21V3"></path><path d="M19 21V9"></path></svg>',
+    users: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>',
     sliders: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>',
     globe: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg>',
     calendar: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg>',
@@ -131,11 +144,15 @@
   function range(rows, metric) {
     const values = rows.flatMap(row => { const band = metricRange(row, metric); return [row[metric], band?.low, band?.high]; })
       .filter(n => Number.isFinite(n) && n > 0);
-    const minimum = Math.floor(Math.min(70,...values)/10)*10, maximum = Math.ceil(Math.max(120,...values)/10)*10;
-    const step = Math.max(10,Math.ceil((maximum-minimum)/60)*10), ticks=[];
-    for(let n=minimum;n<=maximum;n+=step) ticks.push(n);
-    if(ticks.at(-1)!==maximum) ticks.push(maximum);
-    return {minimum,maximum,ticks};
+    const low = Math.min(70, ...values), high = Math.max(120, ...values);
+    const span = high - low;
+    const step = [10, 20, 25, 50, 100].find(size => size * 6 >= span) || Math.ceil(span / 600) * 100;
+    const minimum = Math.max(0, 100 - Math.ceil((100 - low) / step) * step);
+    const maximum = 100 + Math.ceil((high - 100) / step) * step;
+    const ticks = [];
+    for (let n = 100; n >= minimum; n -= step) ticks.unshift(n);
+    for (let n = 100 + step; n <= maximum; n += step) ticks.push(n);
+    return {minimum, maximum, ticks};
   }
 
   const metrics = ["p50Score", "p75Score", "p90Score"];
@@ -240,26 +257,89 @@
     return `${cp}${service === "Global" ? "K" : "M"}`;
   }
   function renderScope(locale, service, cp) {
-    const [domestic, global, scope, region, threshold, minimum, regionHelp, minimumHelp, status] = scopeLabels[locale] || scopeLabels.en;
-    const local = locale === "ko" ? "한국·대만" : domestic;
-    const regionSelect = query(".gu-region select");
-    regionSelect.setAttribute("aria-label", region);
-    regionSelect.replaceChildren(new Option(local, "KR/TW"), new Option(global, "Global"));
-    regionSelect.value = service;
-    query(".gu-region span").textContent = service === "Global" ? global : local;
+    const [domestic, global, scope, , , , regionHelp, minimumHelp, status] = scopeLabels[locale] || scopeLabels.en;
+    const {captions} = resultLabels[locale] || resultLabels.en;
+    root.querySelectorAll(".gu-caption span").forEach((node, i) => node.textContent = captions[i]);
+    root.querySelectorAll(".gu-region button").forEach(button => {
+      button.textContent = button.dataset.service === "Global" ? global : locale === "ko" ? "한국·대만" : domestic;
+      button.setAttribute("aria-pressed", String(button.dataset.service === service));
+    });
+    const options = query(".gu-cp .gu-choices");
+    if (options.dataset.service !== service || options.lang !== locale) {
+      options.lang = locale;
+      options.dataset.service = service;
+      const choices = legacy.querySelectorAll("[data-performance-minimum-cp]:not([hidden])");
+      options.replaceChildren(...Array.from(choices, source => {
+        const button = element("button", "mono", source.textContent.trim());
+        button.type = "button";
+        button.dataset.cp = source.dataset.performanceMinimumCp;
+        return button;
+      }));
+    }
+    for (const button of options.children) button.setAttribute("aria-pressed", String(Number(button.dataset.cp) === cp * 1000));
     query(".gu-region").title = regionHelp;
-    const cpSelect = query(".gu-cp select");
-    cpSelect.setAttribute("aria-label", threshold);
-    const choices = legacy.querySelectorAll("[data-performance-minimum-cp]:not([hidden])");
-    cpSelect.replaceChildren(...Array.from(choices, source => new Option(source.textContent, source.dataset.performanceMinimumCp)));
-    cpSelect.value = String(cp * 1000);
-    query(".gu-cp span").textContent = minimum;
-    query(".gu-cp b").textContent = thresholdLabel(service, cp);
     query(".gu-cp").title = minimumHelp;
     query(".gu-controls").setAttribute("aria-label", scope);
     query(".gu-rules").title = status.replace("{cp}", thresholdLabel(service, cp));
   }
 
+  function renderScoreChart(metric, ui) {
+    const chart = query(".gu-chart");
+    const items = model.rows.filter(item => item.rank > 0 && !item.insufficient);
+    const bars = query(".gu-bars");
+    chart.hidden = items.length === 0;
+    if (chart.hidden) {
+      bars.replaceChildren();
+      return;
+    }
+
+    const {minimum, maximum, ticks} = range(items.map(item => item.row), metric);
+    const at = score => position(score, minimum, maximum);
+    const base = at(100);
+    const hasRange = items.some(item => metricRange(item.row, metric));
+    query(".gu-chart-title").textContent = metricName(metric) + " " + ui.score;
+    query(".gu-baseline").textContent = model.t("classPerformanceBaseline");
+    query(".gu-legend").hidden = !hasRange;
+    query(".gu-legend span").textContent = ui.interval;
+    query(".gu-axis").replaceChildren(...ticks.map(value => {
+      const tick = element("span", value === 100 ? "gu-tick mono base" : "gu-tick mono");
+      tick.style.setProperty("--tick", at(value) + "%");
+      tick.append(element("span", "", value));
+      return tick;
+    }));
+    bars.replaceChildren(...items.map(item => {
+      const {row} = item;
+      const score = row[metric];
+      const value = at(score);
+      const band = metricRange(row, metric);
+      const name = model.jobName(row.jobName);
+      const label = scoreText(item, metric);
+      const direction = score > 100 ? "above" : score < 100 ? "below" : "equal";
+      const bar = jobButton(row.jobName, "gu-bar " + direction);
+      const identity = element("span", "gu-bar-name");
+      identity.append(jobIcon(row.jobName, 24), element("b", "", name));
+      const plot = element("span", "gu-track");
+      const stick = element("span", "gu-stick");
+      stick.style.setProperty("--start", Math.min(base, value) + "%");
+      stick.style.setProperty("--span", Math.abs(value - base) + "%");
+      plot.append(stick);
+      let edge = value;
+      if (band) {
+        const line = element("span", "gu-whisker");
+        line.style.setProperty("--start", at(band.low) + "%");
+        line.style.setProperty("--span", (at(band.high) - at(band.low)) + "%");
+        plot.append(line);
+        edge = score < 100 ? Math.min(value, at(band.low)) : Math.max(value, at(band.high));
+      }
+      const number = element("b", "gu-bar-score mono", label);
+      number.style.setProperty("--edge", edge + "%");
+      bar.title = [name, metricName(metric) + " " + label, band && ui.interval + " " + interval(item, metric)].filter(Boolean).join(" · ");
+      bar.setAttribute("aria-label", bar.title);
+      bar.setAttribute("aria-haspopup", "dialog");
+      bar.append(identity, plot, number);
+      return bar;
+    }));
+  }
 
   function setSearchOpen(open) {
     document.body.classList.toggle("performance-search-open",open);
@@ -330,15 +410,30 @@
     legacy=element("div"); legacy.dataset.performanceLegacy="";
     legacy.append(...surface.childNodes);
     const host=element("notmeter-performance"); root=host.attachShadow({mode:"open"});
-    root.innerHTML = `<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261222-class-podium">
+    root.innerHTML = `<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261222-class-graph">
       <div class="nm-wrap gu-body">
         <div class="gu-top"><h1></h1><span>${icons.calendar}<span class="sub"></span></span></div>
         <aside class="warning" hidden></aside>
         <div class="gu-controls" role="group">
-          <label class="gu-region">${icons.globe}<span></span>${icons.down}<select></select></label>
-          <label class="gu-cp"><span></span><b class="mono"></b>${icons.down}<select></select></label>
-          <button type="button" class="gu-ex" data-action="exclude" aria-haspopup="dialog">${icons.sliders}<span></span></button>
-          <div class="gu-metric">${metrics.map(key => `<button type="button" data-metric="${key}"><i class="mono">${metricName(key)}</i><span></span></button>`).join("")}</div>
+          <div class="gu-field gu-region" role="group" aria-labelledby="region-label">
+            <div class="gu-caption" id="region-label">${icons.globe}<span></span></div>
+            <div class="gu-choices">
+              <button type="button" data-service="KR/TW"></button>
+              <button type="button" data-service="Global"></button>
+            </div>
+          </div>
+          <div class="gu-field gu-cp" role="group" aria-labelledby="cp-label">
+            <div class="gu-caption" id="cp-label">${icons.gauge}<span></span></div>
+            <div class="gu-choices"></div>
+          </div>
+          <div class="gu-field gu-metric" role="group" aria-labelledby="metric-label">
+            <div class="gu-caption" id="metric-label">${icons.metric}<span></span></div>
+            <div class="gu-choices">${metrics.map(key => `<button type="button" data-metric="${key}"><i class="mono">${metricName(key)}</i><span></span></button>`).join("")}</div>
+          </div>
+          <div class="gu-field gu-party-filter" role="group" aria-labelledby="party-label">
+            <div class="gu-caption" id="party-label">${icons.users}<span></span></div>
+            <button type="button" class="gu-ex" data-action="exclude" aria-haspopup="dialog">${icons.sliders}<span></span><b class="mono" hidden></b></button>
+          </div>
         </div>
         <button type="button" class="gu-rules" data-action="rules" aria-haspopup="dialog">
           <span><i class="gu-check">${icons.shield}</i><span><b></b><small></small></span></span>
@@ -350,6 +445,18 @@
           <span><i class="gu-notch" aria-hidden="true"><em>100</em></i><span><b></b><small></small></span></span>
         </button>
         <div class="gu-hero" hidden></div>
+        <details class="gu-chart" open hidden>
+          <summary>
+            <b class="gu-chart-title"></b>
+            <span class="gu-baseline"></span>
+            <span class="gu-legend"><i aria-hidden="true"></i><span></span></span>
+            ${icons.chevron}
+          </summary>
+          <div class="gu-plot">
+            <div class="gu-axis" aria-hidden="true"></div>
+            <div class="gu-bars"></div>
+          </div>
+        </details>
         <section class="gu-results">
           <div class="gu-line gu-head"><span></span><span></span><span></span><span></span><span></span><span></span>
             <button type="button" data-action="rules" aria-haspopup="dialog"><span></span>${icons.help}</button><span class="gu-arrow"></span>
@@ -373,8 +480,6 @@
           <div class="detail-metrics"></div><div class="detail-info"></div>
         </dialog>
       </div>`;
-    query(".gu-region select").addEventListener("change", event => action(`[data-performance-service="${event.target.value}"]`));
-    query(".gu-cp select").addEventListener("change", event => action(`[data-performance-minimum-cp="${event.target.value}"]`));
     for (const dialog of root.querySelectorAll("dialog")) {
       dialog.addEventListener("click", event => {
         if (event.target !== dialog) return;
@@ -395,6 +500,8 @@
       if(button.dataset.action==="search-scope") setSearchOpen(!document.body.classList.contains("performance-search-open"));
       if(button.dataset.headerRegion) {headerRegion=button.dataset.headerRegion;action(`[data-performance-service="${headerRegion==="GL"?"Global":"KR/TW"}"]`);syncHeader(model.locale);}
       if(button.dataset.action==="reset") action("#class-performance-composition-reset");
+      if (button.dataset.service && button.dataset.service !== model.service) action(`[data-performance-service="${button.dataset.service}"]`);
+      if (button.dataset.cp && Number(button.dataset.cp) !== model.minimumCombatPower) action(`[data-performance-minimum-cp="${button.dataset.cp}"]`);
       if(button.dataset.metric) action(`[data-performance-metric="${button.dataset.metric}"]`);
       if(button.dataset.job) action(`[data-composition-job="${button.dataset.job}"]`);
       if (button.dataset.action === "exclude") query(".exclusions").showModal();
@@ -448,10 +555,12 @@
     root.querySelectorAll("[data-metric]").forEach((button, i) => {
       button.querySelector("span").textContent = ui.metrics[i];
       button.setAttribute("aria-pressed", String(button.dataset.metric === metric));
+      button.setAttribute("aria-label", metricName(button.dataset.metric) + " " + ui.metrics[i]);
       button.title = t(`classPerformance${metricName(button.dataset.metric)}Text`);
     });
     const columns = [ui.rank, ui.job, metricName(metric) + " " + ui.score, ui.delta, ui.interval, global ? ui.records : ui.characters, ui.confidence];
     root.querySelectorAll(".gu-head > span:not(:last-child), .gu-head button span").forEach((span, i) => span.textContent = columns[i]);
+    renderScoreChart(metric, ui);
     renderChart(metric, model.selectedSnapshot?.totalContentCount || 0, ui);
     query(".empty").hidden = model.available && model.rows.some(item => !item.insufficient);
     query(".empty").textContent = t(!model.available ? "classPerformancePending" : "classPerformanceEmpty");
@@ -463,7 +572,9 @@
     if(chipsSignature!==signature){chipsSignature=signature;query(".ex-grid").replaceChildren(...order.filter(job=>jobs.includes(job)).map(job=>{const b=element("button","ex-chip"),img=element("img");b.type="button";b.dataset.job=String(jobs.indexOf(job));img.src=`./assets/jobs/${encodeURIComponent(job)}.png`;img.alt="";b.append(img,document.createTextNode(model.jobName(job)),element("span","chk"));return b;}));}
     root.querySelectorAll('[data-job]').forEach(n=>{const active=(exclusionMask&(1<<Number(n.dataset.job)))!==0;n.classList.toggle("on",active);n.setAttribute("aria-pressed",String(active));n.setAttribute("aria-label",t("classPerformanceCompositionExcludeJob",{job:model.jobName(jobs[Number(n.dataset.job)])}));});
     const count=jobs.filter((_,i)=>(exclusionMask&(1<<i))!==0).length;
-    query(".gu-ex span").textContent = count ? ui.exclude + " " + count : ui.exclude;
+    query(".gu-ex span").textContent = ui.exclude;
+    query(".gu-ex b").hidden = !count;
+    query(".gu-ex b").textContent = count || "";
     query(".ex-status span").textContent=count?copy[8].replace("{count}",String(count)):copy[7];query('[data-action="reset"]').hidden=count===0;query('[data-action="reset"]').textContent=copy[6];query(".ex-status").title=legacy.querySelector("#class-performance-composition-status").textContent;
     query(".confidence h4").textContent=copy[4];
     const descriptions=ko?["고유 캐릭터 250+ · 커버리지 75%+ · 보스 6+ · 변동 ±4%","100+ · 50%+ · 4+ · ±7%","40+ · 3+ · ±12%","조건 미달 · 순위에서 제외"]:[t("classPerformanceGradeAText"),t("classPerformanceGradeBText"),t("classPerformanceGradeCText"),t("classPerformanceGradeOffText")];
