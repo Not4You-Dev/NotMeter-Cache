@@ -1,7 +1,6 @@
 (() => {
   "use strict";
   const order = ["마도성","살성","호법성","궁성","검성","수호성","정령성","치유성","권성"];
-  const hues = { "마도성":300,"살성":15,"호법성":70,"궁성":150,"검성":200,"수호성":240,"정령성":180,"치유성":95,"권성":30 };
   const labels = {
     ko:["랭킹 · 통계","직업 DPS 비교","CP 보정 · 중앙값 100 기준 직업 성능과 신뢰도","CP 보정 직업 점수","신뢰도 등급","상위 25%","초기화","제외된 직업 없음 · 전체 파티 집계","{count}개 직업 제외 · 해당 직업이 없는 파티만 집계","직업 {jobs}개 · 보스 {contents}개"],
     en:["Rankings · Statistics","Class DPS comparison","CP-adjusted class performance and reliability, with a median baseline of 100","CP-adjusted class scores","Confidence grades","Top 25%","Reset","No excluded classes · all parties","{count} excluded classes · parties without those classes","{jobs} classes · {contents} bosses"],
@@ -26,6 +25,75 @@
     "pt-BR": ["Coreia · Taiwan", "Global", "Escopo", "Região", "Limite de CP", "CP mín.", "Coreia e Taiwan compartilham o cache semanal. Global usa uma amostra separada.", "Só se aplica o CP mínimo. Não há limite máximo.", "Todas as amostras com CP {cp}+ · diferença de CP do grupo ≤100K · contribuição >10%"],
     "ru-RU": ["Корея · Тайвань", "Глобальный", "Область выборки", "Регион", "Порог CP", "Мин. CP", "Корея и Тайвань используют общий недельный кэш. У глобального региона своя выборка.", "Действует только минимум CP. Верхнего предела нет.", "Все образцы с CP {cp}+ · разброс CP в группе ≤100K · вклад >10%"],
     vi: ["Hàn Quốc · Đài Loan", "Toàn cầu", "Phạm vi", "Khu vực", "Ngưỡng CP", "CP tối thiểu", "Hàn Quốc và Đài Loan dùng chung bộ nhớ đệm tuần. Toàn cầu dùng mẫu riêng.", "Chỉ áp dụng CP tối thiểu, không có giới hạn trên.", "Mọi mẫu từ CP {cp}+ · chênh lệch CP nhóm ≤100K · đóng góp >10%"],
+  };
+  const resultLabels = {
+    "ko": {
+      exclude: "직업 제외", metrics: ["중앙값","상위 25%","상위 10%"],
+      rules: [["검증된 처치만","허수아비·우루구구 1인 제외","훈련용 허수아비 제외"],["파티 CP 차이 ≤ 100K","본인 피해 기여도 10% 초과"],["보스별 두 번째 DPS","상위 3회 중 대표 기록 1건"],["직업 중앙값 100","같은 보스·10K CP별 보정"]],
+      rank: "순위", job: "직업", score: "보정 점수", delta: "기준 대비", interval: "변동 범위", characters: "캐릭터", records: "대표 기록", confidence: "신뢰도", place: "{n}위",
+    },
+    "en": {
+      exclude: "Exclude classes", metrics: ["Median","Top 25%","Top 10%"],
+      rules: [["Verified kills only","No dummies or solo Urugugu","Training dummies excluded"],["Party CP gap ≤ 100K","Personal damage share > 10%"],["2nd-best DPS per boss","One result from the top 3"],["Class median = 100","Adjusted by boss and 10K CP band"]],
+      rank: "Rank", job: "Class", score: "Adjusted score", delta: "vs. median", interval: "Range", characters: "Characters", records: "Records", confidence: "Confidence", place: "#{n}",
+    },
+    "zh-TW": {
+      exclude: "排除職業", metrics: ["中位數","前 25%","前 10%"],
+      rules: [["僅計已驗證的擊殺","排除稻草人及烏魯古古峽谷單人紀錄","排除訓練用稻草人"],["隊伍 CP 差距 ≤ 100K","個人傷害占比超過 10%"],["各首領次高 DPS","取前 3 次中的 1 筆代表紀錄"],["職業中位數為 100","依相同首領及每 10K CP 區間校正"]],
+      rank: "排名", job: "職業", score: "校正分數", delta: "與中位數之差", interval: "波動範圍", characters: "角色數", records: "代表紀錄", confidence: "可信度", place: "第 {n} 名",
+    },
+    "ja-JP": {
+      exclude: "クラス除外", metrics: ["中央値","上位25%","上位10%"],
+      rules: [["検証済みの討伐のみ","カカシとウルググ峡谷のソロを除外","訓練用カカシを除外"],["パーティー内CP差 ≤ 100K","本人のダメージ貢献率が10%超"],["ボス別に2番目に高いDPS","上位3回から代表記録を1件採用"],["クラス間の中央値は100","同じボスで10K CP帯ごとに補正"]],
+      rank: "順位", job: "クラス", score: "補正スコア", delta: "中央値比", interval: "変動幅", characters: "キャラ数", records: "代表記録", confidence: "信頼度", place: "{n}位",
+    },
+    "th-TH": {
+      exclude: "ยกเว้นอาชีพ", metrics: ["มัธยฐาน","สูงสุด 25%","สูงสุด 10%"],
+      rules: [["นับเฉพาะการสังหารที่ยืนยันแล้ว","ไม่รวมหุ่นฝึกและอูรูกูกูแบบเดี่ยว","ไม่รวมหุ่นฝึกซ้อม"],["ส่วนต่าง CP ในปาร์ตี้ ≤ 100K","สัดส่วนความเสียหายส่วนตัวเกิน 10%"],["DPS อันดับ 2 ของแต่ละบอส","เลือก 1 สถิติจาก 3 ครั้งที่ดีที่สุด"],["มัธยฐานทุกอาชีพเท่ากับ 100","ปรับตามบอสและช่วง CP ละ 10K"]],
+      rank: "อันดับ", job: "อาชีพ", score: "คะแนนปรับแล้ว", delta: "เทียบมัธยฐาน", interval: "ช่วงคะแนน", characters: "ตัวละคร", records: "สถิติที่เลือก", confidence: "ความเชื่อมั่น", place: "อันดับ {n}",
+    },
+    "fr-FR": {
+      exclude: "Exclure des classes", metrics: ["Médiane","Top 25 %","Top 10 %"],
+      rules: [["Victoires vérifiées","Hors mannequins et Urugugu en solo","Mannequins d’entraînement exclus"],["Écart de CP du groupe ≤ 100K","Part des dégâts infligés > 10 %"],["2ᵉ meilleur DPS par boss","Un résultat sur les 3 meilleurs"],["Médiane des classes à 100","Par boss et tranche de 10K CP"]],
+      rank: "Rang", job: "Classe", score: "Score ajusté", delta: "Écart à la médiane", interval: "Plage", characters: "Personnages", records: "Résultats", confidence: "Fiabilité", place: "Rang {n}",
+    },
+    "de-DE": {
+      exclude: "Klassen ausschließen", metrics: ["Median","Obere 25 %","Obere 10 %"],
+      rules: [["Nur bestätigte Siege","Ohne Puppen und Solo-Urugugu","Ohne Trainingspuppen"],["CP-Abstand in der Gruppe ≤ 100K","Eigener Schadensanteil > 10 %"],["Zweitbester DPS je Boss","Ein Wert aus den besten 3 Kämpfen"],["Klassenmedian bei 100","Je Boss und 10K-CP-Bereich"]],
+      rank: "Rang", job: "Klasse", score: "Bereinigter Wert", delta: "Zum Median", interval: "Spanne", characters: "Charaktere", records: "Wertungen", confidence: "Stabilität", place: "Rang {n}",
+    },
+    "es-ES": {
+      exclude: "Excluir clases", metrics: ["Mediana","25 % superior","10 % superior"],
+      rules: [["Solo bajas verificadas","Sin muñecos ni Urugugu en solitario","Sin muñecos de entrenamiento"],["Diferencia de CP del grupo ≤ 100K","Aporte de daño individual > 10 %"],["2.º mejor DPS por jefe","Un registro de los 3 mejores"],["Mediana de clases de 100","Por jefe y tramo de 10K CP"]],
+      rank: "Puesto", job: "Clase", score: "Puntos ajustados", delta: "Dif. con mediana", interval: "Rango", characters: "Personajes", records: "Registros", confidence: "Fiabilidad", place: "Puesto {n}",
+    },
+    "pt-BR": {
+      exclude: "Excluir classes", metrics: ["Mediana","Top 25%","Top 10%"],
+      rules: [["Só vitórias verificadas","Sem bonecos nem Urugugu solo","Sem bonecos de treinamento"],["Diferença de CP do grupo ≤ 100K","Contribuição de dano pessoal > 10%"],["2º melhor DPS por chefe","Um registro dos 3 melhores"],["Mediana das classes em 100","Por chefe e faixa de 10K CP"]],
+      rank: "Posição", job: "Classe", score: "Pontos ajustados", delta: "vs. mediana", interval: "Variação", characters: "Personagens", records: "Registros", confidence: "Confiança", place: "{n}º lugar",
+    },
+    "vi": {
+      exclude: "Loại trừ lớp", metrics: ["Trung vị","Top 25%","Top 10%"],
+      rules: [["Chỉ tính lượt hạ boss đã xác minh","Loại trừ hình nộm và Urugugu một người","Loại trừ hình nộm luyện tập"],["Chênh lệch CP nhóm ≤ 100K","Tỷ lệ sát thương cá nhân > 10%"],["DPS cao thứ 2 mỗi boss","Chọn 1 trong 3 lần tốt nhất"],["Trung vị các lớp là 100","Theo boss và từng khoảng 10K CP"]],
+      rank: "Hạng", job: "Lớp", score: "Điểm hiệu chỉnh", delta: "So với trung vị", interval: "Khoảng điểm", characters: "Nhân vật", records: "Bản ghi", confidence: "Độ tin cậy", place: "Hạng {n}",
+    },
+    "ru-RU": {
+      exclude: "Исключить классы", metrics: ["Медиана","Топ 25%","Топ 10%"],
+      rules: [["Только проверенные победы","Без манекенов и соло в Уругугу","Без тренировочных манекенов"],["Разница CP в группе ≤ 100K","Личная доля урона > 10%"],["Второй по величине DPS на боссе","Один бой из трёх лучших"],["Медиана классов равна 100","По боссам с шагом в 10K CP"]],
+      rank: "Место", job: "Класс", score: "Балл с поправкой", delta: "К медиане", interval: "Диапазон", characters: "Персонажи", records: "Записи", confidence: "Надёжность", place: "{n}-е место",
+    },
+  };
+  const icons = {
+    medal: '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"></path><path d="M11 12 5.12 2.2"></path><path d="m13 12 5.88-9.8"></path><path d="M8 7h8"></path><circle cx="12" cy="17" r="5"></circle><path d="M12 18v-2h-.5"></path></svg>',
+    chevron: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>',
+    down: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>',
+    sliders: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>',
+    globe: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg>',
+    calendar: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg>',
+    person: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>',
+    shield: '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+    help: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"></path><path d="M12 17h.01"></path></svg>',
+    close: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>',
   };
   let root, legacy, model, chipsSignature = "", headerLocale = "", headerRegion = "KR";
   const element = (tag, cls, value) => {
@@ -70,135 +138,129 @@
     return {minimum,maximum,ticks};
   }
 
-  function createRow(jobName) {
-    const row = element("article", "perf-row entering");
-    row.dataset.jobName = jobName;
-    row.style.setProperty("--tint", `oklch(.74 .12 ${hues[jobName] || 30})`);
-    const identity = element("span", "c-cls");
-    const icon = element("img");
-    icon.src = `./assets/jobs/${encodeURIComponent(jobName)}.png`;
-    icon.alt = "";
-    identity.append(icon, element("b"), element("em", "grade"));
-    const plot = element("span", "pr-plot");
-    plot.append(element("i", "base"), element("i", "bar"), element("i", "ci"));
-    const score = element("span", "pr-score");
-    score.append(element("b", "mono"), element("small", "mono"));
-    row.append(element("span", "mono pr-rank"), identity, plot, score, element("span", "pr-meta mono"));
-    return row;
+  const metrics = ["p50Score", "p75Score", "p90Score"];
+  const metricName = key => key.slice(0, 3).toUpperCase();
+  const scoreText = (item, key) => !item.insufficient && item.row[key] > 0 ? item.row[key].toFixed(1) : "—";
+  function interval(item, metric) {
+    const band = !item.insufficient && metricRange(item.row, metric);
+    return band ? `${band.low.toFixed(1)}–${band.high.toFixed(1)}` : "—";
   }
-
-  function renderChart(ranked, metric, contents, t) {
-    const scale = range(ranked.map(item => item.row), metric);
-    const x = value => position(value, scale.minimum, scale.maximum);
-    const axis = query(".pa-track");
-    const axisKey = `${scale.minimum}:${scale.maximum}`;
-    if (axis.dataset.range !== axisKey) {
-      axis.dataset.range = axisKey;
-      axis.replaceChildren(...scale.ticks.map(value => {
-        const tick = element("span", "mono", value);
-        tick.style.left = x(value) + "%";
-        return tick;
-      }));
+  function grade(item) {
+    const value = item.insufficient ? "—" : item.row.confidenceGrade;
+    const badge = element("span", `grade g-${item.insufficient ? "off" : value}`, value);
+    badge.title = model.t("classPerformanceGrade", {grade: value});
+    return badge;
+  }
+  function delta(item, metric) {
+    if (item.insufficient) return element("span", "delta mono", "—");
+    const diff = item.row[metric] - 100;
+    return element("span", `delta mono ${diff >= 0 ? "up" : "dn"}`, `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%`);
+  }
+  function jobIcon(name, size) {
+    const icon = element("img");
+    icon.src = `./assets/jobs/${encodeURIComponent(name)}.png`;
+    icon.alt = "";
+    icon.width = icon.height = size;
+    return icon;
+  }
+  function jobButton(name, cls) {
+    const button = element("button", cls);
+    button.type = "button";
+    button.dataset.jobName = name;
+    return button;
+  }
+  function podium(item, metric, copy) {
+    const {row, rank} = item;
+    const seat = jobButton(row.jobName, `gu-seat gu-seat-${rank}`);
+    const title = element("span", "gu-title");
+    title.innerHTML = icons.medal;
+    title.append(element("b", "", copy.place.replace("{n}", rank)));
+    const token = element("span", "gu-token");
+    token.append(jobIcon(row.jobName, 96));
+    const bio = element("span", "gu-bio");
+    const name = element("strong", "", model.jobName(row.jobName));
+    name.append(grade(item));
+    bio.append(name, element("b", "mono", scoreText(item, metric)), delta(item, metric));
+    seat.append(title, token, bio);
+    return seat;
+  }
+  function createRow(item, metric, contents) {
+    const {row, rank, insufficient} = item;
+    const button = jobButton(row.jobName, "gu-line gu-job perf-row");
+    const identity = element("span", "identity");
+    identity.append(jobIcon(row.jobName, 34), element("b", "", model.jobName(row.jobName)));
+    const score = element("span", "pr-score");
+    score.append(element("b", "mono", scoreText(item, metric)));
+    const count = model.service === "Global" ? row.sampleCount : row.uniqueCharacters;
+    const arrow = element("span", "gu-arrow");
+    arrow.innerHTML = icons.chevron;
+    button.append(element("span", "pr-rank rank mono" + (rank && rank <= 3 ? " top" : ""), rank || "—"),
+      identity, score, delta(item, metric), element("span", "mono", interval(item, metric)),
+      element("span", "mono", count?.toLocaleString(model.locale) ?? "—"), grade(item), arrow);
+    if (!rank) {
+      const reason = insufficient ? model.exclusionReasons(row, contents).join(" · ") || model.t("classPerformanceInsufficient")
+        : `${model.t("classPerformancePartial")} · ${row.contentCoverage}/${contents}`;
+      button.append(element("span", "pr-meta", reason));
     }
-
-    const list = query(".perf-rows");
-    const rows = new Map(Array.from(list.children, node => [node.dataset.jobName, node]));
-    const jobs = new Set(model.rows.map(({ row }) => row.jobName));
-    for (const [jobName, node] of rows) if (!jobs.has(jobName)) node.remove();
-    const legacyRows = legacy.querySelectorAll(".class-performance-row");
-    const baseline = x(100);
-    let cursor = list.firstElementChild;
-    model.rows.forEach(({ row, rank, insufficient }, index) => {
-      const node = rows.get(row.jobName) || createRow(row.jobName);
-      // Move retained rows only when ranks change. Their bars keep their previous geometry.
-      if (rows.has(row.jobName)) node.classList.remove("entering");
-      if (node !== cursor) {
-        if (node.parentNode === list && typeof list.moveBefore === "function") list.moveBefore(node, cursor);
-        else list.insertBefore(node, cursor);
-      }
-      cursor = node.nextElementSibling;
-      node.classList.toggle("ex", insufficient);
-      const score = Number(row[metric]) || 0;
-      const band = metricRange(row, metric);
-      const partial = !insufficient && !rank;
-      node.dataset.score = String(score);
-      node.title = legacyRows[index]?.textContent || "";
-      node.querySelector(".pr-rank").textContent = rank || "—";
-      node.querySelector(".c-cls b").textContent = model.jobName(row.jobName);
-      const grade = node.querySelector(".grade");
-      grade.className = `grade g-${insufficient ? "off" : row.confidenceGrade}`;
-      grade.textContent = insufficient ? "—" : row.confidenceGrade;
-      grade.title = t("classPerformanceConfidenceNote");
-
-      const bar = node.querySelector(".bar"), ci = node.querySelector(".ci");
-      const scorePosition = x(score);
-      node.querySelector(".base").style.left = baseline + "%";
-      bar.style.left = Math.min(scorePosition, baseline) + "%";
-      bar.style.width = Math.abs(scorePosition - baseline) + "%";
-      bar.hidden = insufficient;
-      ci.hidden = insufficient || !band;
-      ci.title = band ? `${metric.slice(0, 3).toUpperCase()}: ${band.low.toFixed(1)}–${band.high.toFixed(1)}` : "";
-      if (band) {
-        ci.style.left = x(band.low) + "%";
-        ci.style.width = Math.max(0, x(band.high) - x(band.low)) + "%";
-      }
-
-      node.querySelector(".pr-score b").textContent = insufficient ? "—" : score.toFixed(1);
-      const delta = node.querySelector(".pr-score small");
-      delta.hidden = insufficient;
-      delta.className = `mono ${score >= 100 ? "up" : "dn"}`;
-      delta.textContent = `${score >= 100 ? "+" : ""}${(score - 100).toFixed(1)}%`;
-      node.querySelector(".pr-meta").textContent = insufficient
-        ? model.exclusionReasons(row, contents).join(" · ")
-        : [partial && t("classPerformancePartial"), `${row.contentCoverage}/${contents}`,
-            model.service === "KR/TW" && row.uniqueCharacters > 0 &&
-              t("classPerformanceCharacters", {value: row.uniqueCharacters.toLocaleString(model.locale)}),
-            band && `${band.low.toFixed(1)}–${band.high.toFixed(1)}`].filter(Boolean).join(" · ");
-    });
+    return button;
+  }
+  function renderChart(metric, contents, copy) {
+    const leaders = model.rows.filter(item => !item.insufficient && item.rank >= 1 && item.rank <= 3);
+    const hero = query(".gu-hero");
+    hero.hidden = !leaders.length;
+    hero.replaceChildren(...leaders.map(item => podium(item, metric, copy)));
+    query(".perf-rows").replaceChildren(...model.rows.map(item => createRow(item, metric, contents)));
+    query(".gu-head").hidden = !model.rows.length;
+  }
+  function showDetails(item, copy) {
+    const {row, rank, insufficient} = item;
+    const {t, locale, metric} = model;
+    const name = model.jobName(row.jobName);
+    const title = query(".detail h2");
+    title.replaceChildren(jobIcon(row.jobName, 36), element("span", "", rank ? copy.place.replace("{n}", rank) + " · " + name : name), grade(item));
+    query(".detail-metrics").replaceChildren(...metrics.map((key, i) => {
+      const cell = element("div", key === metric ? "active" : "");
+      cell.append(element("span", "", metricName(key) + " " + copy.metrics[i]), element("b", "mono", scoreText(item, key)));
+      return cell;
+    }));
+    const total = model.selectedSnapshot?.totalContentCount || 0;
+    const details = [
+      insufficient && (model.exclusionReasons(row, total).join(" · ") || t("classPerformanceInsufficient")),
+      !rank && !insufficient && t("classPerformancePartial"),
+      !insufficient && `${metricName(metric)} ${copy.interval} · ${interval(item, metric)}`,
+      t("classPerformanceCoverage", {value: row.contentCoverage, total}),
+      model.service !== "Global" && row.uniqueCharacters != null && t("classPerformanceCharacters", {value:row.uniqueCharacters.toLocaleString(locale)}),
+      row.sampleCount != null && t("classPerformanceSamples", {value:row.sampleCount.toLocaleString(locale)}),
+    ];
+    query(".detail-info").replaceChildren(...details.filter(Boolean).map(text => element("p","",text)));
+    query(".detail").showModal();
   }
   function action(selector) { legacy.querySelector(selector)?.click(); }
-  const serviceSegments = '<button type="button" data-service="KR/TW"></button><button type="button" data-service="Global"></button>';
   function thresholdLabel(service, cp) {
     return `${cp}${service === "Global" ? "K" : "M"}`;
   }
-  function setScopeOpen(open, restoreFocus = false) {
-    const button = query('[data-action="scope"]');
-    query(".scope-menu").hidden = !open;
-    button.setAttribute("aria-expanded", String(open));
-    if (restoreFocus) button.focus();
+  function renderScope(locale, service, cp) {
+    const [domestic, global, scope, region, threshold, minimum, regionHelp, minimumHelp, status] = scopeLabels[locale] || scopeLabels.en;
+    const local = locale === "ko" ? "한국·대만" : domestic;
+    const regionSelect = query(".gu-region select");
+    regionSelect.setAttribute("aria-label", region);
+    regionSelect.replaceChildren(new Option(local, "KR/TW"), new Option(global, "Global"));
+    regionSelect.value = service;
+    query(".gu-region span").textContent = service === "Global" ? global : local;
+    query(".gu-region").title = regionHelp;
+    const cpSelect = query(".gu-cp select");
+    cpSelect.setAttribute("aria-label", threshold);
+    const choices = legacy.querySelectorAll("[data-performance-minimum-cp]:not([hidden])");
+    cpSelect.replaceChildren(...Array.from(choices, source => new Option(source.textContent, source.dataset.performanceMinimumCp)));
+    cpSelect.value = String(cp * 1000);
+    query(".gu-cp span").textContent = minimum;
+    query(".gu-cp b").textContent = thresholdLabel(service, cp);
+    query(".gu-cp").title = minimumHelp;
+    query(".gu-controls").setAttribute("aria-label", scope);
+    query(".gu-rules").title = status.replace("{cp}", thresholdLabel(service, cp));
   }
-  function renderScope(locale, service, cp, week) {
-    const [domestic, global, scope, region, threshold, minimum, regionHelp, minimumHelp, status] =
-      scopeLabels[locale] || scopeLabels.en;
-    const isGlobal = service === "Global";
-    const serviceName = isGlobal ? global : domestic;
-    query(".scope-label").textContent = `${serviceName} · ${week} · CP ${thresholdLabel(service, cp)}+`;
-    query(".scope-menu").setAttribute("aria-label", scope);
-    const fields = { scope, region, threshold, minimum, regionHelp, minimumHelp };
-    root.querySelectorAll("[data-scope-copy]").forEach(node => {
-      node.textContent = fields[node.dataset.scopeCopy];
-    });
-    root.querySelectorAll(".cp-scopes").forEach(group => {
-      if (group.dataset.region === service) return;
-      group.dataset.region = service;
-      const choices = legacy.querySelectorAll("[data-performance-minimum-cp]:not([hidden])");
-      group.replaceChildren(...Array.from(choices, source => {
-        const button = element("button", "", source.textContent);
-        button.type = "button";
-        button.dataset.cp = source.dataset.performanceMinimumCp;
-        return button;
-      }));
-    });
-    root.querySelectorAll("[data-service], [data-cp]").forEach(button => {
-      const selected = button.dataset.service ? button.dataset.service === service : Number(button.dataset.cp) === cp * 1000;
-      if (button.dataset.service) {
-        button.textContent = button.dataset.service === "Global" ? global : locale === "ko" ? "한국·대만" : domestic;
-      }
-      button.classList.toggle("on", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    });
-    query(".scope-strip-status span").textContent = status.replace("{cp}", thresholdLabel(service, cp));
-  }
+
+
   function setSearchOpen(open) {
     document.body.classList.toggle("performance-search-open",open);
     query('[data-action="search-scope"]').setAttribute("aria-expanded",String(open));
@@ -268,60 +330,87 @@
     legacy=element("div"); legacy.dataset.performanceLegacy="";
     legacy.append(...surface.childNodes);
     const host=element("notmeter-performance"); root=host.attachShadow({mode:"open"});
-    root.innerHTML=`<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261205-boss-coverage"><div class="nm-wrap"><section class="pg"><div class="pg-l"><div class="crumb"><button type="button" data-action="back"></button><i></i><span data-copy="title"></span></div><h1 data-copy="title"></h1><p data-copy="description"></p></div><div class="pg-r">
-  <button type="button" class="tag-mono" data-action="scope" aria-haspopup="true" aria-expanded="false" aria-controls="perf-scope-menu"><span class="scope-label"></span><i class="scope-caret" aria-hidden="true"></i></button>
-  <div class="scope-menu" id="perf-scope-menu" role="group" hidden>
-    <div class="scope-menu-group">
-      <b id="perf-scope-region" data-scope-copy="region"></b>
-      <div class="seg" role="group" aria-labelledby="perf-scope-region">${serviceSegments}</div>
-      <p data-scope-copy="regionHelp"></p>
-    </div>
-    <div class="scope-menu-group">
-      <b id="perf-scope-threshold" data-scope-copy="threshold"></b>
-      <div class="seg cp-scopes" role="group" aria-labelledby="perf-scope-threshold"></div>
-      <p data-scope-copy="minimumHelp"></p>
-    </div>
-  </div>
-</div></section><aside class="warning" hidden></aside>
-<div class="scope-strip">
-  <div class="scope-strip-controls">
-    <div class="scope-strip-group">
-      <span id="perf-strip-scope" data-scope-copy="scope"></span>
-      <div class="seg" role="group" aria-labelledby="perf-strip-scope">${serviceSegments}</div>
-    </div>
-    <div class="scope-strip-group">
-      <span id="perf-strip-minimum" data-scope-copy="minimum"></span>
-      <div class="seg cp-scopes" role="group" aria-labelledby="perf-strip-minimum"></div>
-    </div>
-  </div>
-  <span class="scope-strip-status" role="status"><i aria-hidden="true"></i><span></span></span>
-</div>
-<div class="steps"></div><div class="perf-wrap"><section class="nm-card perf"><div class="nm-card-head"><h2 data-copy="score"></h2><span class="sub"></span><span class="sp"></span><div class="seg"><button type="button" data-metric="p50Score">P50</button><button type="button" data-metric="p75Score">P75<small></small></button><button type="button" data-metric="p90Score">P90</button></div></div><div class="perf-axis"><span></span><span class="pa-track"></span><span></span></div><div class="perf-rows"></div><div class="empty" role="status"></div><p class="foot-note in"></p></section><aside class="perf-side"><section class="side-card exclusions"><h4></h4><p></p><div class="ex-grid"></div><div class="ex-status"><span></span><button type="button" data-action="reset"></button></div></section><section class="side-card confidence"><h4></h4><div class="grades"></div><p class="tiny"></p></section></aside></div><details class="method-details"><summary></summary><div></div></details></div>`;
+    root.innerHTML = `<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261222-class-podium">
+      <div class="nm-wrap gu-body">
+        <div class="gu-top"><h1></h1><span>${icons.calendar}<span class="sub"></span></span></div>
+        <aside class="warning" hidden></aside>
+        <div class="gu-controls" role="group">
+          <label class="gu-region">${icons.globe}<span></span>${icons.down}<select></select></label>
+          <label class="gu-cp"><span></span><b class="mono"></b>${icons.down}<select></select></label>
+          <button type="button" class="gu-ex" data-action="exclude" aria-haspopup="dialog">${icons.sliders}<span></span></button>
+          <div class="gu-metric">${metrics.map(key => `<button type="button" data-metric="${key}"><i class="mono">${metricName(key)}</i><span></span></button>`).join("")}</div>
+        </div>
+        <button type="button" class="gu-rules" data-action="rules" aria-haspopup="dialog">
+          <span><i class="gu-check">${icons.shield}</i><span><b></b><small></small></span></span>
+          ${icons.chevron}
+          <span><i class="gu-party">${icons.person.repeat(3)}</i><span><b></b><small></small></span></span>
+          ${icons.chevron}
+          <span><i class="gu-best" aria-hidden="true"><em>1</em><em>2</em><em>3</em></i><span><b></b><small></small></span></span>
+          ${icons.chevron}
+          <span><i class="gu-notch" aria-hidden="true"><em>100</em></i><span><b></b><small></small></span></span>
+        </button>
+        <div class="gu-hero" hidden></div>
+        <section class="gu-results">
+          <div class="gu-line gu-head"><span></span><span></span><span></span><span></span><span></span><span></span>
+            <button type="button" data-action="rules" aria-haspopup="dialog"><span></span>${icons.help}</button><span class="gu-arrow"></span>
+          </div>
+          <div class="perf-rows"></div>
+          <div class="empty" role="status"></div>
+        </section>
+        <p class="foot-note"></p>
+        <dialog class="exclusions" aria-labelledby="exclude-title">
+          <div class="dialog-top"><h2 id="exclude-title"></h2><button type="button" data-action="close">${icons.close}</button></div>
+          <p></p><div class="ex-grid"></div><div class="ex-status"><span role="status"></span><button type="button" data-action="reset"></button></div>
+        </dialog>
+        <dialog class="method" aria-labelledby="method-title">
+          <div class="dialog-top"><h2 id="method-title"></h2><button type="button" data-action="close">${icons.close}</button></div>
+          <div class="steps"></div>
+          <section class="confidence"><h4></h4><div class="grades"></div><p class="tiny"></p></section>
+          <details class="method-details"><summary></summary><div></div></details>
+        </dialog>
+        <dialog class="detail" aria-labelledby="detail-title">
+          <div class="dialog-top"><h2 id="detail-title"></h2><button type="button" data-action="close">${icons.close}</button></div>
+          <div class="detail-metrics"></div><div class="detail-info"></div>
+        </dialog>
+      </div>`;
+    query(".gu-region select").addEventListener("change", event => action(`[data-performance-service="${event.target.value}"]`));
+    query(".gu-cp select").addEventListener("change", event => action(`[data-performance-minimum-cp="${event.target.value}"]`));
+    for (const dialog of root.querySelectorAll("dialog")) {
+      dialog.addEventListener("click", event => {
+        if (event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+      });
+    }
+
+
     const ownHeader = !document.getElementById("homepage-redesign");
     if (ownHeader) root.prepend(element("div","nm-ambient"),header());
     root.addEventListener("click",event=>{
       const button=event.target.closest("button"); if(!button) return;
-      if(button.dataset.action==="back") action("#class-performance-back-button");
       if(button.dataset.action==="download") document.getElementById("download-button").click();
       if(button.dataset.action==="menu") {const menu=query(".all-menu-sheet");menu.hidden=!menu.hidden;button.setAttribute("aria-expanded",String(!menu.hidden));}
       if(button.dataset.action==="language") {const menu=query(".language-menu");menu.hidden=!menu.hidden;button.setAttribute("aria-expanded",String(!menu.hidden));}
       if(button.dataset.locale) {const original=document.getElementById("language-button");original.value=button.dataset.locale;original.dispatchEvent(new Event("change",{bubbles:true}));query(".language-menu").hidden=true;query('[data-action="language"]').setAttribute("aria-expanded","false");}
       if(button.dataset.action==="search-scope") setSearchOpen(!document.body.classList.contains("performance-search-open"));
       if(button.dataset.headerRegion) {headerRegion=button.dataset.headerRegion;action(`[data-performance-service="${headerRegion==="GL"?"Global":"KR/TW"}"]`);syncHeader(model.locale);}
-      if(button.dataset.action==="scope") setScopeOpen(query(".scope-menu").hidden);
       if(button.dataset.action==="reset") action("#class-performance-composition-reset");
       if(button.dataset.metric) action(`[data-performance-metric="${button.dataset.metric}"]`);
-      if(button.dataset.service || button.dataset.cp) {
-        if (button.closest(".scope-menu")) setScopeOpen(false, true);
-        if (button.dataset.service) action(`[data-performance-service="${button.dataset.service}"]`);
-        else action(`[data-performance-minimum-cp="${button.dataset.cp}"]`);
-      }
       if(button.dataset.job) action(`[data-composition-job="${button.dataset.job}"]`);
+      if (button.dataset.action === "exclude") query(".exclusions").showModal();
+      if (button.dataset.action === "rules") query(".method").showModal();
+      if (button.dataset.action === "close") button.closest("dialog").close();
+      if (button.dataset.jobName) {
+        const item = model.rows.find(({row}) => row.jobName === button.dataset.jobName);
+        if (item) showDetails(item, resultLabels[model.locale] || resultLabels.en);
+      }
     });
-    document.addEventListener("mousedown", event => {
-      if (!query(".scope-menu").hidden && !event.composedPath().includes(query(".pg-r"))) setScopeOpen(false);
+    if (ownHeader) document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      setSearchOpen(false);
+      query(".all-menu-sheet").hidden = query(".language-menu").hidden = true;
+      root.querySelectorAll('[aria-expanded="true"]').forEach(node => node.setAttribute("aria-expanded","false"));
     });
-    document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(!query(".scope-menu").hidden)setScopeOpen(false,true);if(ownHeader){setSearchOpen(false);query(".all-menu-sheet").hidden=true;query(".language-menu").hidden=true;}root.querySelectorAll('[aria-expanded="true"]').forEach(n=>n.setAttribute("aria-expanded","false"));}});
     if (ownHeader) document.addEventListener("click",event=>{if(!event.composedPath().some(n=>n===host||n.id==="global-character-search"))setSearchOpen(false);});
     if (ownHeader) document.getElementById("character-search-regions").addEventListener("change",()=>syncHeader(model.locale));
     if (ownHeader) document.getElementById("character-search-input").addEventListener("input",event=>{query(".hs input").value=event.target.value;});
@@ -339,32 +428,42 @@
     const copy=labels[locale]||labels.en, ko=locale==="ko";
     fonts();
     if (query(".hd")) syncHeader(locale);
-    query('.crumb button').textContent=copy[0];
-    root.querySelectorAll('[data-copy="title"]').forEach(n=>n.textContent=copy[1]);
-    query('[data-copy="description"]').textContent=copy[2]; query('[data-copy="score"]').textContent=copy[3];
     const cp=model.minimumCombatPower/1000;
-    if (scopeChanged) renderScope(locale, model.service, cp, t("thisWeek"));
+    if (scopeChanged) renderScope(locale, model.service, cp);
     const steps=ko?[["검증된 처치 기록만",`CP ${thresholdLabel(model.service, cp)} 이상 던전 처치 기록. 상한 없음. 훈련용 허수아비 제외.`],["파티 표본 필터","파티원과 CP가 모두 확인되어야 하며 파티 CP 차이 100K 이하, 캐릭터 피해 기여 10% 초과."],["대표 기록 1개","보스별 상위 3개 기록 중 두 번째 DPS를 사용. 같은 전투 재전송은 중복 집계하지 않음."],["같은 조건끼리 비교","같은 보스, 10K CP 구간에서 비교하고 직업 간 중앙값을 100으로 맞춰 CP 차이를 줄입니다."]]:[[t("classPerformanceCpTitle"),legacy.querySelector("#class-performance-cp-text").textContent],[t("classPerformancePartyTitle"),t("classPerformancePartyText")],[t("classPerformanceDedupeTitle"),t("classPerformanceDedupeText")],[t("classPerformanceTrustTitle"),t("classPerformanceTrustText")]];
     if (ko && model.service !== "Global") steps[0][1] += " " + t("classPerformanceSoloExcluded");
     if(scopeChanged) query(".steps").replaceChildren(...steps.map(([title,body],i)=>{const n=element("article","step");n.append(element("span","step-n mono",String(i+1).padStart(2,"0")),element("b","",title),element("p","",body));return n;}));
-    const ranked=model.rows.filter(item=>!item.insufficient), selected=model.selectedSnapshot;
-    const period=model.periodLabel||t("thisWeek");
-    const summary=copy[9].replace("{jobs}",String(ranked.filter(item=>item.rank>0).length)).replace("{contents}",String(selected?.totalContentCount||0));
-    const serviceName=(scopeLabels[locale]||scopeLabels.en)[model.service==="Global"?1:0];
-    query(".sub").textContent=`${serviceName} · CP ${thresholdLabel(model.service, cp)}+ · ${period} · ${summary}`;
-    query(".sub").title=legacy.querySelector("#class-performance-summary").textContent;
-    root.querySelectorAll('[data-metric]').forEach(n=>{const active=n.dataset.metric===metric;n.classList.toggle("on",active);n.setAttribute("aria-pressed",String(active));n.title=t(`classPerformance${n.textContent.slice(0,3)}Text`);});
-    query('[data-metric="p75Score"] small').textContent=copy[5];
-    renderChart(ranked, metric, selected?.totalContentCount || 0, t);
-    query(".empty").hidden=model.available&&ranked.length>0;
-    query(".empty").textContent=t(!model.available?"classPerformancePending":"classPerformanceEmpty");
-    query(".perf-axis").hidden=model.rows.length===0;
-    query(".foot-note.in").textContent=[model.partialWeek && t("classPerformancePartialWeek"), t("classPerformanceCoveragePolicy"), t("classPerformanceFormulaText")].filter(Boolean).join(" ");
-    query(".exclusions h4").textContent=t("classPerformanceCompositionTitle");query(".exclusions > p").textContent=ko?"선택한 직업이 하나도 없는 파티만으로 다시 계산합니다.":t("classPerformanceCompositionText");
+    const global = model.service === "Global";
+    const ui = resultLabels[locale] || resultLabels.en;
+    const period = model.periodLabel || t("thisWeek");
+    query(".sub").textContent = period;
+    query(".sub").title = legacy.querySelector("#class-performance-summary").textContent;
+    query(".gu-top h1").textContent = copy[1];
+    query(".method h2").textContent = copy[3];
+    root.querySelectorAll('[data-action="close"]').forEach(button => button.setAttribute("aria-label", t("closeAria")));
+    root.querySelectorAll(".gu-rules > span").forEach((step, index) => {
+      step.querySelector("b").textContent = ui.rules[index][0];
+      step.querySelector("small").textContent = ui.rules[index][global && index === 0 ? 2 : 1];
+    });
+    root.querySelectorAll("[data-metric]").forEach((button, i) => {
+      button.querySelector("span").textContent = ui.metrics[i];
+      button.setAttribute("aria-pressed", String(button.dataset.metric === metric));
+      button.title = t(`classPerformance${metricName(button.dataset.metric)}Text`);
+    });
+    const columns = [ui.rank, ui.job, metricName(metric) + " " + ui.score, ui.delta, ui.interval, global ? ui.records : ui.characters, ui.confidence];
+    root.querySelectorAll(".gu-head > span:not(:last-child), .gu-head button span").forEach((span, i) => span.textContent = columns[i]);
+    renderChart(metric, model.selectedSnapshot?.totalContentCount || 0, ui);
+    query(".empty").hidden = model.available && model.rows.some(item => !item.insufficient);
+    query(".empty").textContent = t(!model.available ? "classPerformancePending" : "classPerformanceEmpty");
+    query(".foot-note").textContent = [model.partialWeek && t("classPerformancePartialWeek"), t("classPerformanceCoveragePolicy"), t("classPerformanceFormulaText")].filter(Boolean).join(" ");
+
+
+    query(".exclusions h2").textContent=t("classPerformanceCompositionTitle");query(".exclusions > p").textContent=ko?"선택한 직업이 하나도 없는 파티만으로 다시 계산합니다.":t("classPerformanceCompositionText");
     const signature=locale+jobs.join("|");
     if(chipsSignature!==signature){chipsSignature=signature;query(".ex-grid").replaceChildren(...order.filter(job=>jobs.includes(job)).map(job=>{const b=element("button","ex-chip"),img=element("img");b.type="button";b.dataset.job=String(jobs.indexOf(job));img.src=`./assets/jobs/${encodeURIComponent(job)}.png`;img.alt="";b.append(img,document.createTextNode(model.jobName(job)),element("span","chk"));return b;}));}
     root.querySelectorAll('[data-job]').forEach(n=>{const active=(exclusionMask&(1<<Number(n.dataset.job)))!==0;n.classList.toggle("on",active);n.setAttribute("aria-pressed",String(active));n.setAttribute("aria-label",t("classPerformanceCompositionExcludeJob",{job:model.jobName(jobs[Number(n.dataset.job)])}));});
     const count=jobs.filter((_,i)=>(exclusionMask&(1<<i))!==0).length;
+    query(".gu-ex span").textContent = count ? ui.exclude + " " + count : ui.exclude;
     query(".ex-status span").textContent=count?copy[8].replace("{count}",String(count)):copy[7];query('[data-action="reset"]').hidden=count===0;query('[data-action="reset"]').textContent=copy[6];query(".ex-status").title=legacy.querySelector("#class-performance-composition-status").textContent;
     query(".confidence h4").textContent=copy[4];
     const descriptions=ko?["고유 캐릭터 250+ · 커버리지 75%+ · 보스 6+ · 변동 ±4%","100+ · 50%+ · 4+ · ±7%","40+ · 3+ · ±12%","조건 미달 · 순위에서 제외"]:[t("classPerformanceGradeAText"),t("classPerformanceGradeBText"),t("classPerformanceGradeCText"),t("classPerformanceGradeOffText")];
