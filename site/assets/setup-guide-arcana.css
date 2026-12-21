@@ -1,0 +1,519 @@
+.nm-guide .gxa-root {
+  --tone: var(--cp);
+  --brass: color-mix(in srgb, var(--gold) 25%, transparent);
+  font-size: 14px;
+  margin-top: 20px;
+  color: var(--fg);
+}
+
+.nm-guide .gxa-root :is(div,span,section,button) {
+  min-width: 0;
+}
+
+.nm-guide .gxa-mono {
+  font-family: var(--mono);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nm-guide .gxa-art,
+.nm-guide .gxa-miss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  object-fit: contain;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--gold);
+}
+
+.nm-guide .gxa-panel {
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.nm-guide .gxa-head,
+.nm-guide .gxa-page,
+.nm-guide .gxa-title,
+.nm-guide .gxa-meter,
+.nm-guide .gxa-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nm-guide .gxa-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  min-height: 60px;
+  font-size: 13px;
+  color: var(--fg-2);
+}
+
+.nm-guide .gxa-root h3 {
+  font-size: 17px;
+  color: var(--fg);
+  letter-spacing: -.025em;
+}
+
+.nm-guide .gxa-subhead {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-2);
+}
+
+.nm-guide .gxa-switch {
+  display: flex;
+  background: var(--bg-2);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.nm-guide .gxa-switch button {
+  font-size: 13px;
+  color: var(--fg-2);
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.nm-guide .gxa-switch button[aria-pressed=true] {
+  background: var(--panel-2);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.nm-guide .gxa-line {
+  display: block;
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  flex: 1;
+}
+
+.nm-guide .gxa-line i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tone);
+  opacity: .8;
+  transition: width .4s ease;
+}
+
+.nm-guide .gxa-list {
+  padding: 0 20px 10px;
+}
+
+.nm-guide .gxa-record {
+  display: grid;
+  grid-template-columns: minmax(124px, 1.35fr) 84px 48px minmax(92px, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  text-align: right;
+  color: var(--fg-2);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.nm-guide .gxa-record:first-child {
+  min-height: 32px;
+  border: 0;
+}
+
+.nm-guide .gxa-record > span:first-child {
+  text-align: left;
+}
+
+.nm-guide .gxa-record .gxa-title {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.nm-guide .gxa-record .gxa-meter {
+  color: var(--fg);
+}
+
+.nm-guide .gxa-meter b {
+  min-width: 52px;
+}
+
+.nm-guide .gxa-card {
+  --tone: var(--gold);
+}
+
+.nm-guide .gxa-card .gxa-art {
+  width: 36px;
+  height: 36px;
+}
+
+.nm-guide .gxa-set {
+  --tone: var(--purple);
+}
+
+.nm-guide .gxa-caption {
+  font-size: 12px;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+.nm-guide .gxa-duo {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: start;
+}
+
+.nm-guide .gxa-gallery {
+  border-block: 1px solid var(--brass);
+  background: radial-gradient(ellipse 56% 86% at 50% 8%, oklch(.84 .12 85/.07), transparent);
+  margin-bottom: 20px;
+}
+
+.nm-guide .gxa-gallery .gxa-head {
+  padding: 12px 4px;
+}
+
+.nm-guide .gxa-gallery h3 svg {
+  color: var(--gold);
+}
+
+.nm-guide .gxa-page button {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.nm-guide .gxa-page button:disabled {
+  opacity: .35;
+}
+
+.nm-guide .gxa-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 20px;
+}
+
+.nm-guide .gxa-cards button {
+  flex-direction: column;
+  position: relative;
+  padding: 10px 4px 14px;
+  gap: 8px;
+  isolation: isolate;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.nm-guide .gxa-cards button::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent, oklch(.84 .12 85/.09));
+  z-index: -1;
+  opacity: 0;
+}
+
+.nm-guide .gxa-cards button[aria-pressed=true] {
+  border-color: var(--brass);
+}
+
+.nm-guide .gxa-cards button[aria-pressed=true]::before,
+.nm-guide .gxa-cards button:hover::before {
+  opacity: 1;
+}
+
+.nm-guide .gxa-paint {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  height: 168px;
+  width: 100%;
+  position: relative;
+}
+
+.nm-guide .gxa-paint img,
+.nm-guide .gxa-paint .gxa-miss {
+  height: 152px;
+  width: 112px;
+  object-fit: cover;
+  border-radius: 8px;
+  outline: 1px solid var(--brass);
+  outline-offset: 4px;
+  transition: transform .2s;
+}
+
+.nm-guide .gxa-paint .gxa-inclined {
+  height: auto;
+  width: 160px;
+  max-width: 82%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  outline: none;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 8px 8px var(--bg));
+  transition: none;
+}
+
+.nm-guide .gxa-paint .gxa-miss {
+  position: relative;
+  border: 1px solid var(--brass);
+  background: radial-gradient(ellipse 85% 72% at center, oklch(.84 .12 85/.14), transparent), var(--bg-2);
+}
+
+.nm-guide .gxa-paint .gxa-miss::before,
+.nm-guide .gxa-paint .gxa-miss::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--brass);
+  transform: rotate(45deg);
+}
+
+.nm-guide .gxa-paint .gxa-miss::before {
+  top: 10%;
+}
+
+.nm-guide .gxa-paint .gxa-miss::after {
+  bottom: 10%;
+}
+
+.nm-guide .gxa-paint .gxa-miss svg {
+  stroke-width: 1.3;
+}
+
+.nm-guide .gxa-cards button:hover img {
+  translate: 0 -4px;
+}
+
+.nm-guide .gxa-cards b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.nm-guide .gxa-cards strong {
+  font-size: 20px;
+  color: var(--gold);
+}
+
+@media (max-width: 1200px) {
+  .nm-guide .gxa-record {
+    gap: 8px;
+    grid-template-columns: minmax(108px, 1.25fr) 74px 32px minmax(80px, 1fr);
+  }
+
+  .nm-guide .gxa-cards {
+    gap: 8px;
+  }
+
+  .nm-guide .gxa-paint {
+    height: 140px;
+  }
+
+  .nm-guide .gxa-paint .gxa-inclined {
+    width: 136px;
+  }
+
+  .nm-guide .gxa-paint img,
+  .nm-guide .gxa-paint .gxa-miss {
+    width: 90px;
+    height: 120px;
+  }
+
+}
+
+@media (max-width: 1080px) {
+  .nm-guide .gxa-duo {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .nm-guide .gxa-record {
+    grid-template-columns: minmax(100px, 1fr) 66px 34px 54px;
+    font-size: 12.5px;
+  }
+
+  .nm-guide .gxa-meter .gxa-line {
+    display: none;
+  }
+
+  .nm-guide .gxa-title {
+    gap: 6px;
+  }
+
+  .nm-guide .gxa-list {
+    padding-inline: 12px;
+  }
+
+}
+
+@media (max-width: 860px) {
+  .nm-guide .gxa-root {
+    margin-top: 16px;
+  }
+
+  .nm-guide .gxa-duo {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .nm-guide .gxa-meter .gxa-line {
+    display: block;
+  }
+
+  .nm-guide .gxa-record {
+    grid-template-columns: 1.3fr 80px 44px 1fr;
+  }
+
+  .nm-guide .gxa-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nm-guide .gxa-page > span:first-child {
+    display: none;
+  }
+
+  .nm-guide .gxa-gallery .gxa-head {
+    padding-block: 8px;
+  }
+
+}
+
+@media (max-width: 640px) {
+  .nm-guide .gxa-root h3 {
+    font-size: 15px;
+  }
+
+  .nm-guide .gxa-head {
+    padding: 12px 14px 10px;
+    min-height: 48px;
+    font-size: 12px;
+  }
+
+  .nm-guide .gxa-record {
+    grid-template-columns: minmax(92px, 1fr) 66px 34px 48px;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .nm-guide .gxa-record .gxa-title {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .nm-guide .gxa-meter .gxa-line {
+    display: none;
+  }
+
+  .nm-guide .gxa-meter b {
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .nm-guide .gxa-switch button {
+    font-size: 12px;
+    height: 28px;
+    padding-inline: 8px;
+  }
+
+  .nm-guide .gxa-card .gxa-art,
+  .nm-guide .gxa-art {
+    width: 26px;
+    height: 26px;
+  }
+
+  .nm-guide .gxa-cards {
+    gap: 6px;
+    padding-bottom: 12px;
+  }
+
+  .nm-guide .gxa-cards button {
+    padding: 4px 0 8px;
+    gap: 6px;
+  }
+
+  .nm-guide .gxa-paint {
+    height: 100px;
+  }
+
+  .nm-guide .gxa-paint img,
+  .nm-guide .gxa-paint .gxa-miss {
+    width: 64px;
+    height: 84px;
+    outline-offset: 2px;
+  }
+
+  .nm-guide .gxa-paint .gxa-inclined {
+    width: 94px;
+  }
+
+  .nm-guide .gxa-paint .gxa-miss svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nm-guide .gxa-cards b {
+    font-size: 12.5px;
+  }
+
+  .nm-guide .gxa-cards strong {
+    font-size: 15px;
+  }
+
+}
+
+@media (max-width: 389px) {
+  .nm-guide .gxa-cards b {
+    font-size: 11.5px;
+  }
+
+  .nm-guide .gxa-page {
+    gap: 6px;
+  }
+
+  .nm-guide .gxa-page button {
+    width: 28px;
+  }
+
+  .nm-guide .gxa-record {
+    gap: 4px;
+    grid-template-columns: minmax(80px, 1fr) 60px 30px 44px;
+    font-size: 11.5px;
+  }
+
+  .nm-guide .gxa-record .gxa-title {
+    font-size: 12px;
+  }
+
+  .nm-guide .gxa-record .gxa-art {
+    width: 20px;
+    height: 20px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-guide .gxa-root .gxa-line i,
+  .nm-guide .gxa-root .gxa-paint img {
+    transition: none;
+  }
+
+  .nm-guide .gxa-cards button:hover img {
+    translate: none;
+  }
+
+}

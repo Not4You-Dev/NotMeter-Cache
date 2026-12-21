@@ -4659,6 +4659,7 @@
   }
 
   function showContributionState(name) {
+    if (name !== "content") globalThis.NotMeterSetupGuideBook?.prepare(state.locale);
     document.querySelectorAll("[data-guide-region]").forEach(button =>
       button.setAttribute("aria-pressed", String(button.dataset.guideRegion === setupGuideService())));
     elements["contribution-loading-state"].hidden = name !== "loading";
@@ -4734,6 +4735,22 @@
     selectedJobName.textContent = jobName(selected.jobName);
     elements["contribution-dungeon-title"].append(selectedJobName);
     const rows = document.createDocumentFragment();
+    const panels = globalThis.NotMeterSetupGuideBook?.render({
+      job: selected, jobLabel: jobName(selected.jobName), cache, locale: state.locale, service: setupGuideService(),
+      t, name: setupGuideClientName, slotName: setupGuideEquipmentSlotName, soulSlots: setupGuideSoulSlots,
+      traits: createSetupGuideTraits, game: value => globalThis.NotMeterI18n?.game(value, state.locale) || value,
+    }) || createClassicGuidePanels(selected);
+    for (const [key, panel] of panels) {
+      panel.id = `setup-guide-panel-${key}`;
+      panel.dataset.setupPanel = key;
+      rows.append(panel);
+    }
+    elements["contribution-rows"].replaceChildren(rows);
+    selectSetupGuideCategory(state.setupGuideCategory);
+    showContributionState("content");
+  }
+
+  function createClassicGuidePanels(selected) {
     const stones = document.createElement("div");
     stones.className = "setup-guide-stones";
     stones.append(renderSetupGuideStats(
@@ -4746,20 +4763,12 @@
       selected.spiritStones,
       "spirit-stone",
       "setupGuideSpiritStoneNote"));
-    const panels = [
+    return [
       ["stones", stones],
       ["soul", renderSetupGuideSoul(selected.soulEngravings)],
       ["arcana", renderSetupGuideArcana(selected.arcana)],
       ["skills", renderSetupGuideSkills(selected.skills)],
     ];
-    for (const [key, panel] of panels) {
-      panel.id = `setup-guide-panel-${key}`;
-      panel.dataset.setupPanel = key;
-      rows.append(panel);
-    }
-    elements["contribution-rows"].replaceChildren(rows);
-    selectSetupGuideCategory(state.setupGuideCategory);
-    showContributionState("content");
   }
 
   function selectSetupGuideCategory(key) {
