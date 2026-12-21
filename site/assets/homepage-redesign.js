@@ -421,7 +421,7 @@
     $(".nv-all span:last-child").textContent = words()[9];
     $(".hd-burger").setAttribute("aria-label", words()[9]);
     $(".hd-download").innerHTML = download();
-    $(".hd-row2 .hd-in").innerHTML = menu.map((group, index) => `<div class="nv-group"><span class="nv-glabel">${esc(menuGroup(group))}</span>
+    $(".hd-row2 .hd-in").innerHTML = menu.map((group, index) => `<div class="nv-group" role="group" aria-label="${esc(menuGroup(group))}">
       <div class="nv-items">${navigationSlot("desktop-" + index, group[2].filter(route => route.key !== "boss-resistance").map(route => navLink(route, "nv")).join(""))}</div></div>`).join("");
     $(".mtabs").innerHTML = navigationSlot("mobile", ["ranking", "class-top10", "field-boss", "setup-guide"].map((key, index) => {
       const route = routes.find(item => item.key === key);
