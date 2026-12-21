@@ -7603,6 +7603,7 @@
   }
 
   function fullOverallDungeonName(dungeonKey, displayName) {
+    if (dungeonKey === "urugugu-fanaticism-solo") return soloDungeonLabel(true);
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
     if (SUPPORTED_LOCALES.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(displayName || DUNGEON_NAMES_EN[dungeonKey] || dungeonKey, locale);
     const names = locale === "en"
@@ -11082,7 +11083,8 @@
   function soloDungeonLabel(full = false) {
     const kind = (soloDungeonCopy[state.locale === "vi" ? "vi-VN" : state.locale] || soloDungeonCopy.en)[0];
     const name = state.locale === "ko" ? "광신의 우루구구 협곡" : state.locale === "zh-TW" ? "狂信烏努庫庫峽谷" : "Fanatical Urugugu Canyon";
-    return full ? name + " (" + kind + ")" : kind;
+    const label = kind + " · " + t("difficultyHard");
+    return full ? name + " (" + label + ")" : label;
   }
 
   function fireTempleRankingLabel(order = false) {

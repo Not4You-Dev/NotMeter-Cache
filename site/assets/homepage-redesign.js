@@ -501,7 +501,7 @@
       const diff = key === "global-rudra-difficulty" ? [raidDifficulty.normal, raidDifficulty.hard].map(globalThis.NotMeterGlobalRanking.label).join(" · ")
         : key === "urugugu-fanaticism-solo" ? api.soloDungeonLabel()
         : key === "fire-temple-stages" ? api.fireTempleRankingLabel()
-        : key === "urugugu-fanaticism" ? label("보통 · 어려움", "Normal · Hard")
+        : key === "urugugu-fanaticism" ? [tr("difficultyNormal"), tr("difficultyHard")].join(" · ")
         : key === "sorrow-snowfield" ? (snapshot?.chapter === "1-2" ? tr("difficultyHard") : label("보통 · 어려움", "Normal · Hard"))
         : parts?.[2] ||
         (key === "nightmare-atheron-10" ? label("각성한 아테론 10단계", "Awakened Atheron · Stage 10") : "");
