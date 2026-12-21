@@ -8089,6 +8089,32 @@
     return { ...player, rank: first + 1 };
   }
 
+  function classRankingPlayers(row) {
+    return usesNormalizedRanking() ? row?.Y ?? row?.normalizedPlayers ?? [] : row?.players || [];
+  }
+
+  function eligibleClassPlayer(player) {
+    return (!usesStageRanking() || rankingTrialStage(player) > 0 && rankingDps(player) > 0 && Number.isFinite(rankingDps(player))) &&
+      (!usesNormalizedRanking() || rankingNormalizedDps(player) > 0);
+  }
+
+  function leaderProfile(player) {
+    if (!player) return "";
+    const href = characterProfileHref(player);
+    if (!href || !player.name?.trim() || (player.chapterNameStatus && player.chapterNameStatus !== "public")) return "";
+    return href;
+  }
+
+  function classLeaderProfiles(view) {
+    const profiles = {};
+    for (const row of view?.rows || []) {
+      if (row.jobName === state.selectedJob) continue;
+      const first = classRankingPlayers(row)[0];
+      if (first && eligibleClassPlayer(first)) profiles[row.jobName] = leaderProfile(first);
+    }
+    return profiles;
+  }
+
   function renderClassRanking() {
     if (renderPendingDungeon()) return;
     if (homepage && !state.loadedViewDungeonKeys.has(state.dungeonKey)) {
@@ -8144,14 +8170,10 @@
     }
     const view = findClassView();
     const jobRow = view?.rows?.find(item => item.jobName === state.selectedJob);
+    const scoreLeaderProfiles = {};
     const scoreRecords = homepage?.shadowRoot && canShowRunScores()
-      ? projectHomepageRecords(runScoreLeaders()) : [];
-    const players = usesNormalizedRanking()
-      ? jobRow?.Y ?? jobRow?.normalizedPlayers ?? []
-      : jobRow?.players || [];
-    const sorted = [...players]
-      .filter(player => !usesStageRanking() || rankingTrialStage(player) > 0 && rankingDps(player) > 0 && Number.isFinite(rankingDps(player)))
-      .filter(player => !usesNormalizedRanking() || rankingNormalizedDps(player) > 0)
+      ? projectHomepageRecords(runScoreLeaders(scoreLeaderProfiles)) : [];
+    const sorted = classRankingPlayers(jobRow).filter(eligibleClassPlayer)
       .sort(compareClassRankingPlayers)
       .slice(0, 20)
       .map(assignClassRank);
@@ -8186,11 +8208,11 @@
     updateSnapshot(findSummaryView());
     if (sorted.length === 0) {
       elements["class-view"].hidden = true;
-      showState("empty", scoreRecords);
+      showState("empty", scoreRecords, view, scoreLeaderProfiles);
       return;
     }
     renderClassPlayers(sorted);
-    showState("class", scoreRecords);
+    showState("class", scoreRecords, view, scoreLeaderProfiles);
   }
 
   function combatTimeComparison(player, previousPlayer) {
@@ -8231,29 +8253,41 @@
     return finalBoss > 0 && (state.bossIndex === 0 || state.bossIndex === finalBoss);
   }
 
-  function runScoreLeaders() {
+  function runScoreLeaders(profiles) {
     const finalBoss = scoreBossIndex();
-    let candidates;
+    const candidates = [];
+    const otherLeaders = new Map();
+    const compare = (a, b) => b.rankScore - a.rankScore ||
+      a.identityKey.localeCompare(b.identityKey, "en");
+    const valid = player => Number.isSafeInteger(player?.rankScore) && player.rankScore >= 0 &&
+      typeof player.identityKey === "string" && player.identityKey.trim();
+    function collect(job, players) {
+      if (!Array.isArray(players)) return;
+      if (job === state.selectedJob) candidates.push(...players);
+      else if (profiles && valid(players[0])) {
+        const previous = otherLeaders.get(job);
+        if (!previous || compare(players[0], previous) < 0) otherLeaders.set(job, players[0]);
+      }
+    }
     if (state.cpFilterMode === "custom") {
-      candidates = filterCustomCpRankBuckets(state.period)
-        .filter(bucket => bucket.J === state.selectedJob && Number(bucket.B) === finalBoss)
-        .flatMap(bucket => Array.isArray(bucket.scorePlayers) ? bucket.scorePlayers : []);
+      for (const bucket of filterCustomCpRankBuckets(state.period)) {
+        if (Number(bucket.B) === finalBoss) collect(bucket.J, bucket.scorePlayers);
+      }
     } else {
       const views = state.data?.classRankings?.[state.dungeonKey]?.views;
       const view = views?.find(entry => Number(entry.bossIndex) === finalBoss &&
         Number(entry.cpTierIndex) === state.cpTierIndex && entry.scorePeriod === state.period &&
         (state.period !== "PreviousWeekly" || isPreviousWeekView(entry)));
-      candidates = view?.rows?.find(row => row.jobName === state.selectedJob)?.scorePlayers;
+      for (const row of view?.rows || []) collect(row.jobName, row.scorePlayers);
     }
+    for (const [job, player] of otherLeaders) profiles[job] = leaderProfile(player);
     const best = new Map();
-    for (const player of Array.isArray(candidates) ? candidates : []) {
-      if (!Number.isSafeInteger(player?.rankScore) || player.rankScore < 0 ||
-          typeof player.identityKey !== "string" || !player.identityKey.trim()) continue;
+    for (const player of candidates) {
+      if (!valid(player)) continue;
       const previous = best.get(player.identityKey);
       if (!previous || player.rankScore > previous.rankScore) best.set(player.identityKey, player);
     }
-    const leaders = [...best.values()].sort((a, b) => b.rankScore - a.rankScore ||
-      a.identityKey.localeCompare(b.identityKey, "en")).slice(0, 20);
+    const leaders = [...best.values()].sort(compare).slice(0, 20);
     let rank = 0;
     return leaders.map((player, index) => {
       if (!index || leaders[index - 1].rankScore !== player.rankScore) rank = index + 1;
@@ -10790,7 +10824,7 @@
     document.dispatchEvent(new CustomEvent("notmeter:surface", { detail: { surface: state.surfaceMode, locale: state.locale } }));
   }
 
-  function showState(name, scoreRecords = []) {
+  function showState(name, scoreRecords = [], classView, scoreLeaderProfiles) {
     if (name !== "class") homepageRecords = [];
     elements["class-view"]?.classList.toggle("is-combat-time-ranking", name === "class" && usesCombatTimeRanking());
     if (elements["combat-time-guide"]) {
@@ -10806,7 +10840,7 @@
     elements["summary-view"].hidden = name !== "summary";
     elements["class-view"].hidden = name !== "class";
     if (state.surfaceMode === "ranking" && homepage) {
-      document.dispatchEvent(new CustomEvent("notmeter:ranking-render", { detail: homepageRankingSnapshot(name, scoreRecords) }));
+      document.dispatchEvent(new CustomEvent("notmeter:ranking-render", { detail: homepageRankingSnapshot(name, scoreRecords, classView, scoreLeaderProfiles) }));
     }
   }
 
@@ -10824,16 +10858,24 @@
     return powers.get(key) || 0;
   }
 
-  function homepageRankingSnapshot(name, scoreRecords) {
+  function homepageRankingSnapshot(name, scoreRecords, classView, scoreLeaderProfiles) {
     const global = isGlobalRanking() ? globalThis.NotMeterGlobalRanking : null;
     const cp = isGlobalCpRanking() ? globalThis.NotMeterGlobalCpRanking : null;
     const selection = global?.weeklyResetPending(state.period) ? null : cp?.select(state.dungeonKey, state.bossIndex, state.period);
     const retained = global && !cp ? global.rows(state.dungeonKey, state.bossIndex, state.period) : [];
     const view = !global && state.loadedViewDungeonKeys.has(state.dungeonKey) ? findSummaryView() : null;
     const scoreEligible = !global && canShowRunScores();
+    const leaderProfiles = classLeaderProfiles(classView);
+    if (name === "class" && cp) {
+      for (const board of selection?.boards || []) {
+        if (board.job !== state.selectedJob) leaderProfiles[board.job] = leaderProfile(board.top[0]);
+      }
+    }
     const summaries = global ? global.catalog.jobs.map(job => {
       if (cp) return cp.summary(selection, job);
-      const values = global.rankedRows(retained, job).map(row => row.dps).sort((a, b) => a - b);
+      const ranked = global.rankedRows(retained, job);
+      if (name === "class" && job !== state.selectedJob) leaderProfiles[job] = leaderProfile(ranked[0]);
+      const values = ranked.map(row => row.dps).sort((a, b) => a - b);
       return { jobName: job, sampleCount: values.length, minDps: values[0], maxDps: values.at(-1),
         medianDps: percentile(values, .5), p75Dps: percentile(values, .75), p90Dps: percentile(values, .9) };
     }) : (view?.rows || []).map(projectSummaryRowForMetric);
@@ -10891,6 +10933,7 @@
         p10: summaryP90Dps(row), max: row.maxDps,
       })).sort((left, right) => usesStageRanking() ? compareStageValues(left.stageValues?.p10, right.stageValues?.p10) : right.p10 - left.p10),
       records: homepageRecords,
+      leaderProfiles, scoreLeaderProfiles,
       scoreEligible,
       unadjustedJobs: scoreEligible ? (view?.rows || []).filter(row => row.sampleCount > 0)
         .map(row => ({ job: row.jobName, label: jobName(row.jobName), icon: jobIconUrl(row.jobName) })) : [],

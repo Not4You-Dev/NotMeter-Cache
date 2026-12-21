@@ -772,31 +772,46 @@
     for (let i = 0; i < workers; i++) void fill();
   }
 
-  let leaderPortrait;
+  const leaderPortraits = new Map();
+  let portraitHero, portraitHref;
 
-  function pauseLeaderPortrait(state) {
-    clearTimeout(state.timer);
-    state.observer?.disconnect();
-    state.controller?.abort();
+  function stopLeaderPortrait(entry) {
+    entry.controller?.abort();
+    entry.controller = null;
+    if (!entry.layer) entry.image?.removeAttribute?.("src");
   }
 
   function clearLeaderPortrait() {
-    if (!leaderPortrait) return;
-    pauseLeaderPortrait(leaderPortrait);
-    leaderPortrait.layer?.remove();
-    leaderPortrait = undefined;
+    for (const entry of leaderPortraits.values()) {
+      stopLeaderPortrait(entry);
+      entry.layer?.remove();
+    }
+    leaderPortraits.clear();
+    portraitHero = portraitHref = null;
   }
 
-  async function loadLeaderPortrait(state, signal) {
-    const current = () => leaderPortrait === state && state.hero.isConnected &&
-      surface === "ranking" && !host.hidden && !document.hidden && !signal.aborted;
-    if (!current()) return;
-    const src = await globalThis.NotMeterCharacter.rankingPortrait(state.href, { signal, current });
+  function attachLeaderPortrait() {
+    const entry = leaderPortraits.get(portraitHref);
+    if (!entry || !portraitHero?.isConnected) return;
+    if (entry.image) entry.image.fetchPriority = "high";
+    if (entry.layer && entry.hero !== portraitHero) {
+      portraitHero.prepend(entry.layer);
+      entry.hero = portraitHero;
+    }
+  }
+
+  async function loadLeaderPortrait(href, entry, signal) {
+    const current = () => !signal.aborted && leaderPortraits.get(href) === entry &&
+      surface === "ranking" && !host.hidden && !document.hidden;
+    const src = await globalThis.NotMeterCharacter.rankingPortrait(href, {
+      signal, current, prefetch: href !== portraitHref, selected: () => href === portraitHref,
+    });
     if (!src || !current()) return;
     const image = new Image();
+    entry.image = image;
     image.alt = "";
     image.decoding = "async";
-    image.fetchPriority = "low";
+    image.fetchPriority = href === portraitHref ? "high" : "low";
     image.referrerPolicy = "no-referrer";
     image.draggable = false;
     image.src = src;
@@ -806,46 +821,69 @@
     layer.className = "t20-portrait";
     layer.setAttribute("aria-hidden", "true");
     layer.append(image);
-    state.layer = layer;
-    state.hero.prepend(layer);
+    entry.layer = layer;
+    if (href === portraitHref) attachLeaderPortrait();
   }
 
-  function scheduleLeaderPortrait(state) {
-    if (document.hidden) return;
-    state.controller = new AbortController();
-    const { signal } = state.controller;
-    const start = () => {
-      if (signal.aborted) return;
-      state.observer?.disconnect();
-      state.timer = setTimeout(() => loadLeaderPortrait(state, signal).catch(() => {}), 120);
-    };
-    if (!globalThis.IntersectionObserver) return start();
-    state.observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) start();
-    }, { rootMargin: "240px 0px" });
-    state.observer.observe(state.panel);
+  function pumpLeaderPortraits() {
+    if (surface !== "ranking" || host.hidden || document.hidden) return;
+    let pending = 0;
+    for (const entry of leaderPortraits.values()) if (entry.controller) pending++;
+    for (const href of new Set([portraitHref, ...leaderPortraits.keys()])) {
+      if (pending >= 3 || (pending >= 2 && !leaderPortraits.get(portraitHref)?.controller && href !== portraitHref)) break;
+      const entry = leaderPortraits.get(href);
+      if (!entry || entry.layer || entry.controller || entry.failed) continue;
+      entry.controller = new AbortController();
+      const { signal } = entry.controller;
+      pending++;
+      loadLeaderPortrait(href, entry, signal).catch(() => {}).finally(() => {
+        if (signal.aborted) return;
+        entry.controller = null;
+        entry.failed = !entry.layer;
+        pumpLeaderPortraits();
+      });
+    }
+  }
+
+  function publicLeaderProfile(record) {
+    return record?.profileHref && !record.nameHidden && record.name?.trim() && !/[*＊]/u.test(record.name) &&
+      (!record.chapterNameStatus || record.chapterNameStatus === "public") ? record.profileHref : "";
   }
 
   function syncLeaderPortrait(panel, record) {
+    if (surface !== "ranking" || cpNoMatch !== null) return clearLeaderPortrait();
     const hero = panel.querySelector(".t20-hero");
-    if (!hero || surface !== "ranking" || !record?.profileHref || record.nameHidden ||
-        !record.name?.trim() || /[*＊]/u.test(record.name) ||
-        (record.chapterNameStatus && record.chapterNameStatus !== "public")) return clearLeaderPortrait();
-    if (leaderPortrait?.href === record.profileHref && leaderPortrait.panel === panel) {
-      if (leaderPortrait.hero === hero) return;
-      leaderPortrait.hero = hero;
-      if (leaderPortrait.layer) hero.prepend(leaderPortrait.layer);
-      return;
+    const href = hero ? publicLeaderProfile(record) : "";
+    const profiles = snapshot.rudraJobs
+      ? Object.fromEntries(Object.entries(selectedRudraBoss()?.jobs || {}).map(([job, rows]) => [job, publicLeaderProfile(rows[0])]))
+      : snapshot.scoreEligible && scoreOrder ? snapshot.scoreLeaderProfiles : snapshot.leaderProfiles;
+    const wanted = new Set();
+    if (href) wanted.add(href);
+    for (const [job, profile] of Object.entries(profiles || {})) {
+      if (job !== selectedJob && profile) wanted.add(profile);
     }
-    clearLeaderPortrait();
-    leaderPortrait = { panel, hero, href: record.profileHref };
-    scheduleLeaderPortrait(leaderPortrait);
+    if (portraitHero !== hero || portraitHref !== href) {
+      const previous = leaderPortraits.get(portraitHref);
+      previous?.layer?.remove();
+      if (previous) previous.hero = null;
+    }
+    for (const [key, entry] of leaderPortraits) {
+      if (wanted.has(key)) continue;
+      stopLeaderPortrait(entry);
+      leaderPortraits.delete(key);
+    }
+    for (const key of wanted) if (!leaderPortraits.has(key)) leaderPortraits.set(key, {});
+    if (href && href !== portraitHref) leaderPortraits.get(href).failed = false;
+    portraitHero = hero;
+    portraitHref = href;
+    attachLeaderPortrait();
+    pumpLeaderPortraits();
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (!leaderPortrait || leaderPortrait.layer) return;
-    if (document.hidden) pauseLeaderPortrait(leaderPortrait);
-    else scheduleLeaderPortrait(leaderPortrait);
+    if (document.hidden) {
+      for (const entry of leaderPortraits.values()) stopLeaderPortrait(entry);
+    } else pumpLeaderPortraits();
   });
 
   function renderTop20(bossOptions, dungeon, currentBoss) {

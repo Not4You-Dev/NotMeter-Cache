@@ -923,10 +923,11 @@
 
   const rankingPortraits = new Map();
   let nextPortraitRequest = 0;
+  const waitingPortraits = new Map();
   let portraitIndex;
   let portraitRefresh = 0;
   const canIndexPortraits = () => globalThis.crypto?.subtle && typeof globalThis.AbortSignal?.timeout === "function";
-  if (canIndexPortraits() && new URLSearchParams(window.location.search).get("view") === "class-top10")
+  if (canIndexPortraits() && [null, "", "ranking", "class-top10"].includes(new URLSearchParams(window.location.search).get("view")))
     void loadPortraitIndex();
 
   function loadPortraitIndex() {
@@ -955,7 +956,7 @@
     return "https://profileimg.plaync.com/game_profile_images/" + game + "/images?gameServerKey=" + serverId + "&charKey=" + entry[0];
   }
 
-  async function rankingPortrait(href, { signal, current, prefetch = false }) {
+  async function rankingPortrait(href, { signal, current, prefetch = false, selected }) {
     if (!href || signal.aborted) return "";
     const params = new URL(href, window.location.href).searchParams;
     const region = currentOfficialRegion(params);
@@ -992,10 +993,19 @@
       const path = `/search?name=${encodeURIComponent(name)}&region=${region}&lang=${language}${globalRegionQuery(region, globalRegion)}&fast=1`;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          while (nextPortraitRequest > Date.now()) await waitForCharacterDelay(nextPortraitRequest - Date.now(), signal);
+          while (nextPortraitRequest > Date.now()) {
+            const ready = waitForCharacterDelay(nextPortraitRequest - Date.now(), signal);
+            if (selected) waitingPortraits.set(selected, ready);
+            try { await ready; } finally { waitingPortraits.delete(selected); }
+            if (selected && !selected()) {
+              for (const [visible, slot] of waitingPortraits) {
+                if (visible()) { await slot.catch(() => {}); break; }
+              }
+            }
+          }
           if (signal.aborted || (current && !current())) return "";
           nextPortraitRequest = Date.now() + 450;
-          src = matchImage(await fetchCharacterJson(path, { signal, portrait: true, prefetch, timeoutMs: SEARCH_REQUEST_TIMEOUT_MS }));
+          src = matchImage(await fetchCharacterJson(path, { signal, portrait: true, prefetch: selected ? !selected() : prefetch, timeoutMs: SEARCH_REQUEST_TIMEOUT_MS }));
           break;
         } catch (error) {
           if (signal.aborted || error?.status !== 429) return "";
