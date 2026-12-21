@@ -34,8 +34,8 @@
     ["backDamageAmplification", "percentPoint", 1, { backDamageBoostPercent: 1 }],
   ];
   const profiles = Object.freeze({
-    KR_TW: Object.freeze({ powerGrowth: 0.1, divineGrowth: 0.1, bossHardHitResistancePercent: 30 }),
-    GLOBAL: Object.freeze({ powerGrowth: 0.1, divineGrowth: 0.1, bossHardHitResistancePercent: 0 }),
+    KR_TW: Object.freeze({ powerGrowth: 0.1, divineGrowth: 0.1, bossHardHitResistancePercent: 40 }),
+    GLOBAL: Object.freeze({ powerGrowth: 0.1, divineGrowth: 0.1, bossHardHitResistancePercent: 10 }),
   });
   function divineDelta(region, points) {
     const profile = profiles[region];
