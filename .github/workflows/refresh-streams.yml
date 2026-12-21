@@ -54,8 +54,18 @@ jobs:
             const buffer = require("node:fs").readFileSync("streams.json");
             const { streams, updatedAt } = JSON.parse(buffer);
             if (!Array.isArray(streams) || !(Math.abs(Date.now() - Date.parse(updatedAt)) < 120000)) throw Error("Invalid snapshot");
-            await github.rest.repos.createOrUpdateFileContents({
-              ...context.repo, path: "streams.json", branch: "live-streams",
-              message: "홈페이지 방송 상태 갱신", content: buffer.toString("base64"), sha: process.env.PRIOR_SHA
+            const repo = context.repo, git = github.rest.git, branch = "heads/live-streams";
+            const ref = await git.getRef({ ...repo, ref: branch });
+            const parent = await git.getCommit({ ...repo, commit_sha: ref.data.object.sha });
+            const list = await git.getTree({ ...repo, tree_sha: parent.data.tree.sha });
+            if (!list.data.tree.some(file => file.path === "streams.json" && file.sha === process.env.PRIOR_SHA)) throw Error("Snapshot changed");
+            const blob = await git.createBlob({ ...repo, content: buffer.toString("base64"), encoding: "base64" });
+            const names = ["streams.json", ...Array.from({ length: 6 }, (_, i) => "streams-" + i + ".json")];
+            const tree = await git.createTree({ ...repo, base_tree: parent.data.tree.sha,
+              tree: names.map(path => ({ path, type: "blob", mode: "100644", sha: blob.data.sha }))
             });
+            const commit = await git.createCommit({ ...repo, message: "홈페이지 방송 상태 갱신",
+              tree: tree.data.sha, parents: [parent.data.sha]
+            });
+            await git.updateRef({ ...repo, ref: branch, sha: commit.data.sha, force: false });
 
