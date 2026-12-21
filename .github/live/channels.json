@@ -146,6 +146,20 @@
       "handle": "hwades",
       "name": "Hwades",
       "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/1f5d33e2-88ce-425d-a5eb-5ac366a89600-profile_image-300x300.png"
+    },
+    {
+      "platform": "twitch",
+      "id": "97782735",
+      "handle": "solidfps",
+      "name": "SOLIDFPS",
+      "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/fa5e95f7-7a63-4007-874d-fac23e5bcf51-profile_image-300x300.png"
+    },
+    {
+      "platform": "twitch",
+      "id": "51384970",
+      "handle": "honed",
+      "name": "Honed",
+      "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/da568717-b321-43e5-acd9-a9f4407c82cf-profile_image-300x300.png"
     }
   ],
   "Global": []
