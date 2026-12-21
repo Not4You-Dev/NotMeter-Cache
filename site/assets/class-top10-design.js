@@ -28,6 +28,17 @@
   };
   const layoutKeys = ["group", "title", "description", "overall", "hint", "distribution", "total", "bestDungeon", "best", "share", "shareHint", "unavailable", "emptyWeek", "allBosses"];
   const jobTints = new Map([["마도성", 300], ["살성", 15], ["호법성", 70], ["궁성", 150], ["검성", 200], ["수호성", 240], ["정령성", 180], ["치유성", 95], ["권성", 35]]);
+  const jobCrests = new Map([
+    ["검성", "8dcb58bb4b9368c5beb9fb3d506a81b736c73ab2ac3a9623b237cf40f5f11601"],
+    ["수호성", "0e1e9c048ce39ea292753f9c19315413e76889ebe7fe5b076cd2e3f97d57efb9"],
+    ["살성", "1a0ba279c728f3ccac30cfb918c61ab968dee9812303566a55cd21df6a47957d"],
+    ["궁성", "ec33e78c51be00c8ffadffaa4494f6b9b52e21dd497d285f2fc7de8a2dc02508"],
+    ["마도성", "2dd8fec42d5213e99f372646c1d7e0438e0c88c3e88fd566d3e42c13922f8a62"],
+    ["정령성", "32c0c2759c93005d8904b6e314dbdc7b14b893b1e2544395b5269d48e8bceb84"],
+    ["치유성", "f78755bcaff40aa15753506e05bc9a66e7e7a22bccfe4c4e9d0fd05addce73fe"],
+    ["호법성", "abe20c1e623a9d0c6259f6a0d74cc5f63f1fb03b9a89953a8af552060b28d9a6"],
+    ["권성", "553a2bee7004295587b5cd08bb8a8dcba5cce7381c30eba9ec86238fdede7a97"],
+  ]);
   const dungeonHues = [["snow", 220], ["deus", 285], ["noiran", 160], ["fire", 30], ["deva", 330], ["horn", 115], ["night", 260], ["dummy", 60]];
   const scriptUrl = typeof document === "object" && document.currentScript ? new URL(document.currentScript.src) : null;
   const stylesheet = scriptUrl ? new URL(`./class-top10-reference.css${scriptUrl.search}`, scriptUrl).href : "";
@@ -685,7 +696,8 @@
         : scopedSnapshot(next.snapshot, next.service, next.data);
       next = { ...next, snapshot };
     }
-    context = next;
+    const jobLabels = next.jobs.map(name => next.jobName(name));
+    context = { ...next, jobLabels };
     if (next.chapter === "1-1" && globalThis.NotMeterDomesticChapterRelease) period = "All";
     if (previous?.chapter !== next.chapter || previous?.locale !== next.locale) {
       root.querySelector("notmeter-ranking-chapter").update?.(next.chapter, next.upcomingChapter, next.locale, next.availableChapters);
@@ -694,7 +706,9 @@
     if (!next.jobs.includes(job)) job = next.jobs.includes("검성") ? "검성" : next.jobs[0];
     if (previous?.chapter === next.chapter && previous?.paused === next.paused && previous?.namesRevision === next.namesRevision && previous?.data === next.data && previous?.weeklyCurrent === next.weeklyCurrent &&
         Boolean(previous?.snapshot) === Boolean(next.snapshot) &&
-        previous?.locale === next.locale && previous?.service === next.service) return;
+        previous?.locale === next.locale && previous?.service === next.service &&
+        previous?.jobLabels.length === jobLabels.length &&
+        jobLabels.every((text, i) => text === previous.jobLabels[i] && next.jobs[i] === previous.jobs[i])) return;
     const { t } = next;
     root.querySelector(".crumb span").textContent = label("group");
     root.querySelector(".crumb b").textContent = label("title");
@@ -713,16 +727,20 @@
     }));
     const classes = root.querySelector(".cls-picker");
     classes.setAttribute("aria-label", t("classTabsAria"));
-    classes.replaceChildren(...next.jobs.map(name => {
+    classes.replaceChildren(...next.jobs.map((name, index) => {
       const button = element("button", name === job ? "cp-pill on" : "cp-pill");
       button.type = "button";
       button.dataset.job = name;
-      button.style.setProperty("--tint", `oklch(0.74 0.12 ${jobTints.get(name)})`);
+      button.style.setProperty("--banner-position", `${index * 100 / Math.max(1, next.jobs.length - 1)}%`);
       button.setAttribute("aria-pressed", String(name === job));
       const icon = element("img");
-      icon.src = `./assets/jobs/${encodeURIComponent(name)}.png`;
       icon.alt = "";
-      button.append(icon, element("span", "", next.jobName(name)));
+      const crest = jobCrests.get(name);
+      const fallback = `./assets/jobs/${encodeURIComponent(name)}.png`;
+      const source = crest && globalThis.NotMeterDaevanion?.assetIcon?.(`${crest}.webp`);
+      if (source) icon.addEventListener("error", () => { icon.src = fallback; }, { once: true });
+      icon.src = source || fallback;
+      button.append(icon, element("span", "", jobLabels[index]));
       button.onclick = () => {
         if (job === name) return;
         const active = classes.querySelector(".on");

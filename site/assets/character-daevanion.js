@@ -533,7 +533,7 @@
       },
     };
   }
-  globalThis.NotMeterDaevanion = Object.freeze({create, validate, summarize, skillIcon, startIcon, boardCamera,
+  globalThis.NotMeterDaevanion = Object.freeze({create, validate, summarize, skillIcon, startIcon, assetIcon, boardCamera,
     title: (locale, region) => globalThis.NotMeterDaevanionCatalog?.[region === 'ww' ? 'ww' : 'kr']?.[locale]?.title || 'Daevanion',
     close: () => { dismissTooltip?.(); disposeViewport?.(); activeObserver?.disconnect(); activeObserver = null; }});
 })();

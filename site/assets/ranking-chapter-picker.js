@@ -24,7 +24,7 @@
           border: solid var(--fg-2, #a3adba); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
         select:hover { border-color: var(--fg-3, #788390); }
         select:focus-visible { outline: 2px solid var(--fg-2, #a3adba); outline-offset: -2px; }
-      </style><label><select></select></label>`;
+      </style><label part="field"><select part="select"></select></label>`;
       this.select = root.querySelector("select");
       this.select.addEventListener("change", () => {
         const next = this.select.selectedOptions[0];
