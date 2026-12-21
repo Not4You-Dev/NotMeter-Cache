@@ -238,6 +238,18 @@ a { color: inherit; text-decoration: none; }
 .t20-eyebrow { font-size: 11.5px; color: var(--fg-3); }
 .t20-head h3 { margin: 2px 0 0; font-size: 20px; letter-spacing: -0.03em; }
 .t20-hero { margin: 0 14px; padding: 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); display: grid; gap: 10px; position: relative; overflow: hidden; }
+.t20-hero:has(> .t20-portrait) { isolation: isolate; grid-template-columns: fit-content(100%) minmax(0, 1fr); column-gap: 0; }
+.t20-hero > div, .t20-hero > .t20-big { grid-column: 1; }
+.t20-portrait {
+  position: absolute; z-index: -1; grid-column: 2 / 3; inset: 0 -14px 0 auto;
+  width: min(202px, calc(100% + 43px)); overflow: hidden; pointer-events: none; user-select: none;
+  background: var(--bg); mask-image: linear-gradient(90deg, transparent 14px, #0003 max(30px, 18%), #000 max(48px, 46%));
+}
+.t20-portrait img { display: block; width: 104%; max-width: none; height: 100%; object-fit: cover; object-position: 50% 39%; filter: url(#t20-light) saturate(1.04); }
+.t20-portrait::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, #0d131bc2, transparent 43%), linear-gradient(90deg, #0d131b55, transparent 36%);
+}
 .t20-hero::after { content: ''; position: absolute; inset: 0; border-radius: 12px; padding: 1px; background: conic-gradient(from var(--nm-rank-sweep, 0deg), transparent 0 70%, var(--gold) 82%, transparent 92%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spinAng 4s linear infinite; pointer-events: none; }
 @keyframes spinAng { to { --nm-rank-sweep: 360deg; } }
 .nm-app.still .t20-hero::after { animation: none; }

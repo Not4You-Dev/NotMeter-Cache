@@ -266,10 +266,17 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261116-solo-notice">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-dungeon-portrait">
     <link rel="stylesheet" href="./assets/rudra-challenge.css?v=20261202-shared-ranking">
     <div class="nm-app">
       <div class="nm-ambient"></div>
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+        <filter id="t20-light" color-interpolation-filters="sRGB"><feComponentTransfer>
+          <feFuncR type="table" tableValues="0 .146 .303 .445 .56 .66 .749 .822 .889 .947 1"/>
+          <feFuncG type="table" tableValues="0 .146 .303 .445 .56 .66 .749 .822 .889 .947 1"/>
+          <feFuncB type="table" tableValues="0 .146 .303 .445 .56 .66 .749 .822 .889 .947 1"/>
+        </feComponentTransfer></filter>
+      </defs></svg>
       <header class="hd nav-grouped">
         <div class="hd-row1"><div class="hd-in">
           ${navigationSlot("brand", brand)}
@@ -765,6 +772,82 @@
     for (let i = 0; i < workers; i++) void fill();
   }
 
+  let leaderPortrait;
+
+  function pauseLeaderPortrait(state) {
+    clearTimeout(state.timer);
+    state.observer?.disconnect();
+    state.controller?.abort();
+  }
+
+  function clearLeaderPortrait() {
+    if (!leaderPortrait) return;
+    pauseLeaderPortrait(leaderPortrait);
+    leaderPortrait.layer?.remove();
+    leaderPortrait = undefined;
+  }
+
+  async function loadLeaderPortrait(state, signal) {
+    const current = () => leaderPortrait === state && state.hero.isConnected &&
+      surface === "ranking" && !host.hidden && !document.hidden && !signal.aborted;
+    if (!current()) return;
+    const src = await globalThis.NotMeterCharacter.rankingPortrait(state.href, { signal, current });
+    if (!src || !current()) return;
+    const image = new Image();
+    image.alt = "";
+    image.decoding = "async";
+    image.fetchPriority = "low";
+    image.referrerPolicy = "no-referrer";
+    image.draggable = false;
+    image.src = src;
+    await image.decode();
+    if (!current()) return;
+    const layer = document.createElement("span");
+    layer.className = "t20-portrait";
+    layer.setAttribute("aria-hidden", "true");
+    layer.append(image);
+    state.layer = layer;
+    state.hero.prepend(layer);
+  }
+
+  function scheduleLeaderPortrait(state) {
+    if (document.hidden) return;
+    state.controller = new AbortController();
+    const { signal } = state.controller;
+    const start = () => {
+      if (signal.aborted) return;
+      state.observer?.disconnect();
+      state.timer = setTimeout(() => loadLeaderPortrait(state, signal).catch(() => {}), 120);
+    };
+    if (!globalThis.IntersectionObserver) return start();
+    state.observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) start();
+    }, { rootMargin: "240px 0px" });
+    state.observer.observe(state.panel);
+  }
+
+  function syncLeaderPortrait(panel, record) {
+    const hero = panel.querySelector(".t20-hero");
+    if (!hero || surface !== "ranking" || !record?.profileHref || record.nameHidden ||
+        !record.name?.trim() || /[*＊]/u.test(record.name) ||
+        (record.chapterNameStatus && record.chapterNameStatus !== "public")) return clearLeaderPortrait();
+    if (leaderPortrait?.href === record.profileHref && leaderPortrait.panel === panel) {
+      if (leaderPortrait.hero === hero) return;
+      leaderPortrait.hero = hero;
+      if (leaderPortrait.layer) hero.prepend(leaderPortrait.layer);
+      return;
+    }
+    clearLeaderPortrait();
+    leaderPortrait = { panel, hero, href: record.profileHref };
+    scheduleLeaderPortrait(leaderPortrait);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!leaderPortrait || leaderPortrait.layer) return;
+    if (document.hidden) pauseLeaderPortrait(leaderPortrait);
+    else scheduleLeaderPortrait(leaderPortrait);
+  });
+
   function renderTop20(bossOptions, dungeon, currentBoss) {
     const event = Boolean(snapshot.rudraJobs);
     const job = event ? snapshot.rudraJobs.find(row => row.job === selectedJob) : cpNoMatch === null ? snapshot.rows.find(row => row.job === selectedJob) ||
@@ -843,6 +926,7 @@
       if (event && top) fillRudraCombatPowers(panel, [...new Set([top, ...(expanded ? visible : visible.slice(0, 10))])], top20RenderId);
       api.projectRankingProfileLinks(host, panel);
     }
+    syncLeaderPortrait(panel, top);
   }
 
   let rudraBossCode;
@@ -913,7 +997,8 @@
       panel.inert = switchingBoss;
       panel.setAttribute("aria-busy", String(switchingBoss));
     }
-    if (!switchingBoss) {
+    if (switchingBoss) clearLeaderPortrait();
+    else {
       if (event) renderRudraClasses();
       else {
         if ($(".nm-dist").classList.contains("rudra-dist")) setMarkup($(".nm-dist"), "");
@@ -1203,6 +1288,7 @@
 
   function renderSurface(nextSurface, nextLocale = i18n.read()) {
     const active = nextSurface === "ranking";
+    if (!active) clearLeaderPortrait();
     if (surface !== nextSurface || locale !== nextLocale) {
       if (!standalone || surface !== nextSurface) {
         menuOpen = false;
