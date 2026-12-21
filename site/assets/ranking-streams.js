@@ -59,9 +59,9 @@
     if (!(age >= -90000 && age < maxAge) || !Array.isArray(data.streams)) return [];
     const seen = new Set();
     return data.streams.filter(row => {
-      if (row?.region !== region || typeof row.name !== "string" || !row.name.trim() || row.live === false) return false;
+      if (!row || typeof row.name !== "string" || !row.name.trim() || row.live === false) return false;
       if (row.platform === "youtube") {
-        if (!/^UC[\w-]{22}$/.test(row.id) || !/^[\w-]{11}$/.test(row.video)) return false;
+        if (row.region !== region || !/^UC[\w-]{22}$/.test(row.id) || !/^[\w-]{11}$/.test(row.video)) return false;
       } else if (row.platform !== "twitch" || !/^\d+$/.test(row.id) || !/^\w{1,25}$/.test(row.handle)) return false;
       const key = row.platform + ":" + row.id;
       if (seen.has(key)) return false;
@@ -216,7 +216,7 @@
     });
     document.addEventListener("visibilitychange", refresh);
     return (service, language) => {
-      const next = service === "KR/TW" ? service : null;
+      const next = service === "KR/TW" || service === "Global" ? service : null;
       if (region === next && locale === language) return;
       close();
       region = next;
