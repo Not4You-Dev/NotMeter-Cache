@@ -13,6 +13,64 @@
   let sequence = 0;
   const sessions = new WeakMap();
   const folds = new WeakMap();
+  const setsById = new Map();
+  const setsByItem = new Map();
+  for (const [id, name, items] of [
+    ["Set_Equip_Abyss_A_Atk1", "Guardian Centurion Tribulation",
+      [115030027, 310130027, 310230027, 310330027, 210130027, 210230027, 210330027, 210430027, 210530027, 210630027, 210730027]],
+    ["Set_Equip_Abyss_A_Atk2", "Guardian Tribunus Tribulation",
+      [115030028, 310130028, 310230028, 310330028, 210130028, 210230028, 210330028, 210430028, 210530028, 210630028, 210730028]],
+    ["Set_Equip_Abyss_A_Atk3", "Guardian High Commander Tribulation",
+      [115020004, 310120004, 310220004, 310320004, 210120004, 210220004, 210320004, 210420004, 210520004, 210620004, 210720004]],
+    ["Set_Equip_Abyss_A_Atk4", "Guardian Decanus Tribulation",
+      [115030026, 310130026, 310230026, 310330026, 210130026, 210230026, 210330026, 210430026, 210530026, 210630026, 210730026]],
+    ["Set_Equip_Abyss_A_Atk5", "Guardian Praetorian Captain Tribulation",
+      [115020031, 210120031, 210220031, 210320031, 210420031, 210520031, 210620031, 210720031, 310120033, 310220033, 310320033]],
+    ["Set_Equip_Abyss_A_Atk6", "[True] Guardian Praetorian Captain Tribulation",
+      [115020043, 210120043, 210320043, 210520043, 210620043, 310320045]],
+    ["Set_Equip_Abyss_A_AtkOnboarding", "Tribulation of Endless Bloodshed",
+      [115030131, 210130159, 210230158, 210330158, 210430158, 210530158, 210630158, 210730158, 310130148, 310230150, 310330150]],
+    ["Set_Equip_Abyss_D_Atk1", "Archon Centurion Tribulation",
+      [115030031, 310130031, 310230031, 310330031, 210130031, 210230031, 210330031, 210430031, 210530031, 210630031, 210730031]],
+    ["Set_Equip_Abyss_D_Atk2", "Archon Tribunus Tribulation",
+      [115030032, 310130032, 310230032, 310330032, 210130032, 210230032, 210330032, 210430032, 210530032, 210630032, 210730032]],
+    ["Set_Equip_Abyss_D_Atk3", "Archon High Commander Tribulation",
+      [115020005, 310120005, 310220005, 310320005, 210120005, 210220005, 210320005, 210420005, 210520005, 210620005, 210720005]],
+    ["Set_Equip_Abyss_D_Atk4", "Archon Decanus Tribulation",
+      [115030030, 310130030, 310230030, 310330030, 210130030, 210230030, 210330030, 210430030, 210530030, 210630030, 210730030]],
+    ["Set_Equip_Abyss_D_Atk5", "Archon Praetorian Captain Tribulation",
+      [115020032, 210120032, 210220032, 210320032, 210420032, 210520032, 210620032, 210720032, 310120034, 310220034, 310320034]],
+    ["Set_Equip_Abyss_D_Atk6", "[True] Archon Praetorian Captain Tribulation",
+      [115020044, 210120044, 210320044, 210520044, 210620044, 310320046]],
+    ["Arcana_A_set_001", "Primal Vigor",
+      [810160001, 810150001, 810140001, 810130001, 810260001, 810250001, 810240001, 810230001, 810360001, 810350001, 810340001, 810330001, 810460001, 810450001, 810440001, 810430001, 810560001, 810550001, 810540001, 810530001]],
+    ["Arcana_A_set_002", "Magic Armor",
+      [810160002, 810150002, 810140002, 810130002, 810260002, 810250002, 810240002, 810230002, 810360002, 810350002, 810340002, 810330002, 810460002, 810450002, 810440002, 810430002, 810560002, 810550002, 810540002, 810530002]],
+    ["Arcana_A_set_003", "Frenzy",
+      [810160003, 810150003, 810140003, 810130003, 810260003, 810250003, 810240003, 810230003, 810360003, 810350003, 810340003, 810330003, 810460003, 810450003, 810440003, 810430003, 810560003, 810550003, 810540003, 810530003, 810660003, 810650003, 810640003, 810630003]],
+    ["Arcana_A_set_004", "Pure Blood",
+      [810160004, 810150004, 810140004, 810130004, 810260004, 810250004, 810240004, 810230004, 810360004, 810350004, 810340004, 810330004, 810460004, 810450004, 810440004, 810430004, 810560004, 810550004, 810540004, 810530004, 810660004, 810650004, 810640004, 810630004]],
+    ["Arcana_A_set_005", "Punishing Overture",
+      [810160005, 810150005, 810140005, 810130005, 810260005, 810250005, 810240005, 810230005, 810360005, 810350005, 810340005, 810330005, 810460005, 810450005, 810440005, 810430005, 810560005, 810550005, 810540005, 810530005, 810660005, 810650005, 810640005, 810630005, 810730005, 810830005, 810930005, 811030005]],
+    ["Arcana_A_set_006", "Protected Soul",
+      [810160006, 810150006, 810140006, 810130006, 810260006, 810250006, 810240006, 810230006, 810360006, 810350006, 810340006, 810330006, 810460006, 810450006, 810440006, 810430006, 810560006, 810550006, 810540006, 810530006, 810660006, 810650006, 810640006, 810630006, 810730006, 810830006, 810930006, 811030006]],
+    ["Arcana_A_set_007", "Indomitable Dedication",
+      [810160007, 810150007, 810140007, 810130007, 810260007, 810250007, 810240007, 810230007, 810360007, 810350007, 810340007, 810330007, 810460007, 810450007, 810440007, 810430007, 810560007, 810550007, 810540007, 810530007, 810660007, 810650007, 810640007, 810630007, 810730007, 810830007, 810930007, 811030007]],
+  ]) {
+    const set = { id, name };
+    setsById.set(key(id), set);
+    for (const item of items) setsByItem.set(item, set);
+  }
+
+  function resolveSet(id, name, itemId) {
+    const code = text(id).trim();
+    const raw = text(name).trim();
+    const known = setsById.get(key(code));
+    const match = known || setsByItem.get(Number(itemId)) || setsById.get(key(raw));
+    const title = /^(?:[-–—]+$|(?:STR_)?SET_EQUIP_|(?:STR_)?ARCANA_A_SET_)/i.test(raw) ? "" : raw;
+    return { id: known?.id || code || match?.id || "", name: title, fallback: match?.name || "" };
+  }
+
   const defense = new Set(["ArmorDefense", "Block", "CriticalResist", "Evasion", "PvPEvasion", "PvPDamageDefense", "PvPBlock", "PvPCriticalResist"]);
 
   function el(tag, style, value) {
@@ -58,7 +116,10 @@
     function table(domain) {
       if (tables.has(domain)) return tables.get(domain);
       const localized = new Map();
-      for (const row of terms[domain] || []) {
+      const rows = terms[domain] || [];
+      const extra = domain === "arcana" ? [["마력 갑옷", "Magic Armor", "魔力盔甲", "魔力鎧", "Magierüstung",
+        "Armure magique", "Armadura mágica", "Armadura Mágica", "Магические доспехи"]] : [];
+      for (const row of extra.length ? rows.concat(extra) : rows) {
         const result = row[target] || row[1];
         for (const term of row) {
           if (!term) continue;
@@ -229,7 +290,8 @@
     const titles = list(profile.Titles).map(title => translate(title, "title"));
     field(ui.titles, titles.length ? [el("span", "equipped", titles.join("   ·   "))] : []);
     field(ui.sets, list(profile.Sets).map(set => {
-      const node = el("span", "set", translate(set.Name, "set", "arcana"));
+      const entry = resolveSet(set.Id, set.Name);
+      const node = el("span", "set", translate(entry.name || entry.fallback, "set", "arcana"));
       node.title = node.textContent + "  ×" + text(set.Equipped);
       node.append(el("span", "active", ui.pieces.replace("{0}", text(set.Active))));
       return node;
@@ -299,7 +361,7 @@
     parent.append(block);
   }
 
-  function setDetails(parent, detail, { translate, ui, description }) {
+  function setDetails(parent, detail, { translate, ui, description }, itemId) {
     const set = detail.Set;
     const bonuses = list(detail.Bonuses);
     if (!set && !bonuses.length) return;
@@ -308,7 +370,8 @@
     if (set) {
       const pieceCount = list(detail.Arcana?.Pieces).length;
       const count = pieceCount ? text(set.Equipped) + "/" + pieceCount : "×" + text(set.Equipped);
-      title.append(el("span", "set-name", translate(set.Name, "set", "arcana")), el("span", "quantity", count));
+      const entry = resolveSet(set.Id, set.Name, itemId);
+      title.append(el("span", "set-name", translate(entry.name || entry.fallback, "set", "arcana")), el("span", "quantity", count));
     }
     block.append(title);
     for (const bonus of bonuses) {
@@ -400,7 +463,7 @@
     effects(panel, ui.skills + count, detail.Skills, local, "skills");
     effects(panel, ui.stones, detail.Stones, local, "stones");
     effects(panel, ui.godstones, detail.GodStones, local, "godstones");
-    setDetails(panel, detail, local);
+    setDetails(panel, detail, local, item.Id);
     if (arcana) arcanaDetails(panel, arcana, local, item, rate);
     return panel;
   }
@@ -605,5 +668,5 @@
     root.replaceChildren(fragment);
   }
 
-  window.NotMeterCharacterQrGear = Object.freeze({ render, translations });
+  window.NotMeterCharacterQrGear = Object.freeze({ render, translations, resolveSet });
 })();

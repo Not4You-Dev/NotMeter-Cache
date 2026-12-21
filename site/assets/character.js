@@ -924,7 +924,7 @@
   const rankingPortraits = new Map();
   let nextPortraitRequest = 0;
 
-  async function rankingPortrait(href, { signal }) {
+  async function rankingPortrait(href, { signal, current, prefetch = false }) {
     if (!href || signal.aborted) return "";
     const params = new URL(href, window.location.href).searchParams;
     const region = currentOfficialRegion(params);
@@ -957,13 +957,19 @@
     if (!src) {
       const language = region === "ww" ? "en-US" : region === "tw" ? "zh" : "ko";
       const path = `/search?name=${encodeURIComponent(name)}&region=${region}&lang=${language}${globalRegionQuery(region, globalRegion)}&fast=1`;
-      try {
-        while (nextPortraitRequest > Date.now()) await waitForCharacterDelay(nextPortraitRequest - Date.now(), signal);
-        if (signal.aborted) return "";
-        nextPortraitRequest = Date.now() + 450;
-        src = matchImage(await fetchCharacterJson(path, { signal, timeoutMs: SEARCH_REQUEST_TIMEOUT_MS }));
-      } catch {
-        if (signal.aborted) return "";
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          while (nextPortraitRequest > Date.now()) await waitForCharacterDelay(nextPortraitRequest - Date.now(), signal);
+          if (signal.aborted || (current && !current())) return "";
+          nextPortraitRequest = Date.now() + 450;
+          src = matchImage(await fetchCharacterJson(path, { signal, portrait: true, prefetch, timeoutMs: SEARCH_REQUEST_TIMEOUT_MS }));
+          break;
+        } catch (error) {
+          if (signal.aborted || error?.status !== 429) return "";
+          const delay = Math.max(1000, Number(error.retryAfterMs) || 0);
+          nextPortraitRequest = Math.max(nextPortraitRequest, Date.now() + delay);
+          if (attempt === 1) return "";
+        }
       }
     }
     if (signal.aborted) return "";
@@ -2091,16 +2097,19 @@
     const groups = new Map();
     const missing = [];
     for (const item of items) {
-      const set = details[item.slotPos]?.set;
-      const id = number(item.id ?? item.itemId);
+      const detail = details[item.slotPos];
+      const set = detail?.set;
+      const id = number(item.id || item.itemId || detail?.id);
       if (!set || (!set.name && !set.bonuses?.length)) {
         if (id > 0) missing.push(id);
         continue;
       }
-      const key = set.id ? "id:" + set.id : set.name ? "name:" + set.name : "slot:" + item.slotPos;
-      if (!groups.has(key)) groups.set(key, { name: set.name, ids: new Set(), count: 0, slots: 0, tiers: new Map() });
+      const resolved = window.NotMeterCharacterQrGear?.resolveSet?.(set.id, set.name, id) || set;
+      const key = resolved.id ? "id:" + resolved.id : resolved.name ? "name:" + resolved.name : "slot:" + item.slotPos;
+      if (!groups.has(key)) groups.set(key, { item, ids: new Set(), count: 0, slots: 0, tiers: new Map() });
       const group = groups.get(key);
-      group.name ||= set.name;
+      group.name ||= resolved.name;
+      group.fallback ||= resolved.fallback;
       group.count = Math.max(group.count, number(set.equippedCount));
       group.slots++;
       if (id > 0) group.ids.add(id);
@@ -2126,7 +2135,9 @@
     for (const group of groups.values()) {
       const count = Math.max(group.count, group.slots + missing.filter(id => group.ids.has(id)).length);
       const entry = node("div", "character-set-entry");
-      const name = terms?.translate(group.name, "set", "arcana") || localizeOfficialText(group.name);
+      const source = group.name || group.fallback;
+      const name = source ? terms?.translate(source, "set", "arcana") || localizeOfficialText(source)
+        : localizedItem(group.item);
       const title = textNode("strong", name || "—", "character-set-name");
       title.append(textNode("span", "×" + count, "character-set-count"));
       entry.append(title);
@@ -3399,7 +3410,7 @@
         } catch (error) {
           options.signal.throwIfAborted();
           lastError = error;
-          if (!isTransientCharacterError(error)) throw error;
+          if (options.prefetch || (options.portrait && error?.status === 429) || !isTransientCharacterError(error)) throw error;
           if (error?.status === 429) {
             await waitForCharacterRetry(error, options.signal);
             try {

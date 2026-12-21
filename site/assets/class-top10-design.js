@@ -467,61 +467,118 @@
     return list;
   }
 
-  let stopPortraits;
+  let portraits;
 
-  function showPortraits(podiums, players) {
-    if (!context.portraitFor) return;
-    const controller = new AbortController();
-    const { signal } = controller;
+  function createPortraitBatch(boards) {
+    const surface = host.parentElement;
     const global = context.service === "Global";
-    const publicPlayer = player => !globalThis.NotMeterPrivateName.isPrivate(player, global) &&
-      (!player.chapterNameStatus || player.chapterNameStatus === "public") &&
-      Boolean(playerName(player) && player.serverId > 0);
-    async function portrait(player) {
-      const card = podiums.querySelector(`.pod-${player.rank}.has-profile`);
-      if (!card || !publicPlayer(player)) return;
-      const href = context.characterProfileHref(player);
-      const current = () => !signal.aborted && card.isConnected && publicPlayer(player) &&
-        context.characterProfileHref(player) === href;
-      try {
-        const src = await context.portraitFor(player, { signal });
-        if (!src || !current()) return;
-        const image = element("img", "h-art");
-        image.alt = "";
-        image.decoding = "async";
-        image.referrerPolicy = "no-referrer";
-        image.onload = () => {
-          if (current()) card.insertBefore(image, card.querySelector(".h-veil"));
-        };
-        image.src = src;
-      } catch {}
+    const images = new Map();
+    const cards = new Map();
+    const pending = new Set();
+    let queue = [];
+    let controller = new AbortController();
+
+    function hrefFor(player) {
+      if (globalThis.NotMeterPrivateName.isPrivate(player, global) ||
+          (player.chapterNameStatus && player.chapterNameStatus !== "public") ||
+          !playerName(player) || !(player.serverId > 0)) return "";
+      return context.characterProfileHref(player);
     }
-    let started = false;
-    const start = () => {
-      if (started || signal.aborted || document.hidden || host.parentElement.hidden || !podiums.isConnected) return;
-      started = true;
-      observer?.disconnect();
-      for (const player of players.slice(0, 3)) void portrait(player);
+
+    function attach(href) {
+      const card = cards.get(href);
+      const image = images.get(href);
+      if (card?.isConnected && image && image.parentElement !== card)
+        card.insertBefore(image, card.querySelector(".h-veil"));
+    }
+
+    async function load(player, href, signal) {
+      const current = () => !signal.aborted && !document.hidden && !surface.hidden && hrefFor(player) === href;
+      if (!current()) return;
+      const src = await context.portraitFor(player, { signal, current, prefetch: !cards.has(href) });
+      if (!src || !current()) return;
+      const image = element("img", "h-art");
+      image.alt = "";
+      image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
+      image.src = src;
+      await image.decode();
+      if (!current()) return;
+      images.set(href, image);
+      attach(href);
+    }
+
+    function pump() {
+      const { signal } = controller;
+      while (!signal.aborted && pending.size < 3 && queue.length) {
+        const [href, player] = queue.shift();
+        pending.add(href);
+        load(player, href, signal).catch(() => {}).finally(() => {
+          if (signal.aborted) return;
+          pending.delete(href);
+          pump();
+        });
+      }
+    }
+
+    function refresh() {
+      if (surface.hidden || document.hidden) {
+        controller.abort();
+        pending.clear();
+        queue = [];
+        return;
+      }
+      if (controller.signal.aborted) controller = new AbortController();
+      cards.clear();
+      const wanted = new Map();
+      const priority = board => Number(board.jobName === job);
+      for (const board of [...boards].sort((a, b) => priority(b) - priority(a))) {
+        if (!context.jobs.includes(board.jobName)) continue;
+        for (const player of board.players || []) {
+          if (![1, 2, 3].includes(player.rank)) continue;
+          const href = hrefFor(player);
+          if (!href) continue;
+          if (board.jobName === job) {
+            const card = root.querySelector(`.pod-${player.rank}.has-profile`);
+            if (!card) continue;
+            cards.set(href, card);
+            attach(href);
+          }
+          if (!images.has(href) && !pending.has(href)) wanted.set(href, player);
+        }
+      }
+      queue = [...wanted];
+      pump();
+    }
+
+    const observer = new MutationObserver(refresh);
+    observer.observe(surface, { attributes: true, attributeFilter: ["hidden"] });
+    document.addEventListener("visibilitychange", refresh);
+    return {
+      boards, service: context.service, period, namesRevision: context.namesRevision, refresh,
+      stop() {
+        controller.abort();
+        observer.disconnect();
+        document.removeEventListener("visibilitychange", refresh);
+      },
     };
-    const observer = typeof IntersectionObserver === "function"
-      ? new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) start(); }) : null;
-    stopPortraits = () => {
-      controller.abort();
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", start);
-    };
-    document.addEventListener("visibilitychange", start);
-    if (observer) observer.observe(podiums);
-    else start();
   }
 
   function drawResults(snapshot) {
-    stopPortraits?.();
-    stopPortraits = null;
     const output = root.querySelector(".t10");
     output.replaceChildren();
     renderResultRows(output, snapshot);
     context.projectRankingProfileLinks(host, output);
+    const boards = !context.paused && context.portraitFor && snapshot?.jobs;
+    if (portraits && (portraits.boards !== boards || portraits.service !== context.service ||
+        portraits.period !== period || portraits.namesRevision !== context.namesRevision)) {
+      portraits.stop();
+      portraits = null;
+    }
+    if (boards) {
+      portraits ??= createPortraitBatch(boards);
+      portraits.refresh();
+    }
   }
 
   function renderResultRows(output, snapshot) {
@@ -589,7 +646,6 @@
       foot.append(" · ", updated);
     }
     output.append(podiums, main, foot);
-    showPortraits(podiums, players);
   }
 
   function selectPeriod(value, reset = true) {
