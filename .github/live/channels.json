@@ -167,6 +167,20 @@
       "handle": "honed",
       "name": "Honed",
       "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/da568717-b321-43e5-acd9-a9f4407c82cf-profile_image-300x300.png"
+    },
+    {
+      "platform": "twitch",
+      "id": "49521809",
+      "handle": "saigax",
+      "name": "SaigaX",
+      "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/a71c6772-eb2c-4f52-9067-0ae8d4262aea-profile_image-300x300.png"
+    },
+    {
+      "platform": "twitch",
+      "id": "244821905",
+      "handle": "sfnf",
+      "name": "SFNF",
+      "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/d1630e86-7049-48e9-8a9c-afa095b03811-profile_image-300x300.png"
     }
   ],
   "Global": []
