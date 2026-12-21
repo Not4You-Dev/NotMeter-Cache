@@ -7254,8 +7254,10 @@
         availableChapters: DOMESTIC_LIVE_RANKING.availableChapters,
         service, data, snapshot, locale: state.locale, t, jobName, formatInteger, formatDateTime, formatCombatPower,
         jobs: global ? ranking.catalog.jobs : JOB_ORDER,
-        serverName: player => global ? ranking.serverName(player) : serverLabel(player.serverId),
+        serverName: (player, featured) => global ? ranking.serverName(player)
+          : featured ? fullServerName(player.serverId) || serverLabel(player.serverId) : serverLabel(player.serverId),
         characterProfileHref, projectRankingProfileLinks,
+        portraitFor: (player, options) => globalThis.NotMeterCharacter?.rankingPortrait(characterProfileHref(player), options),
         dungeonName: (key, name) => global
           ? ranking.label(ranking.dungeon(key).names) : fullOverallDungeonName(key, name),
         bossName: placement => global

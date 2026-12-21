@@ -46,9 +46,9 @@
     return (layoutCopy[language] || layoutCopy.en)[layoutKeys.indexOf(key)].replace(/\{(\w+)\}/g, (_, name) => values[name]);
   }
 
-  function points(snapshot, rank) {
-    const limit = snapshot.topRankLimit || (context.service === "Global" ? 50 : 20);
-    const step = snapshot.pointsPerRankStep || (context.service === "Global" ? 2 : 5);
+  function points(snapshot, rank, service) {
+    const limit = snapshot.topRankLimit || (service === "Global" ? 50 : 20);
+    const step = snapshot.pointsPerRankStep || (service === "Global" ? 2 : 5);
     return Math.max(0, limit + 1 - rank) * step;
   }
 
@@ -100,7 +100,7 @@
         const placements = player.placements.filter(p => p.dungeonKey !== excluded);
         if (placements.length === player.placements.length) return player;
         return { ...player, placements,
-          score: placements.reduce((sum, p) => sum + points(snapshot, p.rank), 0),
+          score: placements.reduce((sum, p) => sum + points(snapshot, p.rank, service), 0),
           totalDps: placements.reduce((sum, p) => sum + p.dps, 0),
           firstPlaceCount: placements.filter(p => p.rank === 1).length };
       }).filter(p => p.score > cutoff || (p.score === cutoff && board.players.includes(p)))
@@ -124,7 +124,8 @@
       for (const player of board.players) {
         if (service === "Global" && board.dungeonKey === "global-nightmare-kaisinel-10" && player.mobCode !== 2980139) continue;
         const { rank, dps, combatPower } = player;
-        if (!(rank > 0 && dps > 0 && player.serverId > 0) || !points(snapshot, rank)) continue;
+        const score = points(snapshot, rank, service);
+        if (!(rank > 0 && dps > 0 && player.serverId > 0) || !score) continue;
         const hidden = (service === "Global" ? player.nameHidden !== false : player.nameHidden === true) ||
           /[*＊]/u.test(player.name || "");
         // A masked name is not a cross-dungeon identity. Never merge distinct private players.
@@ -132,10 +133,14 @@
         const name = player.name?.normalize("NFC").trim() || "";
         const region = player.serverRegion || player.region || (/^\[TW\]/i.test(name) ? "tw" : "");
         const key = JSON.stringify([region, player.serverId, player.identityKey || name.toLowerCase()]);
-        const entry = players.get(key) || { ...player, name: hidden ? "***" : name,
-          nameHidden: hidden, characterId: hidden ? "" : player.characterId,
+        const entry = players.get(key) || { ...player, name, nameHidden: hidden,
           score: 0, totalDps: 0, firstPlaceCount: 0, placements: [] };
-        entry.score += points(snapshot, rank);
+        if (hidden) {
+          entry.name = "***";
+          entry.nameHidden = true;
+          entry.characterId = "";
+        }
+        entry.score += score;
         entry.totalDps += dps;
         entry.firstPlaceCount += Number(rank === 1);
         entry.placements.push({ dungeonKey: board.dungeonKey, dungeonName: board.dungeonName,
@@ -178,9 +183,40 @@
   }
 
   function rankBadge(rank) {
-    const badge = element("span", `rk rk-${rank <= 5 ? "gold" : "sky"}`);
-    badge.append(element("span", "rk-dia"), element("span", "rk-n mono", rank));
+    const badge = element("span", "rk");
+    badge.append(element("span", "rk-n mono", rank));
     return badge;
+  }
+
+  function podiumIcon(trophy) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    const size = trophy ? "19" : "15";
+    svg.setAttribute("width", size);
+    svg.setAttribute("height", size);
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", trophy
+      ? "M8 3h8v7a4 4 0 0 1-8 0ZM8 5H3a5 5 0 0 0 5 6m8-6h5a5 5 0 0 1-5 6M12 14v5m-4 2h8m-6-2h4"
+      : "M5 19 19 5M5 5h14v14");
+    svg.append(path);
+    return svg;
+  }
+
+  function podiumPlace(rank) {
+    const place = element("span", "h-place");
+    if (rank === 1) place.append(podiumIcon(true));
+    const suffix = { ko: "위", "ja-JP": "位", "zh-TW": "名" }[context.locale];
+    if (context.locale === "zh-TW") place.append("第");
+    else if (!suffix) place.append("#");
+    place.append(element("b", "mono", rank));
+    if (suffix) place.append(suffix);
+    return place;
   }
 
   function color(key) {
@@ -193,7 +229,7 @@
     for (const placement of player.placements || []) {
       const { dungeonKey, dungeonName } = placement;
       if (!dungeonKey) continue;
-      const score = points(snapshot, placement.rank);
+      const score = points(snapshot, placement.rank, context.service);
       if (!score) continue;
       const part = parts.get(dungeonKey) || { key: dungeonKey, name: context.dungeonName(dungeonKey, dungeonName), score: 0, placements: [] };
       part.score += score;
@@ -227,19 +263,23 @@
     return String(player.name || "").replace(/^\[TW\]\s*/i, "").trim();
   }
 
-  function playerIdentity(player) {
+  function playerIdentity(player, featured = false) {
     const name = playerName(player);
     const identity = element("span", "t10-identity");
     const privateNames = globalThis.NotMeterPrivateName;
     const isPrivate = privateNames.isPrivate(player, context.service === "Global");
     const title = element("b");
     if (isPrivate) title.append(privateNames.create(player, context.locale));
-    else title.textContent = name;
+    else title.title = title.textContent = name;
     identity.append(title);
     const href = isPrivate ? "" : context.characterProfileHref(player);
     if (href) {
       const profileLabel = context.t("characterProfile");
-      const profile = element("a", "t10-profile", profileLabel);
+      const profile = element("a", "t10-profile", featured ? null : profileLabel);
+      if (featured) {
+        profile.append(podiumIcon(false));
+        profile.title = profileLabel;
+      }
       profile.href = href;
       profile.setAttribute("aria-label", `${name} ${profileLabel}`);
       identity.append(profile);
@@ -248,8 +288,10 @@
   }
 
   function playerMeta(player, tag = "span") {
-    const server = context.serverName(player);
-    const meta = element(tag, "", server);
+    const featured = tag === "span";
+    const server = context.serverName(player, featured);
+    const meta = element(tag, featured ? "h-meta" : "");
+    if (server) meta.append(featured ? element("span", "", server) : server);
     const cp = Math.max(0, ...(player.placements || []).map(p => Number(p.combatPower) || 0));
     if (cp > 0) {
       const badge = element("span", "t10-cp mono");
@@ -257,8 +299,9 @@
       icon.src = "./assets/combat-power.png";
       icon.alt = "CP";
       badge.title = context.t("classTop10ObservedCp", { value: context.formatInteger(cp) });
-      badge.append(icon, context.formatCombatPower(cp));
-      if (server) meta.append(" · ");
+      const formatted = context.formatCombatPower(cp).replace(/^(\d{4,})(?=M$)/, n => context.formatInteger(Number(n)));
+      badge.append(icon, formatted);
+      if (server) meta.append(featured ? element("i") : " · ");
       meta.append(badge);
     }
     return meta;
@@ -273,16 +316,32 @@
   function podium(player, parts) {
     const { rank, score } = player;
     const card = element("div", `pod pod-${rank}`);
-    const value = element("span", "pod-score mono");
+    const caption = element("div", "h-caption");
+    const names = element("div", "h-names");
+    const identity = playerIdentity(player, true);
+    const profile = identity.querySelector("a");
+    if (profile) {
+      card.classList.add("has-profile");
+      card.onclick = event => {
+        if (!event.composedPath().includes(profile) && !window.getSelection()?.toString()) profile.click();
+      };
+    }
+    names.append(identity, playerMeta(player));
+    const value = element("div", "h-score");
     const number = context.formatInteger(score);
-    value.append(number, element("small", "", pointText(score).replace(number, "").trim()));
-    card.append(rankBadge(rank), playerIdentity(player), playerMeta(player), value);
+    value.append(element("strong", "mono", number), element("small", "", pointText(score).replace(number, "").trim()));
+    caption.append(podiumPlace(rank), names, value);
     const top = parts[0];
     if (top) {
-      const best = element("span", "pod-best");
-      best.append(diamond(top.key), element("span", "", `${label("best")} · ${top.name}`), element("b", "mono", pointText(top.score)));
-      card.append(best, stack(parts, 100, true));
+      const breakdown = element("div", "h-break");
+      const best = element("div", "h-best");
+      const dungeon = element("span", "", top.name);
+      dungeon.title = `${label("best")} · ${top.name}`;
+      best.append(diamond(top.key), dungeon, element("b", "mono", pointText(top.score)));
+      breakdown.append(best, stack(parts, 100, true));
+      caption.append(breakdown);
     }
+    card.append(element("div", "h-veil"), caption);
     return card;
   }
 
@@ -408,7 +467,57 @@
     return list;
   }
 
+  let stopPortraits;
+
+  function showPortraits(podiums, players) {
+    if (!context.portraitFor) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const global = context.service === "Global";
+    const publicPlayer = player => !globalThis.NotMeterPrivateName.isPrivate(player, global) &&
+      (!player.chapterNameStatus || player.chapterNameStatus === "public") &&
+      Boolean(playerName(player) && player.serverId > 0);
+    async function portrait(player) {
+      const card = podiums.querySelector(`.pod-${player.rank}.has-profile`);
+      if (!card || !publicPlayer(player)) return;
+      const href = context.characterProfileHref(player);
+      const current = () => !signal.aborted && card.isConnected && publicPlayer(player) &&
+        context.characterProfileHref(player) === href;
+      try {
+        const src = await context.portraitFor(player, { signal });
+        if (!src || !current()) return;
+        const image = element("img", "h-art");
+        image.alt = "";
+        image.decoding = "async";
+        image.referrerPolicy = "no-referrer";
+        image.onload = () => {
+          if (current()) card.insertBefore(image, card.querySelector(".h-veil"));
+        };
+        image.src = src;
+      } catch {}
+    }
+    let started = false;
+    const start = () => {
+      if (started || signal.aborted || document.hidden || host.parentElement.hidden || !podiums.isConnected) return;
+      started = true;
+      observer?.disconnect();
+      for (const player of players.slice(0, 3)) void portrait(player);
+    };
+    const observer = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) start(); }) : null;
+    stopPortraits = () => {
+      controller.abort();
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", start);
+    };
+    document.addEventListener("visibilitychange", start);
+    if (observer) observer.observe(podiums);
+    else start();
+  }
+
   function drawResults(snapshot) {
+    stopPortraits?.();
+    stopPortraits = null;
     const output = root.querySelector(".t10");
     output.replaceChildren();
     renderResultRows(output, snapshot);
@@ -480,6 +589,7 @@
       foot.append(" · ", updated);
     }
     output.append(podiums, main, foot);
+    showPortraits(podiums, players);
   }
 
   function selectPeriod(value, reset = true) {

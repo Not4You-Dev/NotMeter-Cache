@@ -921,6 +921,57 @@
     void loadProfile(false, false);
   }
 
+  const rankingPortraits = new Map();
+  let nextPortraitRequest = 0;
+
+  async function rankingPortrait(href, { signal }) {
+    if (!href || signal.aborted) return "";
+    const params = new URL(href, window.location.href).searchParams;
+    const region = currentOfficialRegion(params);
+    const globalRegion = region === "ww" ? currentGlobalRegion(params) : "";
+    const serverId = Number(params.get("serverId"));
+    const name = String(params.get("name") || "").trim().normalize("NFC");
+    const id = params.get("characterId") || "";
+    if (!name || /[*＊]/u.test(name) || !Number.isSafeInteger(serverId) || serverId <= 0 ||
+        (region === "ww" && !globalRegion)) return "";
+    const key = JSON.stringify([region, globalRegion, serverId, name, id]);
+    const cached = rankingPortraits.get(key);
+    if (cached?.until > Date.now()) return cached.src;
+    const game = { kr: "aion2", tw: "aion2_tw", ww: "aion2global" }[region];
+    function matchImage(data) {
+      if (!Array.isArray(data?.results)) return "";
+      const match = data.results.find(row => Number(row?.serverId) === serverId &&
+        String(row.name || "").trim().normalize("NFC").toLowerCase() === name.toLowerCase() &&
+        (!id || row.characterId === id));
+      if (!match?.profileImage || match.nameHidden === true) return "";
+      try {
+        const url = new URL(match.profileImage);
+        if (url.origin === "https://profileimg.plaync.com" && !url.username && !url.password &&
+            url.pathname === `/game_profile_images/${game}/images` &&
+            Number(url.searchParams.get("gameServerKey")) === serverId && url.searchParams.get("charKey")) return url.href;
+      } catch {}
+      return "";
+    }
+    const session = readSessionPayload(searchSessionKey(name, region, globalRegion), SEARCH_SESSION_TTL_MS);
+    let src = matchImage(session);
+    if (!src) {
+      const language = region === "ww" ? "en-US" : region === "tw" ? "zh" : "ko";
+      const path = `/search?name=${encodeURIComponent(name)}&region=${region}&lang=${language}${globalRegionQuery(region, globalRegion)}&fast=1`;
+      try {
+        while (nextPortraitRequest > Date.now()) await waitForCharacterDelay(nextPortraitRequest - Date.now(), signal);
+        if (signal.aborted) return "";
+        nextPortraitRequest = Date.now() + 450;
+        src = matchImage(await fetchCharacterJson(path, { signal, timeoutMs: SEARCH_REQUEST_TIMEOUT_MS }));
+      } catch {
+        if (signal.aborted) return "";
+      }
+    }
+    if (signal.aborted) return "";
+    if (rankingPortraits.size >= 128) rankingPortraits.delete(rankingPortraits.keys().next().value);
+    rankingPortraits.set(key, { src, until: Date.now() + (src ? SEARCH_SESSION_TTL_MS : 30_000) });
+    return src;
+  }
+
   async function resolveLinkedCharacter(name, serverId) {
     showProfileState("loading");
     try {
@@ -4185,6 +4236,7 @@
 
   window.NotMeterCharacter = {
     activate,
+    rankingPortrait,
     gameText: localizeOfficialText,
     homepageSearch(name) {
       elements["character-search-input"].value = name;
