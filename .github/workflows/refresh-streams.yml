@@ -1,0 +1,61 @@
+name: Update live channels
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3-59/5 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/live/**'
+      - '.github/workflows/refresh-streams.yml'
+      - 'presence/notmeter-nickname-effects-cache.json'
+concurrency:
+  group: live-channels
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  streams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check snapshot age
+        id: age
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            const result = await github.rest.repos.getContent({ ...context.repo, path: "streams.json", ref: "live-streams" });
+            const data = JSON.parse(Buffer.from(result.data.content, "base64"));
+            const age = Date.now() - Date.parse(data.updatedAt);
+            const manual = context.eventName === "workflow_dispatch";
+            const changed = context.payload.head_commit?.modified?.some(name => name.startsWith(".github/"));
+            core.setOutput("needed", manual || changed || !(age >= 0 && age < 135000));
+            core.setOutput("sha", result.data.sha);
+      - uses: actions/checkout@v4
+        if: steps.age.outputs.needed == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/live/
+      - uses: actions/setup-node@v4
+        if: steps.age.outputs.needed == 'true'
+        with:
+          node-version: '22'
+      - name: Collect verified live channels
+        if: steps.age.outputs.needed == 'true'
+        run: node .github/live/collect.mjs streams.json
+      - name: Publish live snapshot
+        if: steps.age.outputs.needed == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PRIOR_SHA: ${{ steps.age.outputs.sha }}
+        with:
+          script: |
+            const buffer = require("node:fs").readFileSync("streams.json");
+            const { streams, updatedAt } = JSON.parse(buffer);
+            if (!Array.isArray(streams) || !(Math.abs(Date.now() - Date.parse(updatedAt)) < 120000)) throw Error("Invalid snapshot");
+            await github.rest.repos.createOrUpdateFileContents({
+              ...context.repo, path: "streams.json", branch: "live-streams",
+              message: "홈페이지 방송 상태 갱신", content: buffer.toString("base64"), sha: process.env.PRIOR_SHA
+            });
+
