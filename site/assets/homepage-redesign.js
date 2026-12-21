@@ -279,6 +279,7 @@
 
   root.innerHTML = `
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-ranking-filter">
+    <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-live-channels">
     <link rel="stylesheet" href="./assets/rudra-challenge.css?v=20261202-shared-ranking">
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -310,6 +311,7 @@
       <main class="nm-wrap nm-ranking">
         <section class="nm-hero">
           <div class="hero-copy"></div>
+          <div class="nm-streams" hidden></div>
           <div class="nm-status">
             <div class="st-block"><span class="st-label st-reset"></span><span class="st-val mono st-remaining">—</span>
               <span class="st-bar"><i></i></span><span class="st-sub st-schedule"></span></div><div class="st-sep"></div>
@@ -338,6 +340,7 @@
           <span class="nm-boss-switch-status" role="status" hidden></span>
         </div>
         <div class="help"></div>
+        <div class="stream-notice" hidden></div>
         <slot name="sponsor"></slot>
       </main>
       <slot name="service"></slot>
@@ -347,6 +350,7 @@
       <dialog class="dl-overlay" aria-label="NotMeter"></dialog>
     </div>`;
   const shellStyle = $("link");
+  const showStreams = !standalone ? globalThis.NotMeterRankingStreams?.create($(".nm-streams"), $(".stream-notice")) : null;
   const pageMotion = matchMedia("(prefers-reduced-motion: no-preference)");
   let pageEntry;
   addEventListener("pageswap", event => {
@@ -1358,6 +1362,7 @@
     document.body.classList.add("notmeter-shared-shell");
     document.body.classList.toggle("notmeter-homepage", active);
     $(".nm-ranking").hidden = !active;
+    showStreams?.(active ? snapshot?.service : null, locale);
     const serviceSlot = $('slot[name="service"]');
     serviceSlot.hidden = active;
     if (!host.querySelector('[slot="service"]')) {
