@@ -618,10 +618,9 @@
         "Previous scoring: one result per dungeon. Points per boss will appear with the new ranking data."));
     }
     const board = snapshot?.jobs.find(item => item.jobName === job);
-    if (board?.pending && board.players.length) output.append(element("p", "t10-foot", t("classTop10Pending")));
     const players = [...(board?.players || [])].sort((a, b) => a.rank - b.rank).slice(0, 10);
     if (!players.length) {
-      const message = snapshot === undefined || board?.pending ? t("classTop10Pending") : snapshot === null ? label("unavailable")
+      const message = snapshot === undefined ? "…" : snapshot === null ? label("unavailable")
         : period === "Weekly" ? label("emptyWeek") : t("classTop10Empty");
       const empty = element("div", "nm-card t10-empty", message);
       empty.setAttribute("role", "status");
