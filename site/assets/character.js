@@ -1190,9 +1190,6 @@
 
   function renderCharacterSocialLinks(profile) {
     const params = new URLSearchParams(window.location.search);
-    const isGigawhale = currentOfficialRegion(params) === "ww" && currentGlobalRegion(params) === "eu" &&
-      Number(profile?.serverId || params.get("serverId")) === 2301 &&
-      String(profile?.characterId || params.get("characterId") || "") === "v4Uu7rIiKZtz7NuZdGuv7OKVSJSSHF5SJgHa1oLXCiE=";
     const isAionLab = currentOfficialRegion(params) === "kr" &&
       Number(profile?.serverId || params.get("serverId")) === 1001 &&
       ["sGRa94iGhTg4WN-TNJIdgS-Q1gcyFVV-3IW-c7E7Zxc=", "sGRa94iGhTg4WN-TNJIdgdgOKDYODjP7XBDhqy0BRgI="]
@@ -1203,6 +1200,8 @@
     const isEuIsraphel = currentOfficialRegion(params) === "ww" && currentGlobalRegion(params) === "eu" &&
       Number(profile?.serverId || params.get("serverId")) === 2301;
     const characterId = String(profile?.characterId || params.get("characterId") || "");
+    const isGigawhale = isEuIsraphel &&
+      ["v4Uu7rIiKZtz7NuZdGuv7OKVSJSSHF5SJgHa1oLXCiE=", "v4Uu7rIiKZtz7NuZdGuv7Hunttfuo02pLY1aTfnVsUM="].includes(characterId);
     const isKrix = isEuIsraphel && characterId === "v4Uu7rIiKZtz7NuZdGuv7Pqjp2iZGxbp1d9JrsnILvQ=";
     const isHwades = isEuIsraphel && characterId === "v4Uu7rIiKZtz7NuZdGuv7NwKk30mcy5zV3etVQ_DOgs=";
     if (!isKanonCharacter(profile) && !isGigawhale && !isAionLab && !isChallenger && !isKrix && !isHwades) return [];
@@ -1216,7 +1215,7 @@
         path: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.121 2.136c1.872.505 9.377.505 9.377.505s7.505 0 9.376-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z" },
     ];
     const links = isGigawhale
-      ? [{ ...socials.find(social => social.type === "youtube"), title: "gigawhale1337 · YouTube", href: "https://www.youtube.com/@gigawhale1337/" }]
+      ? [{ ...socials.find(social => social.type === "youtube"), title: "gigawhale1337 · YouTube", href: "https://www.youtube.com/@gigawhale1337" }]
       : isAionLab
         ? [{ ...socials.find(social => social.type === "youtube"), title: "아이온연구소 · YouTube", href: "https://www.youtube.com/@%EC%95%84%EC%9D%B4%EC%98%A8%EC%97%B0%EA%B5%AC%EC%86%8C" }]
         : isChallenger
