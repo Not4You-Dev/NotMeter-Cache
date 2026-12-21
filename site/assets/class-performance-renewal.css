@@ -233,77 +233,53 @@ body#notmeter-site.class-performance-view .app-shell { width: 100%; max-width: n
 :host .gu-bio .grade { font-size:12px }
 :host .gu-bio>b { display:block; font-size:36px; letter-spacing:-.045em; margin:6px 0 4px; line-height:1.16 }
 :host .gu-bio .delta { font-size:15px; font-weight:700 }
-:host .gu-chart { background:var(--bg-2); border:1px solid var(--line-2); border-bottom:0; }
-:host .gu-chart summary { display:flex; align-items:center; gap:12px; padding:14px 24px; cursor:pointer; color:var(--fg-2); font-size:13px; line-height:1.3; list-style:none; }
-:host .gu-chart summary::-webkit-details-marker { display:none; }
-:host .gu-chart summary:hover { background:var(--panel); }
-:host .gu-chart summary > svg { transform:rotate(90deg); }
-:host .gu-chart[open] summary > svg { transform:rotate(-90deg); }
-:host .gu-chart-title { color:var(--fg); font-size:17px; }
-:host .gu-baseline { flex:1; font-weight:550; }
-:host .gu-legend { display:flex; gap:8px; align-items:center; }
-:host .gu-legend i, :host .gu-whisker { display:grid; align-items:center; justify-items:center; color:var(--fg-2); }
-:host .gu-legend i { width:18px; height:10px; border-inline:1px solid; flex:none; }
-:host .gu-legend i:after, :host .gu-whisker:after { content:""; width:100%; height:1px; background:currentColor; }
-:host .gu-plot { --axis:44px; --height:148px; --tail:68px; padding:20px 20px var(--tail) calc(20px + var(--axis)); position:relative; }
-:host .gu-axis { position:absolute; inset:20px 20px var(--tail) calc(20px + var(--axis)); pointer-events:none; }
-:host .gu-tick { position:absolute; bottom:var(--tick); left:0; right:0; height:1px; background:var(--line); color:var(--fg-2); font-size:11.5px; }
-:host .gu-tick span { position:absolute; white-space:nowrap; line-height:1.25; right:calc(100% + 12px); top:50%; transform:translateY(-50%); }
-:host .gu-tick.base { color:var(--fg); font-weight:750; background:color-mix(in srgb,var(--fg-2) 58%,transparent); }
-:host .gu-bars { display:flex; }
-:host .gu-bars .gu-bar { display:block; position:relative; height:var(--height); min-width:0; flex:1; border-radius:6px; --fill:var(--fg-2); }
-:host .gu-bar.above { --fill:var(--up); }
-:host .gu-bar.below { --fill:var(--dn); }
-:host .gu-bar-name { position:absolute; top:calc(100% + 24px); width:100%; display:flex; align-items:center; justify-content:center; gap:6px; color:var(--fg-2); font-size:14px; }
-:host .gu-bar-name b { font-weight:600; }
-:host .gu-bar-name img { object-fit:contain; }
-:host .gu-track { position:absolute; inset:0; }
-:host .gu-stick, :host .gu-whisker { position:absolute; left:50%; transform:translateX(-50%); bottom:var(--start); height:var(--span); }
-:host .gu-stick { width:min(50%,56px); background:color-mix(in srgb,var(--fill) 76%,transparent); border-radius:4px 4px 0 0; border-top:2px solid var(--fill); }
-:host .below .gu-stick { border:0; border-bottom:2px solid var(--fill); border-radius:0 0 4px 4px; }
-:host .equal .gu-stick { border-width:1px; }
-:host .gu-whisker { width:10px; border-block:1px solid; color:var(--fg); }
-:host .gu-whisker:after { height:100%; width:1px; }
-:host .gu-bar-score { position:absolute; bottom:calc(var(--edge) + 5px); left:50%; transform:translateX(-50%); padding-inline:4px; color:var(--fill); background:var(--bg-2); white-space:nowrap; font-size:14px; }
-:host .below .gu-bar-score { bottom:auto; top:calc(100% - var(--edge) + 5px); }
-:host .gu-bar:is(:hover,:focus-visible) { background:var(--line); }
-:host .gu-bar:is(:hover,:focus-visible) .gu-stick { background:var(--fill); }
-:host .gu-bar:is(:hover,:focus-visible) .gu-bar-name { color:var(--fg); }
-@container performance (max-width:960px) {
-  :host .gu-bar-name { font-size:13px; gap:4px; }
-  :host .gu-chart summary { padding-inline:16px; }
-  :host .gu-plot { --axis:36px; --tail:76px; }
-  :host .gu-bar-name img { width:20px; height:20px; }
+:host .gu-axis, :host .gu-track {
+  position:relative; align-self:stretch; min-width:0; container-type:inline-size;
 }
-@container performance (max-width:700px) {
-  :host .gu-chart summary { font-size:12px; padding:12px; gap:8px; }
-  :host .gu-chart-title { font-size:14px; }
-  :host .gu-legend { gap:5px; }
-  :host .gu-legend i { width:12px; height:8px; }
-  :host .gu-plot { --name:76px; --score:44px; --gap:12px; --pad:12px; padding:24px var(--pad) 12px; }
-  :host .gu-axis { inset:24px calc(var(--pad) + var(--gap) + var(--score)) 12px calc(var(--pad) + var(--gap) + var(--name)); }
-  :host .gu-tick { left:var(--tick); bottom:0; top:0; right:auto; width:1px; height:auto; font-size:10.5px; }
-  :host .gu-tick span { top:-20px; right:auto; left:50%; transform:translateX(-50%); }
-  :host .gu-bars { display:block; }
-  :host .gu-bars .gu-bar { display:grid; width:100%; min-height:36px; height:auto; grid-template-columns:var(--name) minmax(0,1fr) var(--score); gap:var(--gap); }
-  :host .gu-bar-name { position:static; justify-content:flex-start; text-align:left; }
-  :host .gu-track { position:relative; height:14px; }
-  :host .gu-stick, :host .gu-whisker { left:var(--start); bottom:50%; transform:translateY(50%); width:var(--span); }
-  :host .gu-stick { height:12px; border:0; border-right:2px solid var(--fill); border-radius:0 3px 3px 0; }
-  :host .below .gu-stick { border:0; border-left:2px solid var(--fill); border-radius:3px 0 0 3px; }
-  :host .gu-whisker { height:8px; border-block:0; border-inline:1px solid; }
-  :host .gu-whisker:after { width:100%; height:1px; }
-  :host .gu-bar-score { position:static; transform:none; background:none; padding:0; text-align:right; font-size:13px; }
+:host .gu-tick {
+  position:absolute; top:50%; transform:translate(-50%,-50%);
+  color:var(--fg-2); font-size:11.5px; font-weight:500; white-space:nowrap;
 }
-@container performance (max-width:365px) {
-  :host .gu-plot { --name:64px; --gap:10px; --pad:10px; }
-  :host .gu-bar-name b { font-size:12px; }
-  :host .gu-bar-name img { width:18px; height:18px; }
-  :host .gu-chart summary { gap:6px; font-size:11.5px; padding:12px 10px; }
+:host .gu-tick.base { color:var(--fg); font-weight:750; }
+:host .gu-track { --fill:var(--fg-2); }
+:host .gu-track.above { --fill:var(--up); }
+:host .gu-track.below { --fill:var(--dn); }
+:host .gu-track:not(.unavailable)::before {
+  content:""; position:absolute; inset:50% 0 auto; height:1px; background:var(--line);
+}
+:host .gu-reference {
+  position:absolute; top:0; bottom:0; width:1px; transform:translateX(-50%);
+  background:color-mix(in srgb,var(--fg-2) 48%,transparent);
+}
+:host .gu-stick {
+  position:absolute; top:50%; transform:translateY(-50%); height:14px;
+  background:color-mix(in srgb,var(--fill) 76%,transparent);
+}
+:host .above .gu-stick { border-radius:0 3px 3px 0; }
+:host .below .gu-stick { border-radius:3px 0 0 3px; }
+:host .gu-whisker {
+  position:absolute; top:calc(50% + 9px); height:6px; border-inline:1px solid var(--fg-2);
+}
+:host .gu-whisker::after { content:""; position:absolute; top:50%; inset-inline:0; height:1px; background:var(--fg-2); }
+:host .gu-job:is(:hover,:focus-visible) .gu-stick { background:var(--fill); }
+:host .gu-job:is(:hover,:focus-visible) .gu-reference { background:var(--fg); }
+@container performance (min-width:501px) and (max-width:1080px) {
+  :host .gu-axis, :host .gu-track { margin-inline:8px; }
+}
+@container performance (max-width:500px) {
+  :host .gu-tick:not(.base) { display:none; }
+}
+@container (max-width:245px) {
+  :host .gu-tick:not(.base):not(:first-child):not(:last-child) { display:none; }
+}
+@container (max-width:124px) {
+  :host .gu-tick:not(.base) { display:none; }
+  :host .gu-stick { height:10px; }
+  :host .gu-whisker { top:calc(50% + 7px); height:4px; }
 }
 :host .gu-results { background:var(--bg-2); border:1px solid var(--line-2); border-radius:0 0 16px 16px; overflow:hidden }
-:host .gu-line { display:grid; align-items:center; grid-template-columns:60px minmax(100px,1.5fr) 1fr 1fr 1.25fr 1fr 96px 16px; gap:20px; padding:0 24px; min-height:56px; width:100%; text-align:right; font-size:14px; color:var(--fg-2) }
-:host .gu-line>:first-child, :host .gu-line>:nth-child(7) { justify-self:center }
+:host .gu-line { display:grid; align-items:center; grid-template-columns:44px minmax(108px,1.15fr) minmax(0,3.65fr) minmax(92px,.85fr) minmax(74px,.8fr) minmax(96px,1fr) minmax(68px,.75fr) 70px 16px; gap:16px; padding:0 24px; min-height:56px; width:100%; text-align:right; font-size:14px; color:var(--fg-2) }
+:host .gu-line>:first-child, :host .gu-line>:nth-child(8) { justify-self:center }
 :host .gu-line>:nth-child(2) { text-align:left }
 :host .gu-head { min-height:40px; font-size:13px; background:var(--panel); font-weight:550 }
 :host .gu-job { border-top:1px solid var(--line) }
@@ -332,7 +308,7 @@ body#notmeter-site.class-performance-view .app-shell { width: 100%; max-width: n
   :host .gu-rules { gap:10px }
   :host .gu-seat { min-height:164px; padding:32px 0 20px }
   :host .gu-bio>b { font-size:28px }
-  :host .gu-line { padding:0 14px; gap:10px; grid-template-columns:40px 1.3fr 1fr 1fr 1.25fr 1fr 72px 14px }
+  :host .gu-line { padding:0 14px; gap:10px; grid-template-columns:32px 100px minmax(0,1fr) 90px 74px 96px 66px 68px 16px }
 }
 @media(max-width:1080px){
   :host .gu-body { padding:20px 16px 32px }
@@ -344,8 +320,9 @@ body#notmeter-site.class-performance-view .app-shell { width: 100%; max-width: n
   :host .gu-seat { gap:8px }
   :host .gu-token { width:64px; height:64px }
   :host .gu-bio strong { font-size:17px }
-  :host .gu-line { grid-template-columns:28px 1.3fr 1fr 1fr 1.2fr 1fr 64px }
-  :host .gu-line>.gu-arrow { display:none }
+  :host .gu-line { padding-inline:12px; gap:8px; grid-template-columns:26px 88px minmax(0,1fr) 74px 64px 88px 56px 52px }
+  :host .gu-line>.gu-arrow, :host .gu-head button svg { display:none; }
+  :host .gu-head { font-size:12px; }
   :host .gu-job .identity { font-size:15px; gap:6px }
   :host .gu-job .delta, :host .gu-line { font-size:13px }
   :host .gu-title { left:8px }
@@ -359,8 +336,6 @@ body#notmeter-site.class-performance-view .app-shell { width: 100%; max-width: n
   :host .gu-bio strong { justify-content:center; font-size:15px; gap:4px }
   :host .gu-token { width:56px; height:56px }
   :host .gu-bio .delta { font-size:13px }
-  :host .gu-line { grid-template-columns:24px 1.2fr 1fr 1fr 48px; padding:0 10px; gap:6px }
-  :host .gu-line>:nth-child(5), :host .gu-line>:nth-child(6), :host .gu-line>:nth-child(7) svg { display:none }
   :host .gu-head { font-size:11.5px }
   :host .gu-job .identity img { width:28px; height:28px }
   :host .gu-job .identity { font-size:14px }
@@ -384,7 +359,6 @@ body#notmeter-site.class-performance-view .app-shell { width: 100%; max-width: n
   :host .gu-bio .grade { width:18px; height:18px; font-size:11px }
 }
 @media(max-width:389px){
-  :host .gu-line { gap:4px; grid-template-columns:20px 1.2fr 1fr 1fr 34px; padding:0 6px }
   :host .gu-job .identity { font-size:13px; gap:4px }
   :host .gu-job .identity img { width:22px }
   :host .gu-job .delta, :host .gu-job .rank { font-size:12px }
@@ -394,11 +368,28 @@ body#notmeter-site.class-performance-view .app-shell { width: 100%; max-width: n
   :host .gu-rules small { font-size:11px }
   :host .gu-top>span { font-size:12px }
 }
+@container performance (max-width:680px) {
+  :host .gu-line { grid-template-columns:24px 84px minmax(0,1fr) 76px 64px 44px; padding:0 10px; gap:8px; }
+  :host .gu-line>:nth-child(6), :host .gu-line>:nth-child(7) { display:none; }
+}
+@container performance (max-width:500px) {
+  :host .gu-line { grid-template-columns:20px 68px minmax(0,1fr) 48px 54px 34px; padding:0 8px; gap:5px; }
+  :host .gu-score-name span { display:none; }
+  :host .gu-job .identity { gap:4px; }
+  :host .gu-job .identity img { width:24px; height:24px; }
+  :host .gu-head { font-size:11.5px; }
+}
+@container performance (max-width:340px) {
+  :host .gu-line { grid-template-columns:18px 61px minmax(0,1fr) 43px 50px 32px; gap:4px; padding:0 6px; }
+  :host .gu-job .identity img { width:22px; height:22px; }
+  :host .gu-job .delta, :host .gu-job .identity { font-size:12px; }
+  :host .gu-job b.mono { font-size:14px; }
+}
 :host .gu-top .sub { line-height:1.5; }
 :host .gu-body .gu-rules { justify-content:space-between; }
 :host .gu-head button:hover { color:var(--fg); }
 :host .gu-rules > span { min-width:0; }
-:host .gu-hero[hidden] + .gu-chart + .gu-results { margin-top:20px; border-radius:16px; }
+:host .gu-hero[hidden] + .gu-results { margin-top:20px; border-radius:16px; }
 :host .gu-seat { min-width:0; }
 :host .gu-bio strong { flex-wrap:wrap; }
 :host .gu-bio .grade { flex:none; }

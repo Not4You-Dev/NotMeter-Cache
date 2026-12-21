@@ -201,7 +201,46 @@
     seat.append(title, token, bio);
     return seat;
   }
-  function createRow(item, metric, contents) {
+  function scoreScale(metric) {
+    const rows = model.rows.filter(item => !item.insufficient).map(item => item.row);
+    const {minimum, maximum, ticks} = range(rows, metric);
+    const at = value => position(value, minimum, maximum);
+    const base = at(100);
+    const axis = query(".gu-axis");
+    axis.title = model.t("classPerformanceBaseline");
+    axis.replaceChildren(...ticks.map(value => {
+      const tick = element("span", "gu-tick mono" + (value === 100 ? " base" : ""), value);
+      tick.style.left = at(value) + "%";
+      return tick;
+    }));
+    return {at, base};
+  }
+
+  function scoreTrack(item, metric, {at, base}) {
+    if (item.insufficient) return element("span", "gu-track unavailable");
+    const score = item.row[metric];
+    const value = at(score);
+    const direction = score > 100 ? "above" : score < 100 ? "below" : "equal";
+    const track = element("span", "gu-track " + direction);
+    const reference = element("span", "gu-reference");
+    reference.style.left = base + "%";
+    const bar = element("span", "gu-stick");
+    bar.style.left = Math.min(base, value) + "%";
+    bar.style.width = Math.abs(value - base) + "%";
+    track.append(bar, reference);
+    const band = metricRange(item.row, metric);
+    if (band) {
+      const whisker = element("span", "gu-whisker");
+      whisker.style.left = at(band.low) + "%";
+      whisker.style.width = (at(band.high) - at(band.low)) + "%";
+      track.append(whisker);
+    }
+    const ui = resultLabels[model.locale] || resultLabels.en;
+    track.title = [metricName(metric) + " " + scoreText(item, metric), band && ui.interval + " " + interval(item, metric)].filter(Boolean).join(" · ");
+    return track;
+  }
+
+  function createRow(item, metric, contents, scale) {
     const {row, rank, insufficient} = item;
     const button = jobButton(row.jobName, "gu-line gu-job perf-row");
     const identity = element("span", "identity");
@@ -212,7 +251,7 @@
     const arrow = element("span", "gu-arrow");
     arrow.innerHTML = icons.chevron;
     button.append(element("span", "pr-rank rank mono" + (rank && rank <= 3 ? " top" : ""), rank || "—"),
-      identity, score, delta(item, metric), element("span", "mono", interval(item, metric)),
+      identity, scoreTrack(item, metric, scale), score, delta(item, metric), element("span", "mono", interval(item, metric)),
       element("span", "mono", count?.toLocaleString(model.locale) ?? "—"), grade(item), arrow);
     if (!rank) {
       const reason = insufficient ? model.exclusionReasons(row, contents).join(" · ") || model.t("classPerformanceInsufficient")
@@ -226,7 +265,8 @@
     const hero = query(".gu-hero");
     hero.hidden = !leaders.length;
     hero.replaceChildren(...leaders.map(item => podium(item, metric, copy)));
-    query(".perf-rows").replaceChildren(...model.rows.map(item => createRow(item, metric, contents)));
+    const scale = scoreScale(metric);
+    query(".perf-rows").replaceChildren(...model.rows.map(item => createRow(item, metric, contents, scale)));
     query(".gu-head").hidden = !model.rows.length;
   }
   function showDetails(item, copy) {
@@ -281,64 +321,6 @@
     query(".gu-cp").title = minimumHelp;
     query(".gu-controls").setAttribute("aria-label", scope);
     query(".gu-rules").title = status.replace("{cp}", thresholdLabel(service, cp));
-  }
-
-  function renderScoreChart(metric, ui) {
-    const chart = query(".gu-chart");
-    const items = model.rows.filter(item => item.rank > 0 && !item.insufficient);
-    const bars = query(".gu-bars");
-    chart.hidden = items.length === 0;
-    if (chart.hidden) {
-      bars.replaceChildren();
-      return;
-    }
-
-    const {minimum, maximum, ticks} = range(items.map(item => item.row), metric);
-    const at = score => position(score, minimum, maximum);
-    const base = at(100);
-    const hasRange = items.some(item => metricRange(item.row, metric));
-    query(".gu-chart-title").textContent = metricName(metric) + " " + ui.score;
-    query(".gu-baseline").textContent = model.t("classPerformanceBaseline");
-    query(".gu-legend").hidden = !hasRange;
-    query(".gu-legend span").textContent = ui.interval;
-    query(".gu-axis").replaceChildren(...ticks.map(value => {
-      const tick = element("span", value === 100 ? "gu-tick mono base" : "gu-tick mono");
-      tick.style.setProperty("--tick", at(value) + "%");
-      tick.append(element("span", "", value));
-      return tick;
-    }));
-    bars.replaceChildren(...items.map(item => {
-      const {row} = item;
-      const score = row[metric];
-      const value = at(score);
-      const band = metricRange(row, metric);
-      const name = model.jobName(row.jobName);
-      const label = scoreText(item, metric);
-      const direction = score > 100 ? "above" : score < 100 ? "below" : "equal";
-      const bar = jobButton(row.jobName, "gu-bar " + direction);
-      const identity = element("span", "gu-bar-name");
-      identity.append(jobIcon(row.jobName, 24), element("b", "", name));
-      const plot = element("span", "gu-track");
-      const stick = element("span", "gu-stick");
-      stick.style.setProperty("--start", Math.min(base, value) + "%");
-      stick.style.setProperty("--span", Math.abs(value - base) + "%");
-      plot.append(stick);
-      let edge = value;
-      if (band) {
-        const line = element("span", "gu-whisker");
-        line.style.setProperty("--start", at(band.low) + "%");
-        line.style.setProperty("--span", (at(band.high) - at(band.low)) + "%");
-        plot.append(line);
-        edge = score < 100 ? Math.min(value, at(band.low)) : Math.max(value, at(band.high));
-      }
-      const number = element("b", "gu-bar-score mono", label);
-      number.style.setProperty("--edge", edge + "%");
-      bar.title = [name, metricName(metric) + " " + label, band && ui.interval + " " + interval(item, metric)].filter(Boolean).join(" · ");
-      bar.setAttribute("aria-label", bar.title);
-      bar.setAttribute("aria-haspopup", "dialog");
-      bar.append(identity, plot, number);
-      return bar;
-    }));
   }
 
   function setSearchOpen(open) {
@@ -410,7 +392,7 @@
     legacy=element("div"); legacy.dataset.performanceLegacy="";
     legacy.append(...surface.childNodes);
     const host=element("notmeter-performance"); root=host.attachShadow({mode:"open"});
-    root.innerHTML = `<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261222-class-graph">
+    root.innerHTML = `<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261222-inline-scores">
       <div class="nm-wrap gu-body">
         <div class="gu-top"><h1></h1><span>${icons.calendar}<span class="sub"></span></span></div>
         <aside class="warning" hidden></aside>
@@ -445,20 +427,9 @@
           <span><i class="gu-notch" aria-hidden="true"><em>100</em></i><span><b></b><small></small></span></span>
         </button>
         <div class="gu-hero" hidden></div>
-        <details class="gu-chart" open hidden>
-          <summary>
-            <b class="gu-chart-title"></b>
-            <span class="gu-baseline"></span>
-            <span class="gu-legend"><i aria-hidden="true"></i><span></span></span>
-            ${icons.chevron}
-          </summary>
-          <div class="gu-plot">
-            <div class="gu-axis" aria-hidden="true"></div>
-            <div class="gu-bars"></div>
-          </div>
-        </details>
         <section class="gu-results">
-          <div class="gu-line gu-head"><span></span><span></span><span></span><span></span><span></span><span></span>
+          <div class="gu-line gu-head"><span></span><span></span><div class="gu-axis" aria-hidden="true"></div>
+            <span class="gu-score-name"></span><span></span><span></span><span></span>
             <button type="button" data-action="rules" aria-haspopup="dialog"><span></span>${icons.help}</button><span class="gu-arrow"></span>
           </div>
           <div class="perf-rows"></div>
@@ -558,9 +529,9 @@
       button.setAttribute("aria-label", metricName(button.dataset.metric) + " " + ui.metrics[i]);
       button.title = t(`classPerformance${metricName(button.dataset.metric)}Text`);
     });
-    const columns = [ui.rank, ui.job, metricName(metric) + " " + ui.score, ui.delta, ui.interval, global ? ui.records : ui.characters, ui.confidence];
+    const columns = [ui.rank, ui.job, metricName(metric), ui.delta, ui.interval, global ? ui.records : ui.characters, ui.confidence];
     root.querySelectorAll(".gu-head > span:not(:last-child), .gu-head button span").forEach((span, i) => span.textContent = columns[i]);
-    renderScoreChart(metric, ui);
+    query(".gu-score-name").append(element("span", "", " " + ui.score));
     renderChart(metric, model.selectedSnapshot?.totalContentCount || 0, ui);
     query(".empty").hidden = model.available && model.rows.some(item => !item.insufficient);
     query(".empty").textContent = t(!model.available ? "classPerformancePending" : "classPerformanceEmpty");
