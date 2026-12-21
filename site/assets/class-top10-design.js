@@ -69,7 +69,7 @@
   }
 
   // Old publications include the normal dungeon. Never edit shared dungeon data or join masked names.
-  function scopedSnapshot(snapshot, service, data) {
+  function scopedSnapshot(snapshot, service, data, periodKey = "all") {
     if (!snapshot?.contents) return snapshot;
     const contents = snapshot.contents.filter(c => countsForTopTen(service, c.dungeonKey));
     if (service === "Global") {
@@ -78,7 +78,7 @@
       // All boss boards are available, including players outside the old overall TOP 10.
       const rows = new Map();
       for (const row of data.rows) {
-        if (row.period !== "all" || !eligible.has(row.bossKey)) continue;
+        if (row.period !== periodKey || !eligible.has(row.bossKey)) continue;
         if (!rows.has(row.bossKey)) rows.set(row.bossKey, []);
         rows.get(row.bossKey).push(row);
       }
@@ -500,6 +500,7 @@
       const image = element("img", "h-art");
       image.alt = "";
       image.decoding = "async";
+      image.fetchPriority = cards.has(href) ? "high" : "low";
       image.referrerPolicy = "no-referrer";
       image.src = src;
       await image.decode();
@@ -739,6 +740,7 @@
 
   globalThis.NotMeterClassTop10Design = Object.freeze({
     render,
+    scopedSnapshot,
     text(key, locale) {
       const index = keys.indexOf(key);
       return index < 0 ? null : (copy[locale] || copy.en)[index];

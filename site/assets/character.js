@@ -923,6 +923,37 @@
 
   const rankingPortraits = new Map();
   let nextPortraitRequest = 0;
+  let portraitIndex;
+  let portraitRefresh = 0;
+  const canIndexPortraits = () => globalThis.crypto?.subtle && typeof globalThis.AbortSignal?.timeout === "function";
+  if (canIndexPortraits() && new URLSearchParams(window.location.search).get("view") === "class-top10")
+    void loadPortraitIndex();
+
+  function loadPortraitIndex() {
+    if (portraitIndex && Date.now() < portraitRefresh) return portraitIndex;
+    portraitRefresh = Date.now() + SEARCH_SESSION_TTL_MS;
+    portraitIndex = fetch("./data/class-top10-portraits.json", {
+      cache: "no-cache", credentials: "omit", signal: AbortSignal.timeout(1500),
+    }).then(response => {
+      if (!response.ok) throw Error("No portrait index");
+      return response.json();
+    }).catch(() => {
+      portraitRefresh = Date.now() + 30_000;
+      return null;
+    });
+    return portraitIndex;
+  }
+
+  async function indexedPortrait(key, game, serverId) {
+    const [index, hash] = await Promise.all([
+      loadPortraitIndex(), crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+    ]);
+    const digest = Array.from(new Uint8Array(hash), v => v.toString(16).padStart(2, "0")).join("");
+    const entry = index?.[digest];
+    if (!Array.isArray(entry) || typeof entry[0] !== "string" || !/^\d{1,24}$/.test(entry[0]) ||
+        !Number.isSafeInteger(entry[1]) || Date.now() - entry[1] > 24 * 3600_000) return "";
+    return "https://profileimg.plaync.com/game_profile_images/" + game + "/images?gameServerKey=" + serverId + "&charKey=" + entry[0];
+  }
 
   async function rankingPortrait(href, { signal, current, prefetch = false }) {
     if (!href || signal.aborted) return "";
@@ -954,6 +985,8 @@
     }
     const session = readSessionPayload(searchSessionKey(name, region, globalRegion), SEARCH_SESSION_TTL_MS);
     let src = matchImage(session);
+    if (!src && canIndexPortraits()) src = await indexedPortrait(key, game, serverId).catch(() => "");
+    if (signal.aborted || (current && !current())) return "";
     if (!src) {
       const language = region === "ww" ? "en-US" : region === "tw" ? "zh" : "ko";
       const path = `/search?name=${encodeURIComponent(name)}&region=${region}&lang=${language}${globalRegionQuery(region, globalRegion)}&fast=1`;

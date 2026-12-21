@@ -101,7 +101,7 @@
     refresh();
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => {
     window.setInterval(refresh, 1000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);

@@ -628,10 +628,124 @@ export async function prepareArtifact(root, request, retained, { fetchBytes = do
   return { generations: prepared, current, retentionBytes, budget: { ...budget, derivedBytes, projectedBytes } };
 }
 
+const PORTRAITS = 'data/class-top10-portraits.json';
+const PORTRAIT_TTL = 12 * 3600_000;
+const games = { kr: 'aion2', tw: 'aion2_tw', ww: 'aion2global' };
+
+export async function portraitCandidates(root, domestic, global) {
+  for (const file of ['weekly-reset', 'global-ranking-catalog', 'field-boss-global-catalog', 'global-ranking',
+    'class-top10-service', 'class-top10-design']) {
+    await import(pathToFileURL(path.join(root, 'assets', file + '.js')).href);
+  }
+  const { scopedSnapshot } = globalThis.NotMeterClassTop10Design;
+  const candidates = new Map();
+  function add(boards, worldwide) {
+    for (const board of boards || []) {
+      for (const player of board.players || []) {
+        if (![1, 2, 3].includes(player.rank) || player.nameHidden === true || (worldwide && player.nameHidden !== false) ||
+            player.chapterNameTicket || (player.chapterNameStatus && player.chapterNameStatus !== 'public')) continue;
+        const serverId = player.serverId;
+        const raw = String(player.name || '').trim().normalize('NFC');
+        const origin = String(player.serverRegion ?? player.R ?? player.region ?? '').trim();
+        const tw = !/^(kr|korea)$/i.test(origin) && (/^(tw|taiwan)$/i.test(origin) || /^\[TW\]|[\u3400-\u4dbf\u4e00-\u9fff]/iu.test(raw));
+        const region = worldwide ? 'ww' : tw ? 'tw' : 'kr';
+        const globalRegion = worldwide ? player.globalRegion : '';
+        const name = worldwide ? raw : raw.replace(/^\[TW\]\s*/i, '');
+        const id = worldwide ? player.characterId || '' : '';
+        if (!name || name.length > 64 || /[*＊]/u.test(name) || !Number.isSafeInteger(serverId) || serverId <= 0 ||
+            (worldwide && !globalRegion)) continue;
+        const key = digest(JSON.stringify([region, globalRegion, serverId, name, id]));
+        candidates.set(key, { name, serverId, region, globalRegion, id });
+      }
+    }
+  }
+  if (domestic?.classOverall?.rankingBasis === 'all_cp_named_boss_top20_v1') {
+    const local = scopedSnapshot(domestic.classOverall, 'KR/TW');
+    add(local.weeklyJobs, false);
+    add(local.jobs, false);
+  }
+  if (global?.nameVisibility === 'explicit_consent') {
+    try {
+      const data = globalThis.NotMeterGlobalRanking.validate(global);
+      const snapshot = globalThis.NotMeterClassTop10.snapshot(data);
+      for (const period of ['weekly', 'all']) add(scopedSnapshot(snapshot, 'Global', data, period)?.jobs, true);
+    } catch { console.warn('Global TOP 10 portraits unavailable'); }
+  }
+  return candidates;
+}
+
+async function portraitKey({ name, serverId, region, globalRegion, id }, fetchJson) {
+  const lang = { kr: 'ko', tw: 'zh', ww: 'en-US' }[region];
+  const query = new URLSearchParams({ name, region, lang, ...(globalRegion && { globalRegion }), fast: '1' });
+  const data = await fetchJson('https://notmeter.59-27-108-81.sslip.io/character/v1/search?' + query);
+  const match = data.results.find(row => Number(row?.serverId) === serverId &&
+    String(row.name || '').trim().normalize('NFC').toLowerCase() === name.toLowerCase() && (!id || row.characterId === id));
+  if (!match?.profileImage || match.nameHidden === true) return '';
+  const url = new URL(match.profileImage);
+  const key = url.searchParams.get('charKey');
+  if (url.origin !== 'https://profileimg.plaync.com' || url.username || url.password ||
+      url.pathname !== '/game_profile_images/' + games[region] + '/images' ||
+      Number(url.searchParams.get('gameServerKey')) !== serverId || !/^\d{1,24}$/.test(key)) return '';
+  return key;
+}
+
+export async function portraitIndex(candidates, previous, fetchJson, interval = 500) {
+  const index = {};
+  const start = Date.now();
+  let next = 0, failures = 0;
+  for (const [key, candidate] of candidates) {
+    const old = previous?.[key];
+    if (Array.isArray(old) && typeof old[0] === 'string' && /^\d{1,24}$/.test(old[0]) &&
+        Number.isSafeInteger(old[1]) && old[1] <= start && start - old[1] < PORTRAIT_TTL) {
+      index[key] = [old[0], old[1]];
+      continue;
+    }
+    if (failures >= 4 || Date.now() - start > 60_000) continue;
+    if (next > Date.now()) await new Promise(resolve => setTimeout(resolve, next - Date.now()));
+    next = Date.now() + interval;
+    try {
+      const charKey = await portraitKey(candidate, fetchJson);
+      if (charKey) index[key] = [charKey, start];
+      failures = 0;
+    } catch { failures++; }
+  }
+  return index;
+}
+
+async function stagePortraitIndex(root, generation, remaining) {
+  const data = path.join(root, 'g', generation, 'data');
+  const read = async file => {
+    try {
+      const bytes = await fs.readFile(path.join(data, file));
+      return JSON.parse(file.endsWith('.gz') ? gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }) : bytes);
+    } catch { return null; }
+  };
+  const candidates = await portraitCandidates(root, await read('notmeter-ranking-class-overall.json.gz'),
+    await read('notmeter-global-ranking-regional-v2.json'));
+  const fetchJson = async url => {
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(3500) });
+    if (!response.ok) throw Error('Portrait lookup failed');
+    return response.json();
+  };
+  const previous = await fetchJson('https://notmeter.com/' + PORTRAITS).catch(() => null);
+  const index = await portraitIndex(candidates, previous, fetchJson);
+  console.log('TOP 10 portraits ready: ' + Object.keys(index).length + '/' + candidates.size);
+  const bytes = Buffer.from(JSON.stringify(index));
+  if (bytes.length > remaining) return 0;
+  await write(root, PORTRAITS, bytes);
+  return bytes.length;
+}
+
 export async function assembleArtifact(root, request, retained, options = {}) {
   const { generations, current, retentionBytes, budget } = await prepareArtifact(root, request, retained, options);
   const report = options.report ?? console.log;
   for (const prepared of generations) await assemble(root, prepared);
+  if (options.portraits) {
+    const extra = await stagePortraitIndex(root, current.generation, MAX_PAGES_ARTIFACT_BYTES - budget.projectedBytes)
+      .catch(() => { report('TOP 10 portraits unavailable, using live lookup'); return 0; });
+    budget.derivedBytes += extra;
+    budget.projectedBytes += extra;
+  }
   await write(root, POINTER, current.pointerBytes);
   await write(root, WEB_POINTER, current.pointerBytes);
   await write(root, RETENTION, retentionBytes);
@@ -665,7 +779,7 @@ async function main() {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   const retained = previousGeneration(request, previous, retention);
-  const budget = await assembleArtifact(root, request, retained);
+  const budget = await assembleArtifact(root, request, retained, { portraits: true });
   console.log(`Ready for atomic Pages deployment: ${budget.actualBytes} bytes`);
 }
 
