@@ -15,17 +15,17 @@
     vi:["Xếp hạng · Thống kê","So sánh DPS theo lớp","Hiệu suất và độ ổn định mẫu đã điều chỉnh CP, lấy trung vị 100","Điểm lớp đã điều chỉnh CP","Mức độ tin cậy","Top 25%","Đặt lại","Không loại trừ · tất cả nhóm","Loại {count} lớp · nhóm không có các lớp đó","{jobs} lớp · {contents} boss"],
   };
   const scopeLabels = {
-    ko: ["한국 · 대만", "글로벌", "집계 범위", "집계 서비스", "집계 CP 기준", "최소 CP", "한국·대만은 같은 주간 캐시를 사용하고, 글로벌은 별도 표본입니다.", "글로벌은 CP 200K+ 단일 기준으로만 집계합니다.", "최소 CP만 지정하며 상한은 없습니다.", "단일 기준", "현재 CP {cp} 이상 전체 표본 · 파티 CP 차이 ≤100K · 기여 >10%"],
-    en: ["Korea · Taiwan", "Global", "Sample scope", "Sample region", "CP threshold", "Minimum CP", "Korea and Taiwan share the weekly cache. Global uses a separate sample.", "Global uses a single threshold of CP 200K+.", "Only minimum CP is applied. There is no upper limit.", "Fixed threshold", "All samples at CP {cp}+ · party CP gap ≤100K · contribution >10%"],
-    "zh-TW": ["韓國 · 台灣", "全球", "統計範圍", "統計服務區", "統計 CP 門檻", "最低 CP", "韓國和台灣共用每週快取，全球使用獨立樣本。", "全球僅使用 CP 200K+ 的單一門檻。", "只設最低 CP，沒有上限。", "固定門檻", "目前 CP {cp} 以上的所有樣本 · 隊伍 CP 差距 ≤100K · 貢獻 >10%"],
-    "ja-JP": ["韓国 · 台湾", "グローバル", "集計範囲", "集計地域", "集計CP基準", "最低CP", "韓国と台湾は週次キャッシュを共有し、グローバルは別の標本を使用します。", "グローバルはCP 200K+の固定基準で集計します。", "最低CPのみを指定し、上限はありません。", "固定基準", "CP {cp}以上の全標本 · パーティー内CP差 ≤100K · 貢献度 >10%"],
-    "th-TH": ["เกาหลี · ไต้หวัน", "โกลบอล", "ขอบเขตการนับ", "ภูมิภาค", "เกณฑ์ CP", "CP ขั้นต่ำ", "เกาหลีและไต้หวันใช้แคชรายสัปดาห์ร่วมกัน ส่วนโกลบอลใช้กลุ่มตัวอย่างแยก", "โกลบอลใช้เกณฑ์ CP 200K+ เพียงเกณฑ์เดียว", "กำหนดเฉพาะ CP ขั้นต่ำ โดยไม่มีขีดจำกัดสูงสุด", "เกณฑ์คงที่", "ตัวอย่างทั้งหมดที่ CP {cp}+ · ส่วนต่าง CP ในปาร์ตี้ ≤100K · สัดส่วนความเสียหาย >10%"],
-    "de-DE": ["Korea · Taiwan", "Global", "Stichprobenbereich", "Region", "CP-Schwelle", "Mindest-CP", "Korea und Taiwan teilen sich den Wochencache. Global nutzt eine eigene Stichprobe.", "Global nutzt nur die feste Schwelle von CP 200K+.", "Es gilt nur der CP-Mindestwert. Es gibt keine Obergrenze.", "Feste Schwelle", "Alle Stichproben ab CP {cp} · CP-Abstand der Gruppe ≤100K · Schadensanteil >10%"],
-    "fr-FR": ["Corée · Taïwan", "Global", "Périmètre", "Région", "Seuil de CP", "CP min.", "La Corée et Taïwan partagent le cache hebdomadaire. Global utilise un échantillon distinct.", "Global utilise le seuil fixe de CP 200K+.", "Seul le minimum de CP s’applique. Il n’y a pas de plafond.", "Seuil fixe", "Tous les échantillons à CP {cp}+ · écart de CP du groupe ≤100K · contribution >10%"],
-    "es-ES": ["Corea · Taiwán", "Global", "Ámbito", "Región", "Umbral de CP", "CP mín.", "Corea y Taiwán comparten la caché semanal. Global usa una muestra aparte.", "Global usa un único umbral de CP 200K+.", "Solo se aplica el CP mínimo. No hay límite superior.", "Umbral fijo", "Todas las muestras con CP {cp}+ · diferencia de CP del grupo ≤100K · contribución >10%"],
-    "pt-BR": ["Coreia · Taiwan", "Global", "Escopo", "Região", "Limite de CP", "CP mín.", "Coreia e Taiwan compartilham o cache semanal. Global usa uma amostra separada.", "Global usa apenas o limite fixo de CP 200K+.", "Só se aplica o CP mínimo. Não há limite máximo.", "Limite fixo", "Todas as amostras com CP {cp}+ · diferença de CP do grupo ≤100K · contribuição >10%"],
-    "ru-RU": ["Корея · Тайвань", "Глобальный", "Область выборки", "Регион", "Порог CP", "Мин. CP", "Корея и Тайвань используют общий недельный кэш. У глобального региона своя выборка.", "Для глобального региона действует единый порог CP 200K+.", "Действует только минимум CP. Верхнего предела нет.", "Единый порог", "Все образцы с CP {cp}+ · разброс CP в группе ≤100K · вклад >10%"],
-    vi: ["Hàn Quốc · Đài Loan", "Toàn cầu", "Phạm vi", "Khu vực", "Ngưỡng CP", "CP tối thiểu", "Hàn Quốc và Đài Loan dùng chung bộ nhớ đệm tuần. Toàn cầu dùng mẫu riêng.", "Toàn cầu chỉ dùng ngưỡng CP 200K+.", "Chỉ áp dụng CP tối thiểu, không có giới hạn trên.", "Ngưỡng cố định", "Mọi mẫu từ CP {cp}+ · chênh lệch CP nhóm ≤100K · đóng góp >10%"],
+    ko: ["한국 · 대만", "글로벌", "집계 범위", "집계 서비스", "집계 CP 기준", "최소 CP", "한국·대만은 같은 주간 캐시를 사용하고, 글로벌은 별도 표본입니다.", "최소 CP만 지정하며 상한은 없습니다.", "현재 CP {cp} 이상 전체 표본 · 파티 CP 차이 ≤100K · 기여 >10%"],
+    en: ["Korea · Taiwan", "Global", "Sample scope", "Sample region", "CP threshold", "Minimum CP", "Korea and Taiwan share the weekly cache. Global uses a separate sample.", "Only minimum CP is applied. There is no upper limit.", "All samples at CP {cp}+ · party CP gap ≤100K · contribution >10%"],
+    "zh-TW": ["韓國 · 台灣", "全球", "統計範圍", "統計服務區", "統計 CP 門檻", "最低 CP", "韓國和台灣共用每週快取，全球使用獨立樣本。", "只設最低 CP，沒有上限。", "目前 CP {cp} 以上的所有樣本 · 隊伍 CP 差距 ≤100K · 貢獻 >10%"],
+    "ja-JP": ["韓国 · 台湾", "グローバル", "集計範囲", "集計地域", "集計CP基準", "最低CP", "韓国と台湾は週次キャッシュを共有し、グローバルは別の標本を使用します。", "最低CPのみを指定し、上限はありません。", "CP {cp}以上の全標本 · パーティー内CP差 ≤100K · 貢献度 >10%"],
+    "th-TH": ["เกาหลี · ไต้หวัน", "โกลบอล", "ขอบเขตการนับ", "ภูมิภาค", "เกณฑ์ CP", "CP ขั้นต่ำ", "เกาหลีและไต้หวันใช้แคชรายสัปดาห์ร่วมกัน ส่วนโกลบอลใช้กลุ่มตัวอย่างแยก", "กำหนดเฉพาะ CP ขั้นต่ำ โดยไม่มีขีดจำกัดสูงสุด", "ตัวอย่างทั้งหมดที่ CP {cp}+ · ส่วนต่าง CP ในปาร์ตี้ ≤100K · สัดส่วนความเสียหาย >10%"],
+    "de-DE": ["Korea · Taiwan", "Global", "Stichprobenbereich", "Region", "CP-Schwelle", "Mindest-CP", "Korea und Taiwan teilen sich den Wochencache. Global nutzt eine eigene Stichprobe.", "Es gilt nur der CP-Mindestwert. Es gibt keine Obergrenze.", "Alle Stichproben ab CP {cp} · CP-Abstand der Gruppe ≤100K · Schadensanteil >10%"],
+    "fr-FR": ["Corée · Taïwan", "Global", "Périmètre", "Région", "Seuil de CP", "CP min.", "La Corée et Taïwan partagent le cache hebdomadaire. Global utilise un échantillon distinct.", "Seul le minimum de CP s’applique. Il n’y a pas de plafond.", "Tous les échantillons à CP {cp}+ · écart de CP du groupe ≤100K · contribution >10%"],
+    "es-ES": ["Corea · Taiwán", "Global", "Ámbito", "Región", "Umbral de CP", "CP mín.", "Corea y Taiwán comparten la caché semanal. Global usa una muestra aparte.", "Solo se aplica el CP mínimo. No hay límite superior.", "Todas las muestras con CP {cp}+ · diferencia de CP del grupo ≤100K · contribución >10%"],
+    "pt-BR": ["Coreia · Taiwan", "Global", "Escopo", "Região", "Limite de CP", "CP mín.", "Coreia e Taiwan compartilham o cache semanal. Global usa uma amostra separada.", "Só se aplica o CP mínimo. Não há limite máximo.", "Todas as amostras com CP {cp}+ · diferença de CP do grupo ≤100K · contribuição >10%"],
+    "ru-RU": ["Корея · Тайвань", "Глобальный", "Область выборки", "Регион", "Порог CP", "Мин. CP", "Корея и Тайвань используют общий недельный кэш. У глобального региона своя выборка.", "Действует только минимум CP. Верхнего предела нет.", "Все образцы с CP {cp}+ · разброс CP в группе ≤100K · вклад >10%"],
+    vi: ["Hàn Quốc · Đài Loan", "Toàn cầu", "Phạm vi", "Khu vực", "Ngưỡng CP", "CP tối thiểu", "Hàn Quốc và Đài Loan dùng chung bộ nhớ đệm tuần. Toàn cầu dùng mẫu riêng.", "Chỉ áp dụng CP tối thiểu, không có giới hạn trên.", "Mọi mẫu từ CP {cp}+ · chênh lệch CP nhóm ≤100K · đóng góp >10%"],
   };
   let root, legacy, model, chipsSignature = "", headerLocale = "", headerRegion = "KR";
   const element = (tag, cls, value) => {
@@ -168,15 +168,26 @@
     if (restoreFocus) button.focus();
   }
   function renderScope(locale, service, cp, week) {
-    const [domestic, global, scope, region, threshold, minimum, regionHelp, fixedHelp, minimumHelp, fixed, status] =
+    const [domestic, global, scope, region, threshold, minimum, regionHelp, minimumHelp, status] =
       scopeLabels[locale] || scopeLabels.en;
     const isGlobal = service === "Global";
     const serviceName = isGlobal ? global : domestic;
     query(".scope-label").textContent = `${serviceName} · ${week} · CP ${thresholdLabel(service, cp)}+`;
     query(".scope-menu").setAttribute("aria-label", scope);
-    const fields = { scope, region, threshold, minimum, regionHelp, fixedHelp: isGlobal ? fixedHelp : "", minimumHelp, fixed };
+    const fields = { scope, region, threshold, minimum, regionHelp, minimumHelp };
     root.querySelectorAll("[data-scope-copy]").forEach(node => {
       node.textContent = fields[node.dataset.scopeCopy];
+    });
+    root.querySelectorAll(".cp-scopes").forEach(group => {
+      if (group.dataset.region === service) return;
+      group.dataset.region = service;
+      const choices = legacy.querySelectorAll("[data-performance-minimum-cp]:not([hidden])");
+      group.replaceChildren(...Array.from(choices, source => {
+        const button = element("button", "", source.textContent);
+        button.type = "button";
+        button.dataset.cp = source.dataset.performanceMinimumCp;
+        return button;
+      }));
     });
     root.querySelectorAll("[data-service], [data-cp]").forEach(button => {
       const selected = button.dataset.service ? button.dataset.service === service : Number(button.dataset.cp) === cp * 1000;
@@ -186,9 +197,6 @@
       button.classList.toggle("on", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    root.querySelectorAll(".cp-scopes").forEach(group => { group.hidden = isGlobal; });
-    query(".scope-strip-fixed").hidden = !isGlobal;
-    query('[data-scope-copy="fixedHelp"]').hidden = !isGlobal;
     query(".scope-strip-status span").textContent = status.replace("{cp}", thresholdLabel(service, cp));
   }
   function setSearchOpen(open) {
@@ -259,10 +267,6 @@
     if(!surface||surface.querySelector("notmeter-performance")) return;
     legacy=element("div"); legacy.dataset.performanceLegacy="";
     legacy.append(...surface.childNodes);
-    const cpSegments = Array.from(legacy.querySelectorAll("[data-performance-minimum-cp]"), button => {
-      const minimum = Number(button.dataset.performanceMinimumCp);
-      return `<button type="button" data-cp="${minimum}">${thresholdLabel("KR/TW", minimum / 1000)}+</button>`;
-    }).join("");
     const host=element("notmeter-performance"); root=host.attachShadow({mode:"open"});
     root.innerHTML=`<link rel="stylesheet" href="./assets/class-performance-renewal.css?v=20261205-boss-coverage"><div class="nm-wrap"><section class="pg"><div class="pg-l"><div class="crumb"><button type="button" data-action="back"></button><i></i><span data-copy="title"></span></div><h1 data-copy="title"></h1><p data-copy="description"></p></div><div class="pg-r">
   <button type="button" class="tag-mono" data-action="scope" aria-haspopup="true" aria-expanded="false" aria-controls="perf-scope-menu"><span class="scope-label"></span><i class="scope-caret" aria-hidden="true"></i></button>
@@ -274,8 +278,7 @@
     </div>
     <div class="scope-menu-group">
       <b id="perf-scope-threshold" data-scope-copy="threshold"></b>
-      <div class="seg cp-scopes" role="group" aria-labelledby="perf-scope-threshold">${cpSegments}</div>
-      <p data-scope-copy="fixedHelp" hidden></p>
+      <div class="seg cp-scopes" role="group" aria-labelledby="perf-scope-threshold"></div>
       <p data-scope-copy="minimumHelp"></p>
     </div>
   </div>
@@ -288,8 +291,7 @@
     </div>
     <div class="scope-strip-group">
       <span id="perf-strip-minimum" data-scope-copy="minimum"></span>
-      <div class="seg cp-scopes" role="group" aria-labelledby="perf-strip-minimum">${cpSegments}</div>
-      <span class="scope-strip-fixed mono" hidden>200K+ <small data-scope-copy="fixed"></small></span>
+      <div class="seg cp-scopes" role="group" aria-labelledby="perf-strip-minimum"></div>
     </div>
   </div>
   <span class="scope-strip-status" role="status"><i aria-hidden="true"></i><span></span></span>
@@ -357,7 +359,7 @@
     query(".empty").hidden=model.available&&ranked.length>0;
     query(".empty").textContent=t(!model.available?"classPerformancePending":"classPerformanceEmpty");
     query(".perf-axis").hidden=model.rows.length===0;
-    query(".foot-note.in").textContent=[t("classPerformanceCoveragePolicy"), t("classPerformanceFormulaText")].join(" ");
+    query(".foot-note.in").textContent=[model.partialWeek && t("classPerformancePartialWeek"), t("classPerformanceCoveragePolicy"), t("classPerformanceFormulaText")].filter(Boolean).join(" ");
     query(".exclusions h4").textContent=t("classPerformanceCompositionTitle");query(".exclusions > p").textContent=ko?"선택한 직업이 하나도 없는 파티만으로 다시 계산합니다.":t("classPerformanceCompositionText");
     const signature=locale+jobs.join("|");
     if(chipsSignature!==signature){chipsSignature=signature;query(".ex-grid").replaceChildren(...order.filter(job=>jobs.includes(job)).map(job=>{const b=element("button","ex-chip"),img=element("img");b.type="button";b.dataset.job=String(jobs.indexOf(job));img.src=`./assets/jobs/${encodeURIComponent(job)}.png`;img.alt="";b.append(img,document.createTextNode(model.jobName(job)),element("span","chk"));return b;}));}
@@ -371,7 +373,7 @@
     query(".tiny").textContent=[t("classPerformanceConfidenceNote"), pooled && t("classPerformanceSparsePool")].filter(Boolean).join(" ");
     query(".tiny").title=t("classPerformanceConfidenceNote");
     query(".method-details summary").textContent=t("classPerformanceNoticeTitle");
-    if(scopeChanged) query(".method-details > div").replaceChildren(...[legacy.querySelector("#class-performance-notice-text").textContent,t("classPerformanceConfidenceNote"),t("classPerformanceCellGateText"),t("classPerformanceCombineText")].map(s=>element("p","",s)));
+    if(scopeChanged || previous?.partialWeek !== model.partialWeek) query(".method-details > div").replaceChildren(...[legacy.querySelector("#class-performance-notice-text").textContent,t("classPerformanceConfidenceNote"),t("classPerformanceCellGateText"),t("classPerformanceCombineText")].map(s=>element("p","",s)));
     const warning=legacy.querySelector("#class-performance-progression-warning");query(".warning").hidden=warning.hidden;query(".warning").textContent=warning.textContent.trim();
   }
   globalThis.NotMeterClassPerformanceRenewal=Object.freeze({render,range,position,metricRange,comparisonRows});

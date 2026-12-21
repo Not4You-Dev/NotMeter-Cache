@@ -247,20 +247,27 @@
     th: ["ค่าอ้างอิง", "จัดอันดับเมื่อมีข้อมูลบอสอย่างน้อย 75% ของบอสที่ใช้เปรียบเทียบ หากน้อยกว่านั้น คะแนนจะสะท้อนเฉพาะบอสที่มีข้อมูล", "เมื่อช่วง CP มีตัวละครอาชีพนั้นน้อยกว่า 5 ตัว จะปรับ DPS เทียบกับบอสเดียวกันในช่วง CP เดียวกันที่กว้าง 10,000 และนำมารวมเมื่อมีตัวละครอาชีพนั้นอย่างน้อย 10 ตัวที่ไม่ซ้ำกันสำหรับบอสนั้น"],
     vi: ["Tham khảo", "Chỉ xếp hạng khi có dữ liệu của ít nhất 75% số boss đủ điều kiện. Nếu thấp hơn, điểm chỉ phản ánh các boss đã quan sát.", "Nếu một khoảng CP có dưới 5 nhân vật cùng lớp, DPS của mỗi nhân vật được chuẩn hóa theo cùng boss và cùng khoảng 10.000 CP. Chỉ gộp khi có ít nhất 10 nhân vật khác nhau của lớp đó trên boss này."],
   };
-  function text(key, language) {
+  function text(key, language, scope = 200) {
     const detail = comparisonCopy[language] || comparisonCopy.en;
     if (key === "classPerformancePartial") return detail[0];
     if (key === "classPerformanceCoveragePolicy") return detail[1];
     if (key === "classPerformanceSparsePool") return detail[2];
     if (key === "classPerformanceSoloExcluded") return (soloExclusion[language] || soloExclusion.en)[0];
     if (service !== "Global" && key === "classPerformancePending") return (soloExclusion[language] || soloExclusion.en)[1];
-    return service === "Global" ? (copy[language] || copy.en)[overrides[key] || key] : undefined;
+    if (service !== "Global") return undefined;
+    const message = (copy[language] || copy.en)[overrides[key] || key];
+    return scope === 300 ? message?.replaceAll("200K", "300K") : message;
   }
-  function snapshot(data, now = Date.now()) {
-    const coverage = data?.classPerformanceCoverage;
-    return coverage && now / 1000 >= coverage.weekStart && now / 1000 < coverage.weekEnd &&
-      data.classPerformance?.rankingBasis?.startsWith("global_current_week_lightweight_second_best_of_top3;cp_min_200k_no_max;") &&
-      Array.isArray(data.classPerformance.rows) ? data.classPerformance : undefined;
+  function coverage(data, scope) {
+    return scope === 300 ? data?.classPerformance300KCoverage : data?.classPerformanceCoverage;
   }
-  globalThis.NotMeterClassPerformance = { sync, text, snapshot, defaultService, copy, get service() { return service; } };
+  function snapshot(data, now = Date.now(), scope = 200) {
+    if (scope !== 200 && scope !== 300) return undefined;
+    const window = coverage(data, scope);
+    const result = scope === 300 ? data?.classPerformance300K : data?.classPerformance;
+    return window && now / 1000 >= window.weekStart && now / 1000 < window.weekEnd &&
+      result?.rankingBasis?.startsWith(`global_current_week_lightweight_second_best_of_top3;cp_min_${scope}k_no_max;`) &&
+      Array.isArray(result.rows) ? result : undefined;
+  }
+  globalThis.NotMeterClassPerformance = { sync, text, snapshot, coverage, defaultService, copy, get service() { return service; } };
 })();

@@ -1642,7 +1642,8 @@
     "ru-RU": ["Диапазон боевой мощи (CP)", "Введите свои CP для сравнения результатов при схожей боевой мощи.", "Текущий диапазон", "Изменить диапазон", "Найти мой диапазон CP", "Мой диапазон", "Все CP", "Введите 750 или 750K для 750 000 CP. 1M = 1 000K", "Сравниваются результаты во всех диапазонах CP.", "Сравниваются записи с CP от {minimum} включительно до {maximum}, не включая.", "Введите CP числом. Например: {example}", "Доступный диапазон CP: {minimum}–{maximum}. Текущий выбор не изменён.", "Здесь сравниваются результаты всех диапазонов CP."],
   });
   for (const [locale, values] of Object.entries(cpComparisonCopy)) Object.assign(COPY[locale] ||= {}, Object.fromEntries(cpComparisonKeys.map((key, index) => [key, values[index]])));
-  const domesticPerformanceScopes = [1000, 1100, 1200];
+  const domesticPerformanceScopes = [1100, 1200, 1300];
+  const globalPerformanceScopes = [200, 300];
   for (const [locale, copy] of Object.entries(COPY)) {
     if (copy.customCpResolved) copy.customCpResolved = copy.customCpResolved.replace("{minimum}K", "{minimum}").replace("{maximum}K", "{maximum}");
     if (copy.customCpInvalid) copy.customCpInvalid = copy.customCpInvalid.replace(/1[,\.\s]?999K/g, "2000M");
@@ -1727,7 +1728,7 @@
     selectedOverallJob: "",
     expandedOverallPlayers: new Set(),
     performanceMetric: localStorage.getItem("notmeter-class-performance-metric") || "p75Score",
-    performanceMinimumCombatPower: 1_000_000,
+    performanceMinimumCombatPower: 1_100_000,
     performanceExclusionMask: decodeClassPerformanceExclusionMask(),
     globalPerformanceExclusionMask: decodeClassPerformanceExclusionMask(true),
     selectedDetail: null,
@@ -1807,7 +1808,7 @@
       if (!isGlobalRanking() && !state.data && state.surfaceMode === "ranking") void loadCache();
     });
     window.addEventListener("notmeter-performance-service-change", () => {
-      state.performanceMinimumCombatPower = 1_000_000;
+      state.performanceMinimumCombatPower = isGlobalClassPerformance() ? 200_000 : 1_100_000;
       applyLocale();
       renderClassPerformance();
       void loadCache();
@@ -2064,9 +2065,8 @@
     document.querySelectorAll("[data-performance-minimum-cp]").forEach(button => {
       button.addEventListener("click", () => {
         const minimumCombatPower = Number(button.dataset.performanceMinimumCp);
-        if (!domesticPerformanceScopes.includes(minimumCombatPower / 1000)) {
-          return;
-        }
+        const scopes = isGlobalClassPerformance() ? globalPerformanceScopes : domesticPerformanceScopes;
+        if (!scopes.includes(minimumCombatPower / 1000)) return;
         state.performanceMinimumCombatPower = minimumCombatPower;
         renderClassPerformance();
       });
@@ -5478,7 +5478,7 @@
         !cache.classOverall ||
         !Array.isArray(cache.classOverall.contents) ||
         !Array.isArray(cache.classOverall.jobs) ||
-        (!archivedRanking() && !Array.isArray(cache.classPerformance1000K?.rows) &&
+        (!archivedRanking() && !domesticPerformanceScopes.some(scope => Array.isArray(cache[`classPerformance${scope}K`]?.rows)) &&
           !Array.isArray(cache.classPerformance?.rows))) {
       throw new Error(t("cacheInvalid"));
     }
@@ -6976,10 +6976,13 @@
   }
 
   function syncClassPerformanceScope() {
-    globalThis.NotMeterClassPerformance?.sync(state.locale);
+    const performance = globalThis.NotMeterClassPerformance;
+    performance?.sync(state.locale);
     const global = isGlobalClassPerformance();
-    const scopeBar = document.querySelector(".class-performance-scope-bar");
-    if (scopeBar) scopeBar.hidden = global;
+    const scopes = global ? globalPerformanceScopes : domesticPerformanceScopes;
+    const selected = state.performanceMinimumCombatPower / 1000;
+    const scope = scopes.includes(selected) ? selected : scopes[0];
+    state.performanceMinimumCombatPower = scope * 1000;
     const surface = elements["class-performance-surface"];
     surface?.classList.toggle("global-performance", global);
     const confidenceCard = surface?.querySelector(".class-performance-proof-card.confidence");
@@ -6987,20 +6990,22 @@
     surface?.querySelectorAll("[data-i18n]").forEach(element => {
       element.textContent = t(element.dataset.i18n);
     });
-    if (global) {
-      elements["class-performance-kicker"].textContent = t("classPerformanceKicker800");
-      const coverage = globalThis.NotMeterGlobalRanking?.state.data?.classPerformanceCoverage;
-      if (coverage?.partialWeek) elements["class-performance-notice-text"].textContent += " " +
-        t("classPerformancePartialWeek");
-      return { snapshot: globalThis.NotMeterClassPerformance.snapshot(globalThis.NotMeterGlobalRanking?.state.data), summaryKey: "classPerformanceScopeSummary800" };
-    }
-    const scope = state.performanceMinimumCombatPower / 1000;
     document.querySelectorAll("[data-performance-minimum-cp]").forEach(button => {
-      const active = Number(button.dataset.performanceMinimumCp) ===
-        state.performanceMinimumCombatPower;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", String(active));
+      const value = Number(button.dataset.performanceMinimumCp) / 1000;
+      button.hidden = !scopes.includes(value);
+      button.classList.toggle("active", value === scope);
+      button.setAttribute("aria-pressed", String(value === scope));
     });
+    if (global) {
+      const data = globalThis.NotMeterGlobalRanking?.state.data;
+      const snapshot = performance.snapshot(data, Date.now(), scope);
+      const coverage = performance.coverage(data, scope);
+      elements["class-performance-kicker"].textContent = t("classPerformanceKicker800");
+      elements["class-performance-scope-status"].textContent = `CP ${scope}K+`;
+      if (snapshot && coverage.partialWeek) elements["class-performance-notice-text"].textContent += " " +
+        t("classPerformancePartialWeek");
+      return { snapshot, partialWeek: Boolean(snapshot && coverage.partialWeek) };
+    }
     elements["class-performance-kicker"].textContent = t(
       `classPerformanceKicker${scope}`);
     elements["class-performance-description"].textContent = t(
@@ -7044,7 +7049,8 @@
     const publishDesign = (selectedSnapshot, rows) => globalThis.NotMeterClassPerformanceRenewal?.render({
       locale: state.locale, t, jobName,
       service: isGlobalClassPerformance() ? "Global" : "KR/TW",
-      minimumCombatPower: isGlobalClassPerformance() ? 200000 : state.performanceMinimumCombatPower,
+      minimumCombatPower: state.performanceMinimumCombatPower,
+      partialWeek: scope.partialWeek,
       metric: state.performanceMetric,
       jobs: JOB_ORDER,
       exclusionMask: compositionSelection.exclusionMask,
@@ -7079,7 +7085,7 @@
     const ranked = result.filter(item => item.rank > 0);
     const weeklyRange = parseWeeklyRange(snapshot.periodLabel);
     elements["class-performance-summary"].textContent = t("classPerformanceSummary", {
-      scope: t(scope.summaryKey),
+      scope: scope.summaryKey ? t(scope.summaryKey) : "",
       period: weeklyRange ? formatWeeklyRange(weeklyRange) : t("thisWeek"),
       jobs: ranked.length,
       characters: formatInteger(ranked.reduce(
@@ -11777,7 +11783,7 @@
   function t(key, values = {}) {
     let text = globalThis.NotMeterClassTop10Design?.text(key, state.locale) ||
       globalThis.NotMeterSetupGuideDesign?.text(key, state.locale) ||
-      (state.surfaceMode === "classPerformance" ? globalThis.NotMeterClassPerformance?.text(key, state.locale) : null) ||
+      (state.surfaceMode === "classPerformance" ? globalThis.NotMeterClassPerformance?.text(key, state.locale, state.performanceMinimumCombatPower / 1000) : null) ||
       (state.surfaceMode === "classTop10" ? globalThis.NotMeterClassTop10?.text(key, state.locale) : null) ||
       COPY[state.locale]?.[key] || COPY.ko[key] || key;
     for (const [name, value] of Object.entries(values)) {

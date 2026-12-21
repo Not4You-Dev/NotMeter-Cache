@@ -303,8 +303,8 @@
   <script src="./assets/global-cp-notice.js?v=20261021-praise-retired" defer></script>
   <script src="./assets/global-cp-ranking.js?v=20261216-ww-season2" defer></script>
   <script src="./assets/global-ranking.js?v=20261218-ww-rampage" defer></script>
-  <script src="./assets/class-performance-service.js?v=20261205-boss-coverage" defer></script>
-  <script src="./assets/class-performance-renewal.js?v=20261205-boss-coverage" defer></script>
+  <script src="./assets/class-performance-service.js?v=20261221-class-cp" defer></script>
+  <script src="./assets/class-performance-renewal.js?v=20261221-class-cp" defer></script>
   <script src="./assets/class-top10-service.js?v=20261104-search-motion" defer></script>
   <script src="./assets/domestic-chapter-release.js?v=20261111-november-targets" defer></script>
   <script src="./assets/chapter-names.js?v=20261114-chapter-name-refresh" defer></script>
@@ -320,7 +320,7 @@
   <link rel="stylesheet" href="./assets/character-qr-boards.css?v=20261220-profile">
   <link rel="stylesheet" href="./assets/character-qr.css?v=20261220-profile">
   <script src="./assets/character-qr.js?v=20261220-region" defer></script>
-  <script src="./assets/app.js?v=20261221-top10-dps" defer></script>
+  <script src="./assets/app.js?v=20261221-class-cp" defer></script>
   <link rel="stylesheet" href="./assets/tutorial-promo.css?v=20261006-4">
   <script src="./assets/theme-purchased-icons.js?v=20260907-7" defer></script>
   <link rel="stylesheet" href="./assets/brand.css?v=20261009-home-link">
@@ -1150,9 +1150,9 @@
       </section>
       <div class="class-performance-heading">
         <div>
-          <span class="class-performance-kicker" id="class-performance-kicker">CP 1000M+ · PARTY GAP ≤100K · SHARE &gt;10%</span>
+          <span class="class-performance-kicker" id="class-performance-kicker">CP 1100M+ · PARTY GAP ≤100K · SHARE &gt;10%</span>
           <h2 data-i18n="classPerformanceTitle">CP 보정 직업 DPS 통계</h2>
-          <p id="class-performance-description" data-i18n="classPerformanceDescription">이번 주 검증 기록 중 CP 1000M 이상·파티 CP 차이 100K 이하·기여도 10% 초과 표본을 같은 보스·10K CP 조건으로 맞춘 상대 지표입니다. 원시 DPS 순위가 아닙니다.</p>
+          <p id="class-performance-description" data-i18n="classPerformanceDescription">이번 주 검증 기록 중 CP 1100M 이상·파티 CP 차이 100K 이하·기여도 10% 초과 표본을 같은 보스·10K CP 조건으로 맞춘 상대 지표입니다. 원시 DPS 순위가 아닙니다.</p>
         </div>
         <button class="ranking-back-button" id="class-performance-back-button" type="button">
           <span class="ranking-back-button-icon" aria-hidden="true">←</span>
@@ -1168,11 +1168,13 @@
       <div class="class-performance-scope-bar">
         <strong data-i18n="classPerformanceScopeLabel">집계 CP 기준</strong>
         <div class="class-performance-cp-scopes" role="group" aria-label="집계 CP 기준" data-i18n-aria-label="classPerformanceScopeAria">
-          <button type="button" data-performance-minimum-cp="1000000" class="active" aria-pressed="true" data-i18n="classPerformanceScope1000">1000M+</button>
-          <button type="button" data-performance-minimum-cp="1100000" aria-pressed="false" data-i18n="classPerformanceScope1100">1100M+</button>
-          <button type="button" data-performance-minimum-cp="1200000" aria-pressed="false" data-i18n="classPerformanceScope1200">1200M+</button>
+          <button type="button" data-performance-minimum-cp="1100000" class="active" aria-pressed="true">1100M+</button>
+          <button type="button" data-performance-minimum-cp="1200000" aria-pressed="false">1200M+</button>
+          <button type="button" data-performance-minimum-cp="1300000" aria-pressed="false">1300M+</button>
+          <button type="button" data-performance-minimum-cp="200000" aria-pressed="false" hidden>200K+</button>
+          <button type="button" data-performance-minimum-cp="300000" aria-pressed="false" hidden>300K+</button>
         </div>
-        <span id="class-performance-scope-status" data-i18n="classPerformanceScopeStatus1000">현재 CP 1000M 이상 전체 표본</span>
+        <span id="class-performance-scope-status">현재 CP 1100M 이상 전체 표본</span>
       </div>
 
       <div class="class-performance-method">
@@ -1180,7 +1182,7 @@
           <span class="class-performance-method-index">01</span>
           <div>
             <strong data-i18n="classPerformanceCpTitle">검증 기록만 수집</strong>
-            <p id="class-performance-cp-text" data-i18n="classPerformanceCpText">이번 주 통계 검증을 통과한 보스 처치 중 서버·캐릭터·직업이 확인되고 CP가 1000M 이상인 기록만 사용합니다. 최대 CP 제한은 없습니다.</p>
+            <p id="class-performance-cp-text" data-i18n="classPerformanceCpText">이번 주 통계 검증을 통과한 보스 처치 중 서버·캐릭터·직업이 확인되고 CP가 1100M 이상인 기록만 사용합니다. 최대 CP 제한은 없습니다.</p>
           </div>
         </article>
         <article>
@@ -1284,7 +1286,7 @@
 
       <details class="class-performance-notice" open>
         <summary data-i18n="classPerformanceNoticeTitle">이 통계를 어디까지 신뢰할 수 있나요?</summary>
-        <p id="class-performance-notice-text" data-i18n="classPerformanceNoticeText">CP 1000M 이상·파티 CP 차이 100K 이하·기여도 10% 초과 조건과 보스·중복 캐릭터·표본 부족 보정을 적용한 이번 주 실전 비교 지표입니다. A가 가장 안정적이고 C는 참고 가능한 최소 기준입니다. 파티 버프·보스별 역할·숙련도 차이까지 완전히 제거할 수는 없으므로 밸런스의 절대 판정이나 이론상 최대 DPS가 아니라, 실제 수집 기록에서 반복 관측된 경향으로 해석해 주세요.</p>
+        <p id="class-performance-notice-text" data-i18n="classPerformanceNoticeText">CP 1100M 이상·파티 CP 차이 100K 이하·기여도 10% 초과 조건과 보스·중복 캐릭터·표본 부족 보정을 적용한 이번 주 실전 비교 지표입니다. A가 가장 안정적이고 C는 참고 가능한 최소 기준입니다. 파티 버프·보스별 역할·숙련도 차이까지 완전히 제거할 수는 없으므로 밸런스의 절대 판정이나 이론상 최대 DPS가 아니라, 실제 수집 기록에서 반복 관측된 경향으로 해석해 주세요.</p>
       </details>
     </section>
 
