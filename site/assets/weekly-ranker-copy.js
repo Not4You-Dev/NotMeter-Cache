@@ -153,57 +153,57 @@
     "ko": {
       rankingEntrySpread: "파티 최고 CP보다 200,000 이상 낮은 캐릭터만 개인 랭킹에서 제외됩니다. 누가 기록을 올려도 기준은 같으며, 전투 상세에는 모든 참여자의 CP·피해량·스킬 내역이 남습니다.",
       rankingEntryCalculation: "최고 CP가 {highest}이면 {excluded}은 제외되고, {included}은 등록 대상입니다.",
-      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터, 광신의 우루구구 협곡 1인 던전은 어려움에서 혼자 처치하면 집계합니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
+      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터 집계합니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
     },
     "en": {
       rankingEntrySpread: "Only characters at least 200,000 CP below the party’s highest known CP are excluded from individual rankings. The uploader does not affect eligibility. Fight details retain every participant’s CP, damage and skills.",
       rankingEntryCalculation: "If the highest CP is {highest}, a character at {excluded} is excluded. At {included} the character qualifies for this rule.",
-      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. The solo version of Fanatical Urugugu Canyon requires a solo kill on Hard. Members with unknown CP are omitted from the CP comparison.",
+      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. Members with unknown CP are omitted from the CP comparison.",
     },
     "zh-TW": {
       rankingEntrySpread: "只有比隊伍已知最高 CP 低至少 200,000 的角色會被排除於個人排行榜。由誰上傳都適用相同規則，戰鬥詳情仍會保留所有參戰者的 CP、傷害及技能紀錄。",
       rankingEntryCalculation: "若隊伍最高 CP 為 {highest}，CP {excluded} 的角色不列入，{included} 則符合此條件。",
-      rankingEntryNote: "一般副本須有至少 5 人參戰並確認擊殺首領。惡夢可單人完成；狂信烏努庫庫峽谷的單人副本須單人完成困難難度。CP 未知的隊員不參與戰力差計算。",
+      rankingEntryNote: "一般副本須有至少 5 人參戰並確認擊殺首領。惡夢可單人完成。CP 未知的隊員不參與戰力差計算。",
     },
     "ja-JP": {
       rankingEntrySpread: "パーティ内で確認できた最高CPより200,000以上低いキャラクターだけが個人ランキングの対象外です。投稿者が誰でも判定は同じです。戦闘詳細には全員のCP・ダメージ・スキルが残ります。",
       rankingEntryCalculation: "最高CPが{highest}の場合、{excluded}は対象外、{included}はこの条件を満たします。",
-      rankingEntryNote: "通常のダンジョンは5人以上でのボス討伐が対象です。悪夢は1人から、狂信のウルググ峡谷のソロ版はハードの単独討伐が対象です。CP不明のメンバーは差の計算から除きます。",
+      rankingEntryNote: "通常のダンジョンは5人以上でのボス討伐が対象です。悪夢は1人から対象です。CP不明のメンバーは差の計算から除きます。",
     },
     "de-DE": {
       rankingEntrySpread: "Nur Charaktere mit mindestens 200.000 CP Abstand zum höchsten bekannten CP-Wert der Gruppe fallen aus der Einzelrangliste. Wer hochlädt, spielt keine Rolle. CP, Schaden und Fertigkeiten aller Beteiligten bleiben im Kampfbericht sichtbar.",
       rankingEntryCalculation: "Bei maximal {highest} CP ist ein Charakter mit {excluded} ausgeschlossen. Mit {included} erfüllt er diese Bedingung.",
-      rankingEntryNote: "Normale Dungeons erfordern einen bestätigten Bosskill mit mindestens fünf Beteiligten. Albtraum zählt ab einer Person. Die Solo-Version des Urugugu-Canyons erfordert einen Solokill auf Schwer. Unbekannte CP zählen beim Vergleich nicht mit.",
+      rankingEntryNote: "Normale Dungeons erfordern einen bestätigten Bosskill mit mindestens fünf Beteiligten. Albtraum zählt ab einer Person. Unbekannte CP zählen beim Vergleich nicht mit.",
     },
     "fr-FR": {
       rankingEntrySpread: "Seuls les personnages dont les CP sont inférieurs d’au moins 200 000 au maximum connu du groupe sont exclus du classement individuel. Peu importe qui envoie le combat. Les CP, dégâts et compétences de chaque participant restent visibles dans le détail.",
       rankingEntryCalculation: "Pour un maximum de {highest} CP, un personnage à {excluded} est exclu. À {included}, il remplit ce critère.",
-      rankingEntryNote: "Les donjons ordinaires exigent un boss vaincu par au moins cinq participants. Le Cauchemar accepte les victoires en solo. La version solo du canyon d’Urugugu exige une victoire en solo en difficulté Difficile. Les CP inconnus sont ignorés dans la comparaison.",
+      rankingEntryNote: "Les donjons ordinaires exigent un boss vaincu par au moins cinq participants. Le Cauchemar accepte les victoires en solo. Les CP inconnus sont ignorés dans la comparaison.",
     },
     "es-ES": {
       rankingEntrySpread: "Solo se excluye de la clasificación individual a los personajes con al menos 200.000 CP menos que el máximo conocido del grupo. Da igual quién suba el combate. El detalle conserva los CP, el daño y las habilidades de todos los participantes.",
       rankingEntryCalculation: "Con un máximo de {highest} CP, un personaje con {excluded} queda fuera. Con {included} cumple este requisito.",
-      rankingEntryNote: "Las mazmorras normales requieren una baja de jefe confirmada con al menos cinco participantes. Pesadilla admite bajas en solitario. La versión individual del cañón de Urugugu requiere una baja en solitario en Difícil. Los CP desconocidos se omiten al comparar.",
+      rankingEntryNote: "Las mazmorras normales requieren una baja de jefe confirmada con al menos cinco participantes. Pesadilla admite bajas en solitario. Los CP desconocidos se omiten al comparar.",
     },
     "pt-BR": {
       rankingEntrySpread: "Só ficam fora do ranking individual os personagens com pelo menos 200.000 CP a menos que o maior CP conhecido do grupo. Quem envia o registro não altera o resultado. Os detalhes mantêm o CP, o dano e as habilidades de todos os participantes.",
       rankingEntryCalculation: "Se o maior CP for {highest}, um personagem com {excluded} fica de fora. Com {included}, atende a esse critério.",
-      rankingEntryNote: "Masmorras comuns exigem uma derrota confirmada do chefe com pelo menos cinco participantes. Pesadelo aceita vitórias solo. A versão solo do cânion de Urugugu exige uma vitória solo no Difícil. Valores de CP desconhecidos não entram na comparação.",
+      rankingEntryNote: "Masmorras comuns exigem uma derrota confirmada do chefe com pelo menos cinco participantes. Pesadelo aceita vitórias solo. Valores de CP desconhecidos não entram na comparação.",
     },
     "ru-RU": {
       rankingEntrySpread: "Из личного рейтинга исключаются только персонажи, у которых CP ниже известного максимума группы на 200 000 или больше. Кто отправил запись, значения не имеет. В деталях боя остаются CP, урон и умения всех участников.",
       rankingEntryCalculation: "При максимуме {highest} CP персонаж с {excluded} не попадает в рейтинг, а с {included} проходит эту проверку.",
-      rankingEntryNote: "В обычных подземельях требуется подтверждённое убийство босса с участием не менее пяти игроков. Кошмар можно пройти одному. В одиночной версии каньона Уругугу засчитывается победа в одиночку на высокой сложности. Неизвестные CP при сравнении не учитываются.",
+      rankingEntryNote: "В обычных подземельях требуется подтверждённое убийство босса с участием не менее пяти игроков. Кошмар можно пройти одному. Неизвестные CP при сравнении не учитываются.",
     },
     "vi": {
       rankingEntrySpread: "Chỉ nhân vật thấp hơn mức CP cao nhất đã biết của tổ đội từ 200.000 CP trở lên bị loại khỏi bảng xếp hạng cá nhân. Ai gửi bản ghi cũng áp dụng cùng quy tắc. Chi tiết trận đánh vẫn có CP, sát thương và kỹ năng của mọi người tham gia.",
       rankingEntryCalculation: "Nếu CP cao nhất là {highest}, nhân vật có {excluded} CP bị loại. Nhân vật có {included} CP đạt điều kiện này.",
-      rankingEntryNote: "Phó bản thường cần xác nhận hạ boss với ít nhất 5 người tham gia. Ác Mộng tính cả khi đi một mình. Bản đơn của hẻm núi Urugugu yêu cầu hạ boss một mình ở mức Khó. Thành viên chưa rõ CP không được dùng để tính chênh lệch.",
+      rankingEntryNote: "Phó bản thường cần xác nhận hạ boss với ít nhất 5 người tham gia. Ác Mộng tính cả khi đi một mình. Thành viên chưa rõ CP không được dùng để tính chênh lệch.",
     },
     "th-TH": {
       rankingEntrySpread: "เฉพาะตัวละครที่มี CP ต่ำกว่าค่า CP สูงสุดที่ทราบในปาร์ตี้ตั้งแต่ 200,000 ขึ้นไปจะไม่ติดอันดับรายบุคคล ไม่ว่าใครจะส่งบันทึก รายละเอียดการต่อสู้ยังแสดง CP ความเสียหาย และสกิลของผู้เข้าร่วมทุกคน",
       rankingEntryCalculation: "หาก CP สูงสุดคือ {highest} ตัวละครที่มี CP {excluded} จะไม่ติดอันดับ แต่ {included} ผ่านเกณฑ์นี้",
-      rankingEntryNote: "ดันเจี้ยนทั่วไปต้องยืนยันการสังหารบอสโดยมีผู้เข้าร่วมอย่างน้อย 5 คน ฝันร้ายนับการสังหารคนเดียว ส่วนหุบเขาอูรูกูกูแบบเดี่ยวต้องสังหารคนเดียวในระดับยาก สมาชิกที่ไม่ทราบ CP จะไม่นำมาคำนวณส่วนต่าง",
+      rankingEntryNote: "ดันเจี้ยนทั่วไปต้องยืนยันการสังหารบอสโดยมีผู้เข้าร่วมอย่างน้อย 5 คน ฝันร้ายนับการสังหารคนเดียว สมาชิกที่ไม่ทราบ CP จะไม่นำมาคำนวณส่วนต่าง",
     },
   };
   globalThis.NotMeterWeeklyRankerCopy = copy => {

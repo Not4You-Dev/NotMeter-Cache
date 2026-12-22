@@ -90,7 +90,7 @@ a { color: inherit; text-decoration: none; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px oklch(0.8 0.15 150 / 0); } }
 
 
-.nm-rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 8px; }
+.nm-rail { display: grid; grid-template-columns: repeat(var(--rail-columns, 8), 1fr); gap: 8px; margin-top: 8px; }
 .dg { position: relative; text-align: left; padding: 14px 14px 13px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); display: grid; gap: 3px; transition: border-color .15s, background .15s, transform .15s; min-height: 92px; align-content: start; }
 .dg:hover { border-color: var(--line-2); background: var(--panel); }
 .dg.on { background: var(--panel-2); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 10px 30px -12px oklch(0.74 0.13 28 / .4); }
@@ -295,16 +295,6 @@ a { color: inherit; text-decoration: none; }
 .boss.on { color: var(--bg); background: var(--fg); border-color: var(--fg); font-weight: 600; }
 .boss .bn { font-family: var(--mono); font-size: 11px; opacity: .55; }
 .nm-bosses .note { margin-left: auto; font-size: 12px; color: var(--fg-3); }
-.nm-solo-notice { flex: 0 0 100%; box-sizing: border-box; display: flex; align-items: flex-start; gap: 20px; margin-top: 10px; padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--gold) 18%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--gold) 6%, var(--bg)); }
-.nm-solo-notice-title { flex-shrink: 0; color: var(--fg); font-size: 14px; font-weight: 600; line-height: 1.6; }
-.nm-solo-notice-body { min-width: 0; }
-.nm-solo-notice-body p { margin: 0; color: var(--fg-2); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; text-wrap: pretty; }
-.nm-solo-notice-body .nm-solo-notice-reward { margin-top: 4px; color: var(--gold); font-weight: 600; }
-@media (max-width: 860px) {
-  .nm-solo-notice { flex-direction: column; gap: 8px; padding: 16px; }
-}
-
-
 .nm-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
 .nm-main-col { display: flex; flex-direction: column; min-width: 0; gap: 16px; }
 .nm-main-col > slot { display: contents; }

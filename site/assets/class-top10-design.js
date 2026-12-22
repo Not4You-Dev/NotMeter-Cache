@@ -67,10 +67,9 @@
     "global-cradle-hard", "global-fire-temple-hard", "global-rudra-hard", "global-bakron-hard",
     "global-sunken-temple-3", "global-nightmare-kaisinel-10", "global-training-dummy-60s",
   ]);
-  const domesticNormal = "urugugu-fanaticism-normal";
 
   function countsForTopTen(service, dungeonKey) {
-    return service === "Global" ? globalTopDungeons.has(dungeonKey) : dungeonKey !== domesticNormal;
+    return service === "Global" ? globalTopDungeons.has(dungeonKey) : !globalThis.NotMeterPublicRankingCache.isRetiredDungeon(dungeonKey);
   }
 
   function globalDifficultySummary() {
@@ -79,7 +78,6 @@
       ranking.t("nightmare10").replace("1–10", "10"), ranking.label(ranking.dungeon("global-training-dummy-60s").names) + " · " + ranking.t("dummy60")].join("  /  ");
   }
 
-  // Old publications include the normal dungeon. Never edit shared dungeon data or join masked names.
   function scopedSnapshot(snapshot, service, data, periodKey = "all") {
     if (!snapshot?.contents) return snapshot;
     const contents = snapshot.contents.filter(c => countsForTopTen(service, c.dungeonKey));
@@ -100,21 +98,21 @@
       return aggregateWeekly(boards, snapshot, service);
     }
     if (contents.length === snapshot.contents.length) return snapshot;
-    const excluded = domesticNormal;
+    const eligible = new Set(contents.map(c => c.dungeonKey));
 
     // Only the domestic TOP 10 has complete private placements. An unpublished player
     // cannot improve on the original cutoff. Show only proven ranks until the bot refreshes.
     const rescore = jobs => jobs?.map(board => {
-      if (!board.players.some(player => player.placements.some(p => p.dungeonKey === excluded))) return board;
+      if (!board.players.some(player => player.placements.some(p => !eligible.has(p.dungeonKey)))) return board;
       const cutoff = board.players.length === 10 ? board.players[9].score : 0;
       const players = board.players.map(player => {
-        const placements = player.placements.filter(p => p.dungeonKey !== excluded);
+        const placements = player.placements.filter(p => eligible.has(p.dungeonKey));
         if (placements.length === player.placements.length) return player;
         return { ...player, placements,
           score: placements.reduce((sum, p) => sum + points(snapshot, p.rank, service), 0),
           totalDps: placements.reduce((sum, p) => sum + p.dps, 0),
           firstPlaceCount: placements.filter(p => p.rank === 1).length };
-      }).filter(p => p.score > cutoff || (p.score === cutoff && board.players.includes(p)))
+      }).filter(p => p.placements.length && (p.score > cutoff || (p.score === cutoff && board.players.includes(p))))
         .sort((a, b) => b.score - a.score || b.totalDps - a.totalDps ||
           b.firstPlaceCount - a.firstPlaceCount || b.placements.length - a.placements.length ||
           a.serverId - b.serverId || a.rank - b.rank)
@@ -689,7 +687,7 @@
     }
     const previous = context;
     if (next.snapshot?.contents && (next.service === "Global" ||
-        next.chapter !== "1-1" && next.snapshot.contents.some(c => c.dungeonKey === domesticNormal))) {
+        next.chapter !== "1-1" && next.snapshot.contents.some(c => !countsForTopTen(next.service, c.dungeonKey)))) {
       const snapshot = previous && previous.data === next.data && previous.service === next.service &&
         previous.chapter === next.chapter && previous.snapshot ? previous.snapshot
         : scopedSnapshot(next.snapshot, next.service, next.data);

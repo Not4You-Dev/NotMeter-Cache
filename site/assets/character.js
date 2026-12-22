@@ -1925,7 +1925,8 @@
         const dungeonKey = String(dungeon?.key || "");
         const rank = Number(placement?.R);
         const dps = number(placement?.P);
-        if (!dungeonKey || !Number.isInteger(bossIndex) || bossIndex < 1 ||
+        if (!dungeonKey || globalThis.NotMeterPublicRankingCache?.isRetiredDungeon?.(dungeonKey) ||
+            !Number.isInteger(bossIndex) || bossIndex < 1 ||
             rank < 1 || rank > 20 || dps <= 0) continue;
         if ((dungeonKey === "sorrow-snowfield-normal" || dungeonKey === "sorrow-snowfield-hard") && bossIndex > 2) continue;
         const combatPower = Math.max(0, Math.trunc(number(placement?.C)));

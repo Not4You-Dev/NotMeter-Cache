@@ -61,7 +61,7 @@
     return chapterRelease?.domesticNovember === true && !archivedRanking() && !isGlobalRanking();
   }
   function domesticNovemberCache(data) {
-    return data?.dungeons?.some(dungeon => dungeon.key === "urugugu-fanaticism-hard") === true &&
+    return data?.dungeons?.some(dungeon => DOMESTIC_NOVEMBER_KEYS.includes(dungeon.key)) === true &&
       Date.parse(data.generatedAt) > Date.parse(chapterRelease?.cutoff || "2026-11-10T19:31:58.4229511Z");
   }
   function leaveArchivedRanking(view) {
@@ -208,9 +208,6 @@
     "권성": "Brawler",
   };
   const DUNGEON_NAMES_EN = {
-    "urugugu-fanaticism-normal": "Fanatical Urugugu Canyon (Normal)",
-    "urugugu-fanaticism-hard": "Fanatical Urugugu Canyon (Hard)",
-    "eracus-ruins-3": "Eracus Ruins (Stage 3)",
     "sorrow-snowfield-normal": "Snowfield of Sorrow (Normal)",
     "sorrow-snowfield-hard": "Snowfield of Sorrow (Hard)",
     "fire-temple-trial": "Trial: Fire Temple (Stage 16)",
@@ -224,9 +221,6 @@
     "nightmare-atheron-10": "Nightmare: Awakened Atheron (Stage 10)",
   };
   const DUNGEON_NAMES_ZH_TW = {
-    "urugugu-fanaticism-normal": "狂信烏努庫庫峽谷（普通）",
-    "urugugu-fanaticism-hard": "狂信烏努庫庫峽谷（困難）",
-    "eracus-ruins-3": "耶拉庫斯遺跡（第3階段）",
     "sorrow-snowfield-normal": "悲嘆雪原（普通）",
     "sorrow-snowfield-hard": "悲嘆雪原（困難）",
     "fire-temple-trial": "試煉：火之神殿（第16階段）",
@@ -255,23 +249,19 @@
   };
   const SNOWFIELD_DUNGEON = Object.freeze({ key: "sorrow-snowfield", displayName: "비탄의 설원" });
   const SNOWFIELD_STATISTICS_KEYS = ["sorrow-snowfield-normal", "sorrow-snowfield-hard"];
-  const URUGUGU_STATISTICS_KEYS = ["urugugu-fanaticism-normal", "urugugu-fanaticism-hard"];
-  const URUGUGU_DUNGEON = Object.freeze({ key: "urugugu-fanaticism", displayName: "광신의 우루구구 협곡" });
   const FIRE_TEMPLE_STATISTICS_KEYS = ["fire-temple-trial", "fire-temple-trial-24"];
   const FIRE_TEMPLE_STAGE_GROUP = Object.freeze({ key: "fire-temple-stages", displayName: "시련: 불의 신전" });
-  const RUDRA_CHALLENGE_KEY = "rudra-challenge";
-  const DOMESTIC_NOVEMBER_KEYS = [RUDRA_CHALLENGE_KEY, ...URUGUGU_STATISTICS_KEYS, "urugugu-fanaticism-solo", "eracus-ruins-3", "sorrow-snowfield-hard", "nightmare-vellum-10", ...FIRE_TEMPLE_STATISTICS_KEYS, "training-dummy-60s"];
+  function isRetiredDungeon(key) {
+    return /^(?:urugugu-fanaticism(?:-normal|-hard|-solo)?|eracus-ruins-3)$/i.test(String(key || "").trim());
+  }
   const DOMESTIC_NOVEMBER_DUNGEONS = [
-    {key:"urugugu-fanaticism-solo",displayName:"광신의 우루구구 협곡 (1인 던전)",bossNames:["이단처형관 라우르","부활한 아울도르"]},
-    {key:"urugugu-fanaticism-normal",displayName:"광신의 우루구구 협곡(보통)",bossNames:["이단처형관 라우르","부활한 아울도르"]},
-    {key:"urugugu-fanaticism-hard",displayName:"광신의 우루구구 협곡(어려움)",bossNames:["이단처형관 라우르","부활한 아울도르"]},
-    {key:"eracus-ruins-3",displayName:"에라쿠스 유적(3단계)",bossNames:["기록하는 자 리피카","탐식의 쿠르바스","폭군 울마르"]},
     {key:"sorrow-snowfield-hard",displayName:"비탄의 설원(어려움)",bossNames:["귀환자 트리톤","델트라스"]},
     {key:"nightmare-vellum-10",displayName:"악몽 — 대필자 벨룸(1–10단계)",bossNames:["대필자 벨룸"]},
     {key:"fire-temple-trial",displayName:"시련: 불의 신전(16단계)",bossNames:["붉은불꽃 이그누스","검은연기 무르트","크로메데의 욕망"]},
     {key:"fire-temple-trial-24",displayName:"시련: 불의 신전(24단계)",bossNames:["붉은불꽃 이그누스","검은연기 무르트","크로메데의 욕망"]},
     {key:"training-dummy-60s",displayName:"훈련용 허수아비 (1분)",bossNames:["훈련용 허수아비"]},
   ];
+  const DOMESTIC_NOVEMBER_KEYS = DOMESTIC_NOVEMBER_DUNGEONS.map(dungeon => dungeon.key);
   const GLOBAL_DIFFICULTY_GROUPS = [
     { key: "global-sunken-temple-stages", keys: ["global-sunken-temple-1", "global-sunken-temple-2", "global-sunken-temple-3"], kind: "stage3" },
     { key: "global-cradle-difficulty", keys: ["global-cradle-normal", "global-cradle-hard"], kind: "expedition" },
@@ -680,7 +670,7 @@
       rankingEntryPurpose: "버스 또는 전투력 격차가 큰 파티의 기록으로 인해 직업별 DPS 통계가 왜곡되는 것을 방지하기 위한 기준입니다.",
       rankingEntryRankerDisplayTitle: "딜미터기 랭커 표시",
       rankingEntryRankerDisplay: "상위 %는 nDPS 우선 설정에서 800K 미만은 전체 기간 nDPS, 800K 이상은 이번 주 nDPS를 우선 사용하고 nDPS가 없으면 DPS로 표시합니다. 랭커 효과는 800K 이상에서 주간 DPS·nDPS 중 더 높은 순위로 판정합니다. 1~5위는 움직이는 테두리와 닉네임 효과, 6~20위는 기존 테두리입니다. 전체 기간 순위는 효과 대상에서 제외되며 유효한 쿠폰 혜택은 유지됩니다.",
-      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터, 광신의 우루구구 협곡 1인 던전은 어려움에서 혼자 처치하면 집계합니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
+      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터 집계합니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
       rankerGuideDiamondChip: "주간 특별 테두리 TOP 5",
       rankerGuideDiamondLabel: "움직이는 특수 테두리",
       rankerGuideDiamondTitle: "주간 DPS·nDPS TOP 5",
@@ -1219,7 +1209,7 @@
       rankingEntryPurpose: "This prevents carry runs and parties with very large CP gaps from distorting class DPS statistics.",
       rankingEntryRankerDisplayTitle: "Live meter ranker display",
       rankingEntryRankerDisplay: "With Prefer nDPS, Top % uses all-time nDPS below 800K CP and weekly nDPS at 800K CP or above, falling back to DPS when unavailable. Ranking effects require 800K CP and use your better weekly DPS or nDPS rank: 1–5 receive animation and nickname effects; 6–20 keep the existing frame. All-time ranks do not grant effects. Valid coupon benefits remain separate.",
-      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. The solo version of Fanatical Urugugu Canyon requires a solo kill on Hard. Members with unknown CP are omitted from the CP comparison.",
+      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. Members with unknown CP are omitted from the CP comparison.",
       rankerGuideDiamondChip: "Weekly animated frame · TOP 5",
       rankerGuideDiamondLabel: "ANIMATED BORDER",
       rankerGuideDiamondTitle: "Weekly DPS or nDPS · TOP 5",
@@ -1652,7 +1642,7 @@
       const template = copy[key];
       if (typeof template !== "string") continue;
       for (const scope of domesticPerformanceScopes) {
-        copy[key.replace(/1000$/, String(scope))] = template.replace(/1000[KM]/g, `${scope}M`);
+        copy[key.replace(/1000$/, String(scope))] = template.replace(/1000(?:[KM]|\.000|\s*КБ)|100万/g, `${scope}M`);
       }
     }
   }
@@ -1714,7 +1704,7 @@
     customCpRankIndexes: new Map(),
     locale: globalThis.NotMeterI18n ? globalThis.NotMeterI18n.read() : normalizeLocale(localStorage.getItem("notmeter-stats-locale")),
     dungeonKey: domesticHomepageDungeon && (Object.hasOwn(DUNGEON_NAMES_EN, domesticHomepageDungeon) || DOMESTIC_NOVEMBER_KEYS.includes(domesticHomepageDungeon))
-      ? domesticHomepageDungeon : new URLSearchParams(globalThis.window?.location?.search || "").get("chapter") === "1-1" ? "sorrow-snowfield-hard" : "urugugu-fanaticism-hard",
+      ? domesticHomepageDungeon : "sorrow-snowfield-hard",
     bossIndex: 0,
     cpTierIndex: 0,
     cpFilterMode: "standard",
@@ -2482,7 +2472,6 @@
   function localizeGameName(value, type = "", ...codes) {
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
     const original = String(value || "").trim();
-    if (original === "광신의 우루구구 협곡 (1인 던전)") return soloDungeonLabel(true);
     const dungeonNames = {
       "기록하는 자 리피카": ["Scribe Lipika", "記錄之人利皮卡"],
       "탐식의 쿠르바스": ["Gluttonous Khurbas", "貪食庫爾巴絲"],
@@ -2567,8 +2556,6 @@
     ready: ensureLocaleGameData,
     recordDungeon(value) {
       if (state.locale === "ko") return localizeGameName(value, "map");
-      const rudra = globalThis.NotMeterRudraChallenge;
-      if (value === rudra?.text("ko").name) return rudra.text(state.locale).name;
       const source = String(value || "").replace(/\s+/g, "");
       const dungeon = DOMESTIC_NOVEMBER_DUNGEONS.find(d => d.displayName.replace(/\s+/g, "") === source);
       const names = state.locale === "zh-TW" ? DUNGEON_NAMES_ZH_TW : DUNGEON_NAMES_EN;
@@ -2623,6 +2610,7 @@
   }
 
   globalThis.NotMeterPublicRankingCache = Object.freeze({
+    isRetiredDungeon,
     async load(force = false) {
       await refreshGitHubRankingRevision(Boolean(force)).catch(error => {
         console.warn("GitHub cache manifest unavailable; using stable fallback", error);
@@ -2676,20 +2664,15 @@
     },
   });
 
-  let periodBeforeRudra = "Weekly";
   function applyDungeonSelection(dungeonKey) {
     if (dungeonKey === FIRE_TEMPLE_STAGE_GROUP.key || dungeonKey === FIRE_TEMPLE_STATISTICS_KEYS[1]) dungeonKey = FIRE_TEMPLE_STATISTICS_KEYS[0];
     const globalGroup = GLOBAL_DIFFICULTY_GROUPS.find(group => group.key === dungeonKey);
     if (globalGroup) dungeonKey = globalGroup.keys.at(-1);
-    if (dungeonKey === URUGUGU_DUNGEON.key) dungeonKey = "urugugu-fanaticism-hard";
+    if (isRetiredDungeon(dungeonKey)) dungeonKey = "sorrow-snowfield-hard";
     if (dungeonKey === SNOWFIELD_DUNGEON.key) {
       dungeonKey = "sorrow-snowfield-hard";
     }
     if (state.dungeonKey !== dungeonKey) {
-      if (domesticNovemberRanking()) {
-        if (dungeonKey === RUDRA_CHALLENGE_KEY) periodBeforeRudra = state.period;
-        else if (isRudraChallenge()) state.period = periodBeforeRudra;
-      }
       state.customCpRankData.clear();
       state.customCpRankIndexes.clear();
     }
@@ -2980,7 +2963,7 @@
         return;
       }
       const previousDungeon = state.dungeonKey;
-      const nextDungeon = domesticNovemberRanking() ? (DOMESTIC_NOVEMBER_KEYS.includes(previousDungeon) ? previousDungeon : "urugugu-fanaticism-hard") : cache.dungeons.some(item => item.key === previousDungeon) ||
+      const nextDungeon = domesticNovemberRanking() ? (DOMESTIC_NOVEMBER_KEYS.includes(previousDungeon) ? previousDungeon : "sorrow-snowfield-hard") : cache.dungeons.some(item => item.key === previousDungeon) ||
           PENDING_DUNGEON_KEYS.includes(previousDungeon)
         ? previousDungeon
         : cache.dungeons[0]?.key || "";
@@ -4389,11 +4372,20 @@
     return names?.[offset - 1] || "";
   }
 
+  function activeRankingCache(cache) {
+    const active = { ...cache, dungeons: cache.dungeons.filter(d => !isRetiredDungeon(d.key)) };
+    for (const field of ["views", "bossResistanceStats"]) {
+      if (Array.isArray(cache[field])) active[field] = cache[field].filter(row => !isRetiredDungeon(row.dungeonKey));
+    }
+    active.classRankings = Object.fromEntries(Object.entries(cache.classRankings || {}).filter(([key]) => !isRetiredDungeon(key)));
+    return active;
+  }
+
   async function fetchRankingCache(force) {
     if (archivedRanking()) {
       const cache = await chapterArchive.read("data/notmeter-ranking.json.gz");
       validateCache(cache);
-      return cache;
+      return activeRankingCache(cache);
     }
     const source = CACHE_URLS.join("|");
     if (rankingCacheRead?.source === source && (!force || rankingCacheRead.pending)) return rankingCacheRead.load;
@@ -4402,7 +4394,7 @@
     request.load = fetchCompressedJson(
       CACHE_URLS,
       force,
-      candidate => isAcceptableRankingCache(candidate)).catch(error => {
+      candidate => isAcceptableRankingCache(candidate)).then(activeRankingCache).catch(error => {
         if (rankingCacheRead === request) rankingCacheRead = null;
         throw error;
       }).finally(() => { request.pending = false; });
@@ -4463,7 +4455,7 @@
 
   function normalizeClassRankingDungeonKey(dungeonKey) {
     const normalized = String(dungeonKey || "").trim().toLowerCase();
-    if (!/^[a-z0-9_-]{1,64}$/.test(normalized)) {
+    if (!/^[a-z0-9_-]{1,64}$/.test(normalized) || isRetiredDungeon(normalized)) {
       throw new Error("invalid dungeon key");
     }
     return normalized;
@@ -6013,12 +6005,8 @@
     syncRankingMetricControl();
   }
 
-  function isRudraChallenge() {
-    return state.dungeonKey === RUDRA_CHALLENGE_KEY && domesticNovemberRanking();
-  }
-
   function rankingPeriods() {
-    return archivedRanking() || isRudraChallenge() ? ["All"] : isGlobalRanking() ? ["Weekly", "All"] : PERIODS;
+    return archivedRanking() ? ["All"] : isGlobalRanking() ? ["Weekly", "All"] : PERIODS;
   }
 
   function renderPeriodFilterButtons() {
@@ -6054,12 +6042,10 @@
         });
     }
     const dungeons = orderDungeonsForDisplay(domesticNovemberRanking() ? selectableRankingDungeons() : state.data?.dungeons)
-      .filter(dungeon => dungeon.key !== "sorrow-snowfield-easy");
-    if (dungeons.some(dungeon => URUGUGU_STATISTICS_KEYS.includes(dungeon.key))) {
-      const event = dungeons.filter(dungeon => dungeon.key === RUDRA_CHALLENGE_KEY && domesticNovemberRanking());
-      return [...event, URUGUGU_DUNGEON, SNOWFIELD_DUNGEON, ...dungeons.filter(dungeon =>
-        dungeon.key !== RUDRA_CHALLENGE_KEY &&
-        DOMESTIC_NOVEMBER_KEYS.includes(dungeon.key) && !URUGUGU_STATISTICS_KEYS.includes(dungeon.key) && !SNOWFIELD_STATISTICS_KEYS.includes(dungeon.key) && dungeon.key !== FIRE_TEMPLE_STATISTICS_KEYS[1])
+      .filter(dungeon => dungeon.key !== "sorrow-snowfield-easy" && !isRetiredDungeon(dungeon.key));
+    if (domesticNovemberRanking()) {
+      return [SNOWFIELD_DUNGEON, ...dungeons.filter(dungeon =>
+        DOMESTIC_NOVEMBER_KEYS.includes(dungeon.key) && !SNOWFIELD_STATISTICS_KEYS.includes(dungeon.key) && dungeon.key !== FIRE_TEMPLE_STATISTICS_KEYS[1])
         .map(dungeon => dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? FIRE_TEMPLE_STAGE_GROUP : dungeon)];
     }
     const snowfield = dungeons.some(dungeon => SNOWFIELD_STATISTICS_KEYS.includes(dungeon.key))
@@ -6074,7 +6060,7 @@
   function renderDungeonFilterButtons() {
     const dungeons = dungeonFilterItems();
     const globalGroup = isGlobalRanking() && GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.includes(state.dungeonKey));
-    const selectedKey = domesticNovemberRanking() && FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) ? FIRE_TEMPLE_STAGE_GROUP.key : globalGroup ? globalGroup.key : URUGUGU_STATISTICS_KEYS.includes(state.dungeonKey) ? URUGUGU_DUNGEON.key : SNOWFIELD_STATISTICS_KEYS.includes(state.dungeonKey)
+    const selectedKey = domesticNovemberRanking() && FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) ? FIRE_TEMPLE_STAGE_GROUP.key : globalGroup ? globalGroup.key : SNOWFIELD_STATISTICS_KEYS.includes(state.dungeonKey)
       ? SNOWFIELD_DUNGEON.key : state.dungeonKey;
     const fragment = document.createDocumentFragment();
     for (const dungeon of dungeons) {
@@ -6110,8 +6096,8 @@
     const list = elements["dungeon-difficulty-buttons"];
     const global = isGlobalRanking();
     const trial = !global && domesticNovemberRanking() && FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey);
-    const keys = trial ? [] : global ? (GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.includes(state.dungeonKey))?.keys || []) : URUGUGU_STATISTICS_KEYS.includes(state.dungeonKey) ? URUGUGU_STATISTICS_KEYS :
-      SNOWFIELD_STATISTICS_KEYS.filter(key => domesticNovemberRanking() ? key === "sorrow-snowfield-hard" : !state.data?.dungeons?.some(d => URUGUGU_STATISTICS_KEYS.includes(d.key)) || state.data.dungeons.some(d => d.key === key));
+    const keys = trial ? [] : global ? (GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.includes(state.dungeonKey))?.keys || []) :
+      domesticNovemberRanking() ? ["sorrow-snowfield-hard"] : SNOWFIELD_STATISTICS_KEYS;
     control.hidden = domesticChapterPaused() || !keys.includes(state.dungeonKey);
     const fragment = document.createDocumentFragment();
     if (!control.hidden) {
@@ -6613,13 +6599,6 @@
     if (state.surfaceMode === "statEfficiency") {
       return;
     }
-    if (isRudraChallenge() && state.data) {
-      elements["class-heading"].hidden = true;
-      elements["boss-combat-panel"].hidden = true;
-      elements["empty-message"].textContent = globalThis.NotMeterRudraChallenge.text(state.locale).empty;
-      showState("empty");
-      return;
-    }
     if (!state.data) {
       updateCacheAge();
       elements["snapshot-title"].textContent = "";
@@ -6749,7 +6728,7 @@
       if (!dungeons.some(dungeon => dungeon.key === fallback.key)) dungeons.push(fallback);
     }
     return dungeons.filter(dungeon =>
-      !excludedDungeonKeys.has(String(dungeon?.key || "")) &&
+      !isRetiredDungeon(dungeon?.key) && !excludedDungeonKeys.has(String(dungeon?.key || "")) &&
       Array.isArray(dungeon?.bossNames) && dungeon.bossNames.length > 0);
   }
 
@@ -7020,14 +6999,14 @@
     elements["class-performance-description"].textContent = t(
       `classPerformanceDescription${scope}`);
     elements["class-performance-cp-text"].textContent = t(
-      `classPerformanceCpText${scope}`) + " " + t("classPerformanceSoloExcluded");
+      `classPerformanceCpText${scope}`);
     elements["class-performance-notice-text"].textContent = t(
       `classPerformanceNoticeText${scope}`);
     elements["class-performance-scope-status"].textContent = t(
       `classPerformanceScopeStatus${scope}`);
     const snapshot = state.data?.[`classPerformance${scope}K`];
     const basis = snapshot?.rankingBasis?.split(";");
-    const matchesScope = basis?.includes(`cp_min_${scope}k_no_max`) && basis.includes("exclude_urugugu_solo");
+    const matchesScope = basis?.includes(`cp_min_${scope}k_no_max`) && basis.includes("exclude_archived_kr_tw_v1");
     return {
       snapshot: matchesScope ? snapshot : undefined,
       summaryKey: `classPerformanceScopeSummary${scope}`,
@@ -7284,7 +7263,8 @@
     const snapshot = isGlobalClassTop10()
       ? globalThis.NotMeterClassTop10.snapshot(globalThis.NotMeterGlobalRanking?.state.data)
       : state.data?.classOverall;
-    const available = snapshot && Array.isArray(snapshot.jobs);
+    const available = snapshot && Array.isArray(snapshot.jobs) &&
+      !snapshot.contents?.some(content => isRetiredDungeon(content.dungeonKey));
     elements["class-top10-pending"].hidden = available;
     elements["class-top10-empty"].hidden = true;
     elements["class-top10-view"].hidden = true;
@@ -7379,7 +7359,7 @@
   async function koreanClassTop10WeeklyBoards(data, snapshot) {
     if (!koreanClassTop10WeekIsCurrent(data)) return null;
     const publishedDungeons = new Set((data.dungeons || []).map(dungeon => dungeon.key));
-    const contents = (snapshot.contents || []).filter(content => publishedDungeons.has(content.dungeonKey));
+    const contents = (snapshot.contents || []).filter(content => publishedDungeons.has(content.dungeonKey) && !isRetiredDungeon(content.dungeonKey));
     const boards = [];
     // Use the exact weekly, unrestricted, all-boss rows for the same published contents as all-time.
     for (let index = 0; index < contents.length; index += 3) {
@@ -7425,7 +7405,7 @@
 
   async function openClassTop10Placement(placement, job, service, period = "All") {
     const global = globalThis.NotMeterGlobalRanking;
-    if (!global || !placement?.dungeonKey || !job) return;
+    if (!global || !placement?.dungeonKey || !job || (service !== "Global" && isRetiredDungeon(placement.dungeonKey))) return;
     global.state.service = service;
     closeClassTop10View();
     if (service === "KR/TW" && !state.data) await loadCache(false, true);
@@ -7612,7 +7592,6 @@
   }
 
   function fullOverallDungeonName(dungeonKey, displayName) {
-    if (dungeonKey === "urugugu-fanaticism-solo") return soloDungeonLabel(true);
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
     if (SUPPORTED_LOCALES.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(displayName || DUNGEON_NAMES_EN[dungeonKey] || dungeonKey, locale);
     const names = locale === "en"
@@ -8238,7 +8217,7 @@
 
   let homepageRecords = [];
   function isRunScoreDungeon(dungeon) {
-    return !isGlobalRanking() && dungeon?.key === "eracus-ruins-3";
+    return !isGlobalRanking() && !domesticNovemberRanking() && dungeon?.key === "eracus-ruins-3";
   }
 
   function scoreBossIndex() {
@@ -8710,6 +8689,7 @@
       return validateRankingDetailDocument(record, lookupKey, detailContext.dungeonKey || state.dungeonKey);
     }
     if (detailContext.globalPlayer) await globalThis.NotMeterGlobalRanking.loadDetailLanguage(state.locale);
+    else if (isRetiredDungeon(detailContext.dungeonKey || state.dungeonKey)) throw Error(t("detailUnavailable"));
     const expectedDungeonKey = String(
       detailContext.dungeonKey || state.dungeonKey || "").trim();
     const generation = String(
@@ -10844,19 +10824,6 @@
     }
   }
 
-  const rudraCombatPowerBySnapshot = new WeakMap();
-  async function loadRudraCombatPower(snapshot, key) {
-    let powers = rudraCombatPowerBySnapshot.get(snapshot);
-    if (!powers) rudraCombatPowerBySnapshot.set(snapshot, powers = new Map());
-    if (!powers.has(key)) {
-      const detail = await loadRankingCombatDetail(key, { dungeonKey: RUDRA_CHALLENGE_KEY, generation: snapshot.generatedAt });
-      const actors = new Map(detail.record.players.map(p => [Number(p.actorId), Number(p.combatPower) || 0]));
-      for (const [lookup, actor] of Object.entries(detail.selectors)) {
-        if (actors.has(Number(actor))) powers.set(lookup, actors.get(Number(actor)));
-      }
-    }
-    return powers.get(key) || 0;
-  }
 
   function homepageRankingSnapshot(name, scoreRecords, classView, scoreLeaderProfiles) {
     const global = isGlobalRanking() ? globalThis.NotMeterGlobalRanking : null;
@@ -10879,34 +10846,8 @@
       return { jobName: job, sampleCount: values.length, minDps: values[0], maxDps: values.at(-1),
         medianDps: percentile(values, .5), p75Dps: percentile(values, .75), p90Dps: percentile(values, .9) };
     }) : (view?.rows || []).map(projectSummaryRowForMetric);
-    const killDateFormat = isRudraChallenge() ? new Intl.DateTimeFormat(localeTag(), {
-      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-    }) : null;
     return {
       name, locale: state.locale, service: global ? "Global" : "KR/TW",
-      rudraJobs: isRudraChallenge() ? JOB_ORDER.map(job => ({
-        job, label: jobName(job), icon: jobIconUrl(job),
-      })) : null,
-      rudraBosses: isRudraChallenge()
-        ? globalThis.NotMeterRudraChallenge.bossBoards(state.data?.rudraChallenge, state.locale).map(boss => ({
-          code: boss.mobCode, name: boss.label,
-          jobs: Object.fromEntries(Object.entries(boss.jobs || {}).map(([job, rows]) => {
-            const players = rows.filter(row => row.killedAt && Number.isFinite(Date.parse(row.killedAt)))
-              .sort((a, b) => Date.parse(a.killedAt) - Date.parse(b.killedAt)).slice(0, 20)
-              .map(row => ({ ...row, jobName: job, nameHidden: !row.name, targetName: boss.bossName }));
-            const rankingData = state.data;
-            return [job, projectHomepageRecords(players).map((record, i) => {
-              const player = players[i];
-              const key = player.detailLookupKey;
-              const needsDetail = player.recordCombatPower == null && player.combatPower == null && /^[a-f0-9]{64}$/.test(key);
-              return {
-                ...record, averageDps: player.averageDps, killDateText: killDateFormat.format(new Date(player.killedAt)),
-                cpLookupKey: needsDetail ? key : null,
-                loadCombatPower: needsDetail ? () => loadRudraCombatPower(rankingData, key) : null,
-              };
-            })];
-          })),
-        })) : [],
       chapter: rankingChapter("ranking", global ? "Global" : "KR/TW"), upcomingChapter: DOMESTIC_LIVE_RANKING.upcomingChapter,
       availableChapters: DOMESTIC_LIVE_RANKING.availableChapters,
       job: state.selectedJob, dungeon: state.dungeonKey, boss: state.bossIndex,
@@ -10945,8 +10886,6 @@
     domesticRankerDungeons,
     stageDuration: milliseconds => formatDuration(milliseconds / 1000, true),
     fireTempleRankingLabel,
-    soloDungeonLabel,
-    soloDungeonNotice,
     stageRankingLabel,
     trialStageLabel,
     projectRankingProfileLinks,
@@ -11014,7 +10953,7 @@
   function domesticRankerDungeons() {
     // The two Fire Temple cache keys share the same bosses and stage ranking.
     return DOMESTIC_NOVEMBER_DUNGEONS.filter(dungeon =>
-      dungeon.key !== "urugugu-fanaticism-solo" && dungeon.key !== "training-dummy-60s" &&
+      dungeon.key !== "training-dummy-60s" &&
       dungeon.key !== FIRE_TEMPLE_STATISTICS_KEYS[1]).map(dungeon => {
       const names = dungeon.key === "sorrow-snowfield-hard" ? SNOWFIELD_BOSS_NAMES : dungeon.bossNames;
       const staged = dungeon.key === "nightmare-vellum-10" || dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0];
@@ -11030,9 +10969,8 @@
     if (domesticChapterPaused()) return [];
     const dungeons = state.data?.dungeons || [];
     if (domesticNovemberRanking()) {
-      const event = {key: RUDRA_CHALLENGE_KEY, displayName: globalThis.NotMeterRudraChallenge.text(state.locale).name, bossNames: []};
-      return [event, ...DOMESTIC_NOVEMBER_DUNGEONS.map(dungeon =>
-        domesticNovemberCache(state.data) ? dungeons.find(item => item.key === dungeon.key) || dungeon : dungeon)];
+      return DOMESTIC_NOVEMBER_DUNGEONS.map(dungeon =>
+        domesticNovemberCache(state.data) ? dungeons.find(item => item.key === dungeon.key) || dungeon : dungeon);
     }
     const pending = SNOWFIELD_STATISTICS_KEYS.map(key => ({
         key,
@@ -11043,8 +10981,6 @@
   }
 
   function isPendingDungeon(dungeonKey = state.dungeonKey, data = state.data) {
-    // The event has its own all-time clear board in the domestic snapshot, without DPS shards.
-    if (dungeonKey === RUDRA_CHALLENGE_KEY) return true;
     if (domesticNovemberRanking() && DOMESTIC_NOVEMBER_KEYS.includes(dungeonKey) && !domesticNovemberCache(data)) return true;
     return PENDING_DUNGEON_KEYS.includes(dungeonKey) &&
       !data?.dungeons?.some(dungeon => dungeon.key === dungeonKey);
@@ -11116,29 +11052,6 @@
     return labels[state.locale] || labels.en;
   }
 
-  const soloDungeonCopy = {
-    ko: ["1인 던전", "어려움에서 1인으로 처치한 기록만 집계합니다. 상위 N위·상위 %를 제공하며, 랭커 효과와 랭킹 보상은 지급하지 않습니다."],
-    en: ["Solo dungeon", "Only solo kills on Hard are ranked. Rank and Top % are available; this dungeon does not grant ranker effects or ranking rewards."],
-    "zh-TW": ["單人副本", "僅統計困難難度的單人擊殺紀錄。提供名次與前段百分比，不提供排名特效或排名獎勵。"],
-    "ja-JP": ["ソロダンジョン", "難易度「難しい」のソロ討伐のみ集計します。順位・上位％を表示しますが、ランカーエフェクトやランキング報酬の対象外です。"],
-    "de-DE": ["Solo-Dungeon", "Nur Solo-Siege auf Schwer werden gewertet. Rang und Top-% werden angezeigt; Ranglisteneffekte und Belohnungen werden nicht vergeben."],
-    "fr-FR": ["Donjon solo", "Seules les victoires en solo en difficulté Difficile comptent. Le rang et le pourcentage sont affichés, sans effets ni récompenses de classement."],
-    "es-ES": ["Mazmorra individual", "Solo cuentan las victorias en solitario en Difícil. Se muestran el puesto y el porcentaje superior, sin efectos ni recompensas de clasificación."],
-    "pt-BR": ["Masmorra solo", "Somente vitórias solo no Difícil contam. A posição e o percentual são exibidos, sem efeitos nem recompensas de ranking."],
-    "ru-RU": ["Одиночное подземелье", "Учитываются только одиночные победы на сложной сложности. Доступны место и топ-%, но эффекты и награды рейтинга не выдаются."],
-    th: ["ดันเจียนเดี่ยว", "นับเฉพาะการกำจัดบอสคนเดียวในระดับยาก แสดงอันดับและเปอร์เซ็นต์อันดับสูงสุด แต่ไม่มอบเอฟเฟกต์หรือรางวัลอันดับ"],
-    "vi-VN": ["Phó bản đơn", "Chỉ tính các lần hạ gục đơn ở độ khó Khó. Hiển thị thứ hạng và Top %, không cấp hiệu ứng hay phần thưởng xếp hạng."]
-  };
-  function soloDungeonNotice() {
-    return (soloDungeonCopy[state.locale === "vi" ? "vi-VN" : state.locale] || soloDungeonCopy.en)[1];
-  }
-  function soloDungeonLabel(full = false) {
-    const kind = (soloDungeonCopy[state.locale === "vi" ? "vi-VN" : state.locale] || soloDungeonCopy.en)[0];
-    const name = state.locale === "ko" ? "광신의 우루구구 협곡" : state.locale === "zh-TW" ? "狂信烏努庫庫峽谷" : "Fanatical Urugugu Canyon";
-    const label = kind + " · " + t("difficultyHard");
-    return full ? name + " (" + label + ")" : label;
-  }
-
   function fireTempleRankingLabel(order = false) {
     const labels = {
       ko: ["16단계 이상", "단계 높은 순 · 같은 단계는 DPS 순"],
@@ -11157,8 +11070,6 @@
   }
 
   function dungeonName(dungeon) {
-    if (dungeon?.key === RUDRA_CHALLENGE_KEY) return globalThis.NotMeterRudraChallenge.text(state.locale).name;
-    if (dungeon?.key === "urugugu-fanaticism-solo") return soloDungeonLabel(true);
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
     if (dungeon?.key === "nightmare-vellum-10" && !archivedRanking()) {
       const boss = locale === "ko" ? "대필자 벨룸" : locale === "zh-TW" ? "代筆人貝盧姆" : "Scribe Vellum";

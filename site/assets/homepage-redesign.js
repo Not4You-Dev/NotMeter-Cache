@@ -27,23 +27,6 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
-  const soloNoticeCopy = {
-    ko: ["어려움에서 1인으로 처치한 기록만 집계합니다. 상위 N위·상위 %를 제공합니다.", "랭커 효과와 랭킹 보상은 지급하지 않습니다."],
-    en: ["Only solo kills on Hard are ranked. Rank and Top % are available.", "No ranker effects or ranking rewards are granted."],
-    "zh-TW": ["僅統計困難難度的單人擊殺紀錄，提供名次與前段百分比。", "不提供排名特效或排名獎勵。"],
-    "ja-JP": ["難易度「難しい」のソロ討伐のみ集計し、順位・上位％を表示します。", "ランカーエフェクトやランキング報酬の対象外です。"],
-    "de-DE": ["Nur Solo-Siege auf Schwer werden gewertet. Rang und Top-% werden angezeigt.", "Keine Ranglisteneffekte oder Ranglistenbelohnungen."],
-    "fr-FR": ["Seules les victoires en solo en difficulté Difficile comptent. Le rang et le pourcentage sont affichés.", "Aucun effet ni aucune récompense de classement n’est attribué."],
-    "es-ES": ["Solo cuentan las victorias en solitario en Difícil. Se muestran el puesto y el porcentaje superior.", "No se otorgan efectos ni recompensas de clasificación."],
-    "pt-BR": ["Somente vitórias solo no Difícil contam. A posição e o percentual são exibidos.", "Não são concedidos efeitos nem recompensas de ranking."],
-    "ru-RU": ["Учитываются только одиночные победы на сложной сложности. Доступны место и топ-%.", "Эффекты и награды рейтинга не выдаются."],
-    th: ["นับเฉพาะการกำจัดบอสคนเดียวในระดับยาก แสดงอันดับและเปอร์เซ็นต์อันดับสูงสุด", "ไม่มอบเอฟเฟกต์หรือรางวัลอันดับ"],
-    "vi-VN": ["Chỉ tính các lần hạ gục đơn ở độ khó Khó. Hiển thị thứ hạng và Top %.", "Không cấp hiệu ứng hay phần thưởng xếp hạng."]
-  };
-  function soloNoticeMarkup() {
-    const lines = soloNoticeCopy[locale === "vi" ? "vi-VN" : locale] || soloNoticeCopy.en;
-    return `<strong class="nm-solo-notice-title">${esc(api.soloDungeonLabel())}</strong><div class="nm-solo-notice-body"><p>${esc(lines[0])}</p><p class="nm-solo-notice-reward">${esc(lines[1])}</p></div>`;
-  }
   const item = (key, label, icon, desc, href = (standalone ? "./" : "") + "?view=" + key) => ({
     key, label, icon, desc,
     get href() {
@@ -84,7 +67,7 @@
     "setup-guide": "contributionStats", "stat-efficiency": "statEfficiencyCalculator", "field-boss": "fieldBoss",
     artifact: "artifactStatus", optimization: "optimization",
   };
-  const order = ["rudra-challenge", "urugugu-fanaticism", "urugugu-fanaticism-solo", "eracus-ruins-3", "sorrow-snowfield", "nightmare-vellum-10", "fire-temple-stages", "deus-research-hard", "noiran-legacy-4", "fire-temple-trial",
+  const order = ["sorrow-snowfield", "nightmare-vellum-10", "fire-temple-stages", "deus-research-hard", "noiran-legacy-4", "fire-temple-trial",
     "fallen-deva-hard", "abyss-horn-4", "nightmare-atheron-10", "training-dummy-60s"];
   const hues = { 마도성: 300, 살성: 15, 호법성: 70, 궁성: 150, 검성: 200, 수호성: 240, 정령성: 180, 치유성: 95, 권성: 28 };
   const hue = job => 'oklch(0.74 0.12 ' + (hues[job] ?? 28) + ')';
@@ -278,9 +261,8 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-ranking-filter">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-ranking-retirement">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
-    <link rel="stylesheet" href="./assets/rudra-challenge.css?v=20261202-shared-ranking">
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -469,9 +451,6 @@
     }
     if (surface !== "ranking") return;
     const reset = globalThis.NotMeterWeeklyReset;
-    const resetBlock = $(".st-remaining").parentElement;
-    resetBlock.hidden = Boolean(snapshot?.rudraJobs);
-    resetBlock.nextElementSibling.hidden = resetBlock.hidden;
     const archived = snapshot?.archived;
     const paused = snapshot?.paused;
     $(".st-bar").hidden = Boolean(archived || paused);
@@ -523,9 +502,7 @@
       const parts = text.match(/^(.+?)\s*[（(]([^）)]+)[）)]$/);
       const raidDifficulty = globalThis.NotMeterGlobalRanking?.catalog.raidDifficultyNames;
       const diff = key === "global-rudra-difficulty" ? [raidDifficulty.normal, raidDifficulty.hard].map(globalThis.NotMeterGlobalRanking.label).join(" · ")
-        : key === "urugugu-fanaticism-solo" ? api.soloDungeonLabel()
         : key === "fire-temple-stages" ? api.fireTempleRankingLabel()
-        : key === "urugugu-fanaticism" ? [tr("difficultyNormal"), tr("difficultyHard")].join(" · ")
         : key === "sorrow-snowfield" ? (snapshot?.chapter === "1-2" ? tr("difficultyHard") : label("보통 · 어려움", "Normal · Hard"))
         : parts?.[2] ||
         (key === "nightmare-atheron-10" ? label("각성한 아테론 10단계", "Awakened Atheron · Stage 10") : "");
@@ -568,28 +545,15 @@
     const disabled = cpPending || !cpBrackets().length;
     const rail = snapshot.service === "Global" ? dungeons : dungeons.filter(dungeon => dungeon.runScoreDungeon || order.includes(dungeon.key));
     const dungeonRail = $(".nm-rail");
+    dungeonRail.style.setProperty("--rail-columns", Math.max(1, Math.min(8, rail.length)));
     setMarkup(dungeonRail, rail.map((dungeon, index) => `<button class="dg" type="button"
       role="tab" data-action="dungeon" data-value="${esc(dungeon.key)}">
-      <span class="dg-no mono">${pad(index + 1)}</span><span class="dg-name">${dungeon.key === "rudra-challenge" && locale === "ko"
-        ? "<span>심연의 재련</span><span>루드라 챌린지</span>" : esc(dungeon.text)}</span>
+      <span class="dg-no mono">${pad(index + 1)}</span><span class="dg-name">${esc(dungeon.text)}</span>
       <span class="dg-diff">${esc(dungeon.diff)}</span>${dungeon.tag ? '<span class="dg-tag">' + esc(dungeon.tag) + '</span>' : ""}</button>`).join(""));
     updateChoices(dungeonRail, rail.map(dungeon => ({ value: dungeon.key, active: dungeon.active })), "dungeon");
     const group = (name, body) => `<div class="f-group" role="group" aria-label="${esc(name)}">${body}</div>`;
     const groupOptions = (id, key) => Array.from(source(id).children, element => [element.dataset[key], esc(element.textContent)]);
-    const event = Boolean(snapshot.rudraJobs);
-    $(".nm-view-mode").hidden = event;
-    $(".nm-cp").hidden = event;
     $(".nm-filters notmeter-ranking-chapter").update?.(snapshot.chapter, snapshot.upcomingChapter, locale, snapshot.availableChapters);
-    if (event) {
-      const copy = globalThis.NotMeterRudraChallenge.text(locale);
-      setMarkup($(".nm-filter-groups"), group(tr("period"), seg("period", "All", [["All", esc(tr("allPeriod"))]])));
-      const boss = selectedRudraBoss();
-      const bosses = snapshot.rudraBosses.map((item, index) => `<button type="button" class="boss${item === boss ? " on" : ""}"
-        data-action="rudra-boss" data-value="${item.code}" aria-pressed="${item === boss}"><span class="bn">${pad(index + 1)}</span>${esc(item.name)}</button>`).join("");
-      setMarkup($(".nm-bosses"), bosses + '<aside class="nm-solo-notice" role="note"><strong class="nm-solo-notice-title">' +
-        esc(copy.event) + '</strong><div class="nm-solo-notice-body"><p>' + esc(copy.notice) + '</p></div></aside>');
-      return;
-    }
     const difficulty = groupOptions("dungeon-difficulty-buttons", "difficultyKey");
     const period = groupOptions("period-filter-buttons", "rankingPeriod");
     const allowNdps = snapshot.service !== "Global" && !snapshot.timeBased && !snapshot.stageBased && !snapshot.dungeon.includes("dummy");
@@ -611,13 +575,10 @@
     cpInput.disabled = cpPending || ["loading", "error"].includes(snapshot.name);
     setMarkup($(".nm-view-mode"), seg("view", view, [["chart", filterIcon("chart") + esc(words()[4])], ["table", filterIcon("table") + esc(words()[5])]]));
     const bossRail = $(".nm-bosses");
-    const solo = currentDungeon?.key === "urugugu-fanaticism-solo";
     setMarkup(bossRail, bossOptions.map(boss => `<button type="button" class="boss" data-action="boss"
-      data-value="${boss.index}">${boss.index ? '<span class="bn">' + pad(boss.order) + '</span>' : ""}${esc(boss.name)}</button>`).join("") + '<span class="note"></span>' +
-      (solo ? `<aside class="nm-solo-notice" role="note">${soloNoticeMarkup()}</aside>` : ""));
+      data-value="${boss.index}">${boss.index ? '<span class="bn">' + pad(boss.order) + '</span>' : ""}${esc(boss.name)}</button>`).join("") + '<span class="note"></span>');
     updateChoices(bossRail, bossOptions.map(boss => ({ value: boss.index, active: boss.active })), "boss");
     const notice = bossRail.querySelector(".note");
-    notice.hidden = solo && !cpError;
     notice.textContent = cpError || (snapshot.boss
       ? [currentDungeon?.text, currentDungeon?.diff].filter(Boolean).join(" · ")
       : label("‘전체 보스’ 순번은 랭커 혜택 기준이 아닙니다", "All-boss ranks do not count toward ranker benefits"));
@@ -770,24 +731,6 @@
     if (!dist.lastElementChild.isEqualNode(legend)) dist.lastElementChild.replaceWith(legend);
   }
 
-  let top20RenderId = 0;
-  const combatPowerBadge = cp => `<span class="t20-cp" title="${esc(integer(cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(cp))}</span>`;
-
-  function fillRudraCombatPowers(panel, records, renderId) {
-    const pending = records.filter(record => record.loadCombatPower);
-    async function fill() {
-      while (pending.length && renderId === top20RenderId) {
-        const record = pending.shift();
-        let cp;
-        try { cp = await record.loadCombatPower(); } catch { continue; }
-        if (renderId !== top20RenderId || cp <= 0) continue;
-        for (const slot of panel.querySelectorAll(`[data-rudra-cp="${record.cpLookupKey}"]`))
-          slot.innerHTML = (record.server ? " · " : "") + combatPowerBadge(cp);
-      }
-    }
-    const workers = Math.min(2, pending.length);
-    for (let i = 0; i < workers; i++) void fill();
-  }
 
   const leaderPortraits = new Map();
   let portraitHero, portraitHref;
@@ -871,9 +814,7 @@
     if (surface !== "ranking" || cpNoMatch !== null) return clearLeaderPortrait();
     const hero = panel.querySelector(".t20-hero");
     const href = hero ? publicLeaderProfile(record) : "";
-    const profiles = snapshot.rudraJobs
-      ? Object.fromEntries(Object.entries(selectedRudraBoss()?.jobs || {}).map(([job, rows]) => [job, publicLeaderProfile(rows[0])]))
-      : snapshot.scoreEligible && scoreOrder ? snapshot.scoreLeaderProfiles : snapshot.leaderProfiles;
+    const profiles = snapshot.scoreEligible && scoreOrder ? snapshot.scoreLeaderProfiles : snapshot.leaderProfiles;
     const wanted = new Set();
     if (href) wanted.add(href);
     for (const [job, profile] of Object.entries(profiles || {})) {
@@ -904,26 +845,26 @@
   });
 
   function renderTop20(bossOptions, dungeon, currentBoss) {
-    const event = Boolean(snapshot.rudraJobs);
-    const job = event ? snapshot.rudraJobs.find(row => row.job === selectedJob) : cpNoMatch === null ? snapshot.rows.find(row => row.job === selectedJob) ||
+    const job = cpNoMatch === null ? snapshot.rows.find(row => row.job === selectedJob) ||
       snapshot.rankingJobs?.find(row => row.job === selectedJob) || snapshot.unadjustedJobs?.find(row => row.job === selectedJob) : null;
     const panel = $(".nm-top20");
     panel.style.setProperty("--tint", hue(job?.job));
     const byScore = snapshot.scoreEligible && scoreOrder;
     const labels = scoreLabels[locale] || scoreLabels[locale.split("-")[0]] || scoreLabels.en;
-    const records = event ? rudraRecords() : cpNoMatch === null && snapshot.job === selectedJob ? (byScore ? snapshot.scoreRecords : snapshot.records).filter(Boolean) : [];
+    const records = cpNoMatch === null && snapshot.job === selectedJob ? (byScore ? snapshot.scoreRecords : snapshot.records).filter(Boolean) : [];
     const top = records[0];
     const visible = onlyBoss ? records.filter(record => record.boss === onlyBoss) : records;
     const bosses = bossOptions.filter(boss => boss.index > 0);
-    const merged = !event && !byScore && snapshot.boss === 0 && bosses.length > 1;
+    const merged = !byScore && snapshot.boss === 0 && bosses.length > 1;
     const period = source("period-filter").selectedOptions[0]?.textContent;
-    const metric = event ? globalThis.NotMeterRudraChallenge.text(locale).time : snapshot.timeBased ? tr("duration") : snapshot.metric === "ndps" ? "nDPS" : "DPS";
+    const metric = snapshot.timeBased ? tr("duration") : snapshot.metric === "ndps" ? "nDPS" : "DPS";
     const counts = bosses.map(boss => ({ ...boss, count: records.filter(record => record.boss === boss.index).length }));
     const bossTag = (record, featured = false) => !merged || !record.bossName ? "" : `<span class="t20-boss${featured ? " lg" : ""}" style="--c:${bossColor(record.boss)}"><i></i>${esc(bosses.find(boss => boss.index === record.boss)?.name || record.bossName)}</span>`;
     const meta = (record, duration) => [snapshot.stageBased && record.trialStage > 0 ? esc(api.trialStageLabel(record.trialStage)) : "",
-      esc(record.server), Number(record.cp) > 0 ? combatPowerBadge(record.cp) : "",
-      esc(duration)].filter(Boolean).join(" · ") + (record.cpLookupKey ? `<span data-rudra-cp="${esc(record.cpLookupKey)}"></span>` : "");
-    const measure = record => event ? record.killDateText : byScore ? integer(record.rankScore) : snapshot.timeBased ? record.durationText : compact(record.value);
+      esc(record.server), Number(record.cp) > 0
+      ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "",
+      esc(duration)].filter(Boolean).join(" · ");
+    const measure = record => byScore ? integer(record.rankScore) : snapshot.timeBased ? record.durationText : compact(record.value);
     const orderControl = snapshot.scoreEligible ? seg("top20-order", byScore ? "score" : "damage", [
       ["damage", esc(labels[3].replace("DPS", metric))], ["score", esc(labels[0])]
     ]) : "";
@@ -932,12 +873,9 @@
     const identity = (record, tag, className = "") => `<span class="t20-identity">
       <${tag} class="${className}">${record.nameHidden ? privateNames.create(record, locale).outerHTML : esc(record.name)}</${tag}>${!record.nameHidden && record.profileHref
         ? `<a class="t20-profile" href="${esc(record.profileHref)}" aria-label="${esc(record.name + " " + profileTitle)}">${esc(profileTitle)}</a>` : ""}</span>`;
-    const openRecord = record => `<button class="t20-open" type="button" data-action="${byScore ? "score-record" : "record"}" data-value="${byScore || event ? records.indexOf(record) : snapshot.records.indexOf(record)}"
+    const openRecord = record => `<button class="t20-open" type="button" data-action="${byScore ? "score-record" : "record"}" data-value="${byScore ? records.indexOf(record) : snapshot.records.indexOf(record)}"
       aria-label="${esc((record.nameHidden ? privateNames.label(locale, record) : record.name) + " · " + label("전투 상세", "Combat details"))}"></button>`;
     const badge = rank => {
-      if (event || dungeon?.key === "urugugu-fanaticism-solo") return '<span class="rk">' +
-        (job ? '<img class="rk-job" src="' + esc(job.icon) + '" alt="" width="24" height="24">' : '') +
-        '<span class="rk-n">' + rank + '</span></span>';
       const tier = rank <= 5 ? "gold" : rank <= 10 ? "sky" : "purple";
       const diamond = tier === "gold" && snapshot.period === "Weekly";
       const effect = "./assets/ranker-previews/effect-";
@@ -964,10 +902,10 @@
       ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice()) : `
       <div class="t20-hero">${openRecord(top)}<div>
         <span class="t20-k">${esc(label("1위", "Rank 1"))}</span>${identity(top, "span", "t20-name")}
-        <span class="t20-meta">${meta(top, event ? "" : top.durationText)}</span>${bossTag(top, true)}</div>
-        <span class="t20-big mono">${esc(event || byScore || snapshot.timeBased ? measure(top) : integer(top.value))}${event || byScore || snapshot.timeBased ? "" : "<small>" + esc(label("/초", "/s")) + "</small>"}</span></div>
+        <span class="t20-meta">${meta(top, top.durationText)}</span>${bossTag(top, true)}</div>
+        <span class="t20-big mono">${esc(byScore || snapshot.timeBased ? measure(top) : integer(top.value))}${byScore || snapshot.timeBased ? "" : "<small>" + esc(label("/초", "/s")) + "</small>"}</span></div>
       <ol class="t20-list">${(expanded ? visible : visible.slice(0, 10)).map(record => {
-        const width = event ? 0 : byScore ? record.rankScore / top.rankScore
+        const width = byScore ? record.rankScore / top.rankScore
           : snapshot.timeBased ? top.duration / record.duration : record.value / top.value;
         return `<li><div class="t20-entry">${openRecord(record)}
           ${byScore ? `<span class="t20-score-rank mono">${record.rank}</span>` : badge(record.rank)}<span class="t20-who">${identity(record, "b")}<small>${meta(record)}</small>${bossTag(record)}</span>
@@ -977,54 +915,9 @@
         ? `<button class="t20-more" type="button" data-action="expand" aria-expanded="${expanded}">${esc(expanded ? label("10위까지만 보기", "Show first 10") : (locale === "ko" ? "11 – " + visible.length + "위 보기" : locale === "zh-TW" ? "顯示第 11–" + visible.length + " 名" : "Show 11–" + visible.length))}</button>`
         : '<span class="t20-more-sp"></span>'}<span>${esc(label("이름을 누르면 전투 상세", "Select a name for combat details"))}</span></div>`));
     if (changed) {
-      top20RenderId++;
-      if (event && top) fillRudraCombatPowers(panel, [...new Set([top, ...(expanded ? visible : visible.slice(0, 10))])], top20RenderId);
       api.projectRankingProfileLinks(host, panel);
     }
     syncLeaderPortrait(panel, top);
-  }
-
-  let rudraBossCode;
-  function selectedRudraBoss() {
-    const bosses = snapshot.rudraBosses || [];
-    return bosses.find(boss => boss.code === rudraBossCode) || bosses[0];
-  }
-
-  function rudraRecords() {
-    return selectedRudraBoss()?.jobs[selectedJob] || [];
-  }
-
-  function updateRudraRows(dist) {
-    for (const row of dist.querySelectorAll('button[data-action="job"]')) {
-      const selected = row.dataset.value === selectedJob;
-      row.classList.toggle("on", selected);
-      if (row.getAttribute("aria-pressed") !== String(selected)) row.setAttribute("aria-pressed", String(selected));
-    }
-  }
-
-  function renderRudraClasses() {
-    const event = globalThis.NotMeterRudraChallenge;
-    const copy = event.text(locale);
-    const dist = $(".nm-dist");
-    dist.className = "nm-dist view-table rudra-dist";
-    const boss = selectedRudraBoss();
-    distributionHeader(locale === "ko" ? "직업별 DPS 분포" : "DPS · " + words()[3],
-      [label("한국 · 대만", "KR · TW"), boss?.name || copy.name, tr("allPeriod")]);
-    const standings = event.classStandings(snapshot.rudraJobs, boss?.jobs);
-    const peak = Math.max(1, ...standings.map(row => row.average ?? 0));
-    const number = (value, emphasis) => `<span class="c-num mono ${emphasis}"${value === null ? "" : ' title="' + esc(integer(value)) + '"'}>${value === null ? "—" : value === 0 ? "0" : esc(compact(value))}</span>`;
-    const head = `<div class="dist-head"><span class="c-rank">#</span><span class="c-cls">${esc(tr("job"))}</span>
-      <span class="c-plot"><span class="axis-label">${esc(copy.comparison)}</span></span>
-      <span class="c-num">${esc(copy.average)}</span><span class="c-num">${esc(copy.maximum)}</span><span class="c-num">${esc(copy.time)}</span></div>`;
-    const rows = standings.map(row =>
-      `<button type="button" class="dist-row" style="--tint:${hue(row.job)}"
-        data-action="job" data-value="${esc(row.job)}" aria-pressed="false">
-        <span class="c-rank mono">${row.rank ?? "—"}</span>
-        <span class="c-cls"><img src="${esc(row.icon)}" alt=""><b>${esc(row.label)}</b></span>
-        <span class="c-plot" aria-hidden="true">${row.average === null ? "" : '<i class="tbar" style="width:' + row.average / peak * 100 + '%"></i>'}</span>
-        ${number(row.average, "hi")}${number(row.maximum, "")}<span class="c-num mono dim">${esc(row.time)}</span></button>`).join("");
-    setMarkup(dist, head + rows + `<div class="dist-legend"><span class="lg-note">${esc(copy.basis)}</span></div>`);
-    updateRudraRows(dist);
   }
 
   function renderRanking() {
@@ -1036,8 +929,6 @@
     const bossOptions = bosses();
     const currentBoss = bossOptions.find(item => item.active)?.name || tr("allBosses");
     renderFilters(dungeons, bossOptions, dungeon);
-    const event = Boolean(snapshot.rudraJobs);
-    $(".nm-main").classList.toggle("rudra-ranking", event);
     const globalScope = snapshot.service === "Global" ? snapshot.locale : "";
     const switchingBoss = cpNoMatch === null && snapshot.name === "loading" && globalScope !== "" && renderedGlobalScope === globalScope;
     const main = $(".nm-main"), status = $(".nm-boss-switch-status");
@@ -1054,12 +945,8 @@
     }
     if (switchingBoss) clearLeaderPortrait();
     else {
-      if (event) renderRudraClasses();
-      else {
-        if ($(".nm-dist").classList.contains("rudra-dist")) setMarkup($(".nm-dist"), "");
-        renderDistribution(currentBoss);
-      }
-      renderTop20(bossOptions, dungeon, event ? selectedRudraBoss()?.name || dungeon?.text : currentBoss);
+      renderDistribution(currentBoss);
+      renderTop20(bossOptions, dungeon, currentBoss);
       renderedGlobalScope = snapshot.rows.some(row => row.n > 0) ? globalScope : "";
     }
     if (focus && !active.isConnected) {
@@ -1143,14 +1030,6 @@
       $(".help").replaceChildren();
       return;
     }
-    if (surface === "ranking" && (snapshot?.rudraJobs || snapshot?.dungeon === "urugugu-fanaticism-solo")) {
-      previewObserver.disconnect();
-      previewVisible = false;
-      rankerPreview = null;
-      $(".help").hidden = true;
-      $(".help").replaceChildren();
-      return;
-    }
     const global = globalGuideCopy();
     const faqKeys = ["Use", "Save", "Others", "Retention"];
     const domesticFaqs = faqKeys.map(key => [tr("rankerDungeonGuide" + key + "Title"), tr("rankerDungeonGuide" + key + "Body")]);
@@ -1194,7 +1073,7 @@
       </div><div class="g-dgs"><h4>${esc(global?.dungeons || tr("rankerDungeonGuideDungeonTitle"))}</h4><ul>${guideDungeons.map(entry => `<li>
         <b>${esc(entry.name)}</b><span>${esc(entry.bosses)}</span>
         ${entry.order ? "<em>" + esc(entry.order) + "</em>" : ""}</li>`).join("")}</ul>
-        ${global ? "" : `<p class="g-ex">${esc(api.soloDungeonLabel(true))} · ${esc(api.soloDungeonNotice())}</p><p class="g-ex">${esc(tr("rankerDungeonGuideDummy"))}</p>`}</div></div></section>
+        ${global ? "" : `<p class="g-ex">${esc(tr("rankerDungeonGuideDummy"))}</p>`}</div></div></section>
       <section class="nm-elig"><button class="el-toggle" type="button" data-action="eligibility" aria-expanded="false">
         <span><b>${esc(label("내 기록이 보이지 않나요?", "Can't find your record?"))}</b><small>${esc(label("랭킹 집계 조건 4가지를 확인하세요", "Check the four ranking eligibility rules"))}</small></span><span class="el-plus"></span></button>
         <div class="el-body"><div><div class="el-grid">${rules.map(([number, title, text]) => `<div class="el-card"><span class="el-n mono">${esc(number)}</span><b>${esc(title)}</b><p>${esc(text)}</p></div>`).join("")}</div>
@@ -1561,22 +1440,13 @@
     period(value) { clickLegacy("period-filter-buttons", "rankingPeriod", value); },
     metric(value) { source("ranking-metric-" + value).click(); },
     view(value) { view = value; renderRanking(); },
-    "rudra-boss"(value) {
-      rudraBossCode = Number(value);
-      expanded = false;
-      renderRanking();
-    },
     job(value) {
-      if (selectedJob === value && (snapshot.rudraJobs || snapshot.job === value)) return;
+      if (selectedJob === value && snapshot.job === value) return;
       closeTransient();
       selectedJob = value;
       expanded = false;
       onlyBoss = 0;
-      if (snapshot.rudraJobs) {
-        updateRudraRows($(".rudra-dist"));
-        const dungeon = dungeonOptions().find(item => item.active);
-        renderTop20([], dungeon, selectedRudraBoss()?.name || dungeon?.text);
-      } else api.selectJob(value);
+      api.selectJob(value);
     },
     "cp-all"() { void selectCp(snapshot.cpOptions.find(option => !option.minCombatPower)?.value); },
     "cp-step"(value) {
@@ -1608,7 +1478,7 @@
       snapshot.scoreRecords?.[Number(value)]?.open(control);
     },
     expand() { expanded = !expanded; renderRanking(); },
-    record(value, control) { (snapshot.rudraJobs ? rudraRecords() : snapshot.records)[Number(value)]?.open(control); },
+    record(value, control) { snapshot.records[Number(value)]?.open(control); },
     retry() { source("retry-button").click(); },
     faq(value, control) {
       const open = !control.closest(".fq").classList.contains("open");
@@ -1757,12 +1627,10 @@
       selection = next;
       cpNoMatch = null;
     }
-    const jobs = snapshot.rudraJobs || (snapshot.rows.length ? snapshot.rows : snapshot.rankingJobs || []);
+    const jobs = snapshot.rows.length ? snapshot.rows : snapshot.rankingJobs || [];
     if (jobs.length && !jobs.some(row => row.job === selectedJob)) selectedJob = jobs[0].job;
     renderSurface("ranking", snapshot.locale);
-    if (!previous || previous.locale !== locale || previous.service !== snapshot.service || previous.chapter !== snapshot.chapter ||
-        Boolean(previous.rudraJobs) !== Boolean(snapshot.rudraJobs) ||
-        (previous.dungeon === "urugugu-fanaticism-solo") !== (snapshot.dungeon === "urugugu-fanaticism-solo")) {
+    if (!previous || previous.locale !== locale || previous.service !== snapshot.service || previous.chapter !== snapshot.chapter) {
       renderCopy();
     }
     renderRanking();

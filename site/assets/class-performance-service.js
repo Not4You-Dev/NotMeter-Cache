@@ -221,18 +221,18 @@
       };
     }
   }
-  const soloExclusion = {
-    ko: ["광신의 우루구구 협곡 1인 던전은 직업 DPS 비교에서 제외합니다. 별도 1인 랭킹은 유지됩니다.", "선택한 CP 기준의 직업 DPS 비교 자료를 기다리고 있습니다."],
-    en: ["Solo Urugugu records are excluded from Class DPS Comparison. Separate solo rankings remain available.", "Waiting for comparison data for the selected CP threshold."],
-    "zh-TW": ["烏魯古古峽谷單人紀錄不納入職業 DPS 比較；獨立單人排名維持不變。", "正在等待所選 CP 門檻的職業 DPS 比較資料。"],
-    "ja-JP": ["ウルググ峡谷のソロ記録はクラスDPS比較から除外します。個別のソロランキングは維持されます。", "選択したCP基準のクラスDPS比較データを待っています。"],
-    "de-DE": ["Solo-Aufzeichnungen aus Urugugu werden vom Klassen-DPS-Vergleich ausgeschlossen. Die separate Solo-Rangliste bleibt erhalten.", "Vergleichsdaten für die gewählte CP-Schwelle stehen noch aus."],
-    "fr-FR": ["Les résultats solo d’Urugugu sont exclus de la comparaison DPS des classes. Le classement solo reste disponible.", "Les données de comparaison pour le seuil de CP sélectionné ne sont pas encore disponibles."],
-    "es-ES": ["Los registros de Urugugu en solitario se excluyen de la comparación de DPS por clase. Se mantiene la clasificación individual.", "Aún no hay datos de comparación para el umbral de CP seleccionado."],
-    "pt-BR": ["Registros solo de Urugugu ficam fora da comparação de DPS por classe. O ranking solo separado é mantido.", "Aguardando os dados de comparação para o limite de CP selecionado."],
-    "ru-RU": ["Одиночные бои в Уругугу исключены из сравнения DPS классов. Отдельный одиночный рейтинг сохраняется.", "Ожидаются данные сравнения для выбранного порога БС."],
-    th: ["ไม่นำสถิติอูรูกูกูแบบผู้เล่นคนเดียวมาเปรียบเทียบ DPS ของอาชีพ โดยยังคงอันดับแบบผู้เล่นคนเดียวแยกไว้", "กำลังอัปเดตข้อมูลเปรียบเทียบโดยไม่รวมสถิติอูรูกูกูแบบผู้เล่นคนเดียว"],
-    vi: ["Bản ghi Urugugu một người được loại khỏi so sánh DPS giữa các lớp. Bảng xếp hạng một người riêng vẫn được giữ nguyên.", "Đang chờ dữ liệu so sánh cho ngưỡng CP đã chọn."],
+  const domesticPending = {
+    ko: "선택한 CP 기준의 직업 DPS 비교 자료를 기다리고 있습니다.",
+    en: "Waiting for comparison data for the selected CP threshold.",
+    "zh-TW": "正在等待所選 CP 門檻的職業 DPS 比較資料。",
+    "ja-JP": "選択したCP基準のクラスDPS比較データを待っています。",
+    "de-DE": "Vergleichsdaten für die gewählte CP-Schwelle stehen noch aus.",
+    "fr-FR": "Les données de comparaison pour le seuil de CP sélectionné ne sont pas encore disponibles.",
+    "es-ES": "Aún no hay datos de comparación para el umbral de CP seleccionado.",
+    "pt-BR": "Aguardando os dados de comparação para o limite de CP selecionado.",
+    "ru-RU": "Ожидаются данные сравнения для выбранного порога БС.",
+    th: "กำลังรอข้อมูลเปรียบเทียบสำหรับเกณฑ์ CP ที่เลือก",
+    vi: "Đang chờ dữ liệu so sánh cho ngưỡng CP đã chọn.",
   };
   const comparisonCopy = {
     ko: ["참고", "집계 보스의 75% 이상에서 비교된 직업에 순위를 매깁니다. 그보다 적으면 관측된 보스의 점수만 참고로 표시합니다.", "직업 표본이 5명 미만인 CP 구간은 각 캐릭터의 DPS를 같은 보스·같은 10K CP 구간의 기준값으로 보정합니다. 같은 보스에서 이렇게 모인 고유 캐릭터가 10명 이상이면 반영합니다."],
@@ -252,8 +252,7 @@
     if (key === "classPerformancePartial") return detail[0];
     if (key === "classPerformanceCoveragePolicy") return detail[1];
     if (key === "classPerformanceSparsePool") return detail[2];
-    if (key === "classPerformanceSoloExcluded") return (soloExclusion[language] || soloExclusion.en)[0];
-    if (service !== "Global" && key === "classPerformancePending") return (soloExclusion[language] || soloExclusion.en)[1];
+    if (service !== "Global" && key === "classPerformancePending") return domesticPending[language] || domesticPending.en;
     if (service !== "Global") return undefined;
     const message = (copy[language] || copy.en)[overrides[key] || key];
     return scope === 300 ? message?.replaceAll("200K", "300K") : message;
