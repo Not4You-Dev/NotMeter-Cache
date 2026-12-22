@@ -22,11 +22,6 @@
   const REQUEST_TIMEOUT_MS = 8_000;
   const BATTLE_REVEAL_DELAY_MS = 5 * 60_000;
   let FAVORITE_STORAGE_KEY = "notmeter-artifact-favorite-servers-v1";
-  const SNAPSHOT_WIDTH = 2400;
-  const SNAPSHOT_HEIGHT = 2680;
-  const SNAPSHOT_COLUMNS = 2;
-  const SNAPSHOT_CARD_WIDTH = 1158;
-  const SNAPSHOT_CARD_HEIGHT = 204;
   const ICON_URLS = Object.freeze({
     neutral: "./assets/artifact-neutral.png",
     west: "./assets/artifact-west.png?v=20260902-2",
@@ -88,7 +83,7 @@
       currentScore: "현재 점령", roundScore: "회차 결과", cumulativeScore: "2주 누적",
       cumulativeCoverage: "{count}/{total}회 집계", cumulativePending: "집계 준비 중",
       scoringGuide: "아티팩트 1곳을 1점으로 계산하며, 하층·중층이 모두 확인된 회차만 2주 누적 점수에 반영합니다.",
-      snapshot: "이미지 복사", snapshotWorking: "이미지 만드는 중", snapshotCopied: "복사 완료",
+      snapshot: "이미지 복사", snapshotWorking: "화면 캡처 중", snapshotCopied: "복사 완료",
       snapshotDownloaded: "파일 저장 완료", snapshotFailedShort: "다시 시도",
       loading: "아티팩트 현황을 불러오는 중입니다",
       refreshFailed: "갱신 실패 · 이전 자료 표시 중",
@@ -103,7 +98,7 @@
       noData: "새 회차 정보 확인 중", source: "한국 서버에서 확인된 현황을 약 5분마다 반영합니다.",
       favoriteServer: "{server} 즐겨찾기", unfavoriteServer: "{server} 즐겨찾기 해제",
       copied: "이미지를 클립보드에 복사했습니다.", downloaded: "이미지 파일로 저장했습니다.",
-      snapshotFailed: "이미지를 만들지 못했습니다.", koreaOnly: "한국 서버 전용",
+      snapshotFailed: "화면을 저장하지 못했습니다.", copyFailed: "이미지를 복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하거나 상단 저장 버튼을 이용하세요.", koreaOnly: "한국 서버 전용",
     },
     en: {
       snapshotTitle: "Artifact Status",
@@ -118,7 +113,7 @@
       currentScore: "Current control", roundScore: "Round result", cumulativeScore: "Two-week total",
       cumulativeCoverage: "{count}/{total} rounds", cumulativePending: "Waiting for data",
       scoringGuide: "Each artifact is worth one point. Only rounds with all Lower and Middle Abyss locations confirmed are included.",
-      snapshot: "Copy image", snapshotWorking: "Creating image", snapshotCopied: "Copied",
+      snapshot: "Copy image", snapshotWorking: "Capturing view", snapshotCopied: "Copied",
       snapshotDownloaded: "File saved", snapshotFailedShort: "Try again",
       loading: "Loading artifact status",
       refreshFailed: "Refresh failed · showing previous data",
@@ -133,7 +128,7 @@
       noData: "Waiting for the new round", source: "Verified Korean server status is updated about every 5 minutes.",
       favoriteServer: "Favorite {server}", unfavoriteServer: "Remove {server} from favorites",
       copied: "Image copied to the clipboard.", downloaded: "Image downloaded.",
-      snapshotFailed: "Could not create the image.", koreaOnly: "Korean servers only",
+      snapshotFailed: "Could not save the view.", copyFailed: "Could not copy. Check clipboard permissions or use the save button above.", koreaOnly: "Korean servers only",
     },
     "zh-TW": {
       snapshotTitle: "神器佔領狀態",
@@ -148,7 +143,7 @@
       currentScore: "目前佔領", roundScore: "本場結果", cumulativeScore: "兩週累計",
       cumulativeCoverage: "已統計 {count}/{total} 場", cumulativePending: "等待資料",
       scoringGuide: "每座神器計 1 分，僅在深淵下層與中層全部確認後納入兩週累計。",
-      snapshot: "複製圖片", snapshotWorking: "正在建立圖片", snapshotCopied: "已複製",
+      snapshot: "複製圖片", snapshotWorking: "正在擷取畫面", snapshotCopied: "已複製",
       snapshotDownloaded: "檔案已儲存", snapshotFailedShort: "再試一次",
       loading: "正在載入神器佔領狀態",
       refreshFailed: "更新失敗 · 顯示先前資料",
@@ -163,7 +158,7 @@
       noData: "等待新回合資訊", source: "僅顯示韓國伺服器資料，約每 5 分鐘更新。",
       favoriteServer: "將 {server} 加入最愛", unfavoriteServer: "取消 {server} 的最愛",
       copied: "圖片已複製到剪貼簿。", downloaded: "圖片已下載。",
-      snapshotFailed: "無法建立圖片。", koreaOnly: "僅限韓國伺服器",
+      snapshotFailed: "無法儲存畫面。", copyFailed: "複製失敗，請確認剪貼簿權限或使用上方的儲存按鈕。", koreaOnly: "僅限韓國伺服器",
     },
   });
 
@@ -1226,7 +1221,8 @@
     });
     const surface = document.getElementById("artifact-surface");
     surface.querySelector(".art-order span").textContent = viewText(state.sort === "no" ? "number" : state.sort);
-    surface.querySelector(".art-download").disabled = !state.data || !visible.length;
+    surface.querySelector(".art-download").disabled = !state.data || !visible.length ||
+      elements["artifact-snapshot-button"]?.classList.contains("is-working");
     state.visible = visible;
     const grid = elements["artifact-overview-grid"];
     const slots = battleTimes(state.presentations);
@@ -1676,12 +1672,6 @@
     }).join("|");
   }
 
-  function formatBattleTime(timestamp) {
-    return new Intl.DateTimeFormat(state.locale, {
-      timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
-    }).format(new Date(timestamp));
-  }
-
   function formatRoundDate(roundKey) {
     const timestamp = Date.parse(`${roundKey}T03:00:00Z`);
     return new Intl.DateTimeFormat(state.locale, {
@@ -1718,32 +1708,29 @@
   }
 
   async function copySnapshot(download = false) {
-    if (!state.data || (download && !state.visible.length)) return;
+    if (!state.data || elements["artifact-snapshot-button"].classList.contains("is-working")) return;
     const status = elements["artifact-copy-status"];
+    const save = document.getElementById("artifact-surface").querySelector(".art-download");
     status.textContent = "";
     status.removeAttribute("data-state");
     setSnapshotButtonState("working");
+    save.disabled = true;
     try {
-      const canvas = await createSnapshotCanvas(download ? state.visible : null);
-      const blob = await new Promise((resolve, reject) => canvas.toBlob(
-        value => value ? resolve(value) : reject(new Error("blob")), "image/png"));
       if (download) {
-        downloadBlob(blob);
+        const round = state.selectedRoundKey;
+        downloadBlob(await captureScoreboard(), round);
         showSnapshotResult("downloaded", "downloaded");
-      } else if (navigator.clipboard?.write && globalThis.ClipboardItem) {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          showSnapshotResult("copied", "copied");
-        } catch {
-          downloadBlob(blob);
-          showSnapshotResult("downloaded", "downloaded");
-        }
       } else {
-        downloadBlob(blob);
-        showSnapshotResult("downloaded", "downloaded");
+        if (!navigator.clipboard?.write || !globalThis.ClipboardItem) throw new Error("clipboard");
+        const png = captureScoreboard();
+        const item = new ClipboardItem({ "image/png": png });
+        await Promise.all([navigator.clipboard.write([item]), png]);
+        showSnapshotResult("copied", "copied");
       }
     } catch {
-      showSnapshotResult("failed", "snapshotFailed");
+      showSnapshotResult("failed", download ? "snapshotFailed" : "copyFailed");
+    } finally {
+      save.disabled = !state.data || !state.visible.length;
     }
   }
 
@@ -1796,159 +1783,110 @@
     }, 3_200);
   }
 
-  async function createSnapshotCanvas(selection = null) {
-    const canvas = document.createElement("canvas");
-    canvas.width = SNAPSHOT_WIDTH;
-    canvas.height = selection ? 282 + Math.ceil(selection.length / SNAPSHOT_COLUMNS) * 218 : SNAPSHOT_HEIGHT;
-    const context = canvas.getContext("2d");
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
-    gradient.addColorStop(0, "#0d2330"); gradient.addColorStop(0.52, "#06121c"); gradient.addColorStop(1, "#180d20");
-    context.fillStyle = gradient; context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "rgba(36,219,229,.12)"; context.beginPath(); context.arc(100, 180, 280, 0, Math.PI * 2); context.fill();
-    context.fillStyle = "rgba(214,76,235,.11)"; context.beginPath(); context.arc(2050, 180, 360, 0, Math.PI * 2); context.fill();
-    const [neutralIcon, westIcon, eastIcon] = await Promise.all([
-      loadImage(ICON_URLS.neutral),
-      loadImage(ICON_URLS.west),
-      loadImage(ICON_URLS.east),
-    ]);
-    const icons = { neutral: neutralIcon, west: westIcon, east: eastIcon };
-    context.drawImage(icons.neutral, 40, 30, 86, 86);
-    context.fillStyle = "#f7fcfd"; context.font = "900 56px Pretendard, sans-serif"; context.fillText(text("snapshotTitle"), 150, 77);
-    const historical = state.selectedRoundKey !== "current";
-    const snapshotRound = historical ? text("historyTitle", { date: formatRoundDate(state.selectedRoundKey) })
-      : `${text("koreaOnly")} · ${selection ? viewText("matches", { count: selection.length }) : text("overviewTitle")}`;
-    context.fillStyle = "#a9bec8"; context.font = "750 27px Pretendard, sans-serif"; context.fillText(`NotMeter · ${snapshotRound}`, 151, 113);
-    const period = displayMatchingPeriod();
-    context.fillStyle = "#aaf8fb"; context.font = "850 24px Pretendard, sans-serif";
-    context.fillText(text("matchWeek", { week: period.week }), 40, 154);
-    context.fillStyle = "#9bb2bd"; context.font = "750 22px Pretendard, sans-serif";
-    context.fillText(text("matchRange", {
-      start: formatCycleDate(period.startAt), end: formatCycleDate(period.endAt),
-    }), 330, 154);
-    context.textAlign = "right"; context.fillStyle = "#fff2b8"; context.font = "850 23px Pretendard, sans-serif";
-    context.fillText(`${text("matchRounds", { total: period.totalRounds })} · ${text("matchSchedule")}`, 2360, 154);
-    roundedRect(context, 40, 171, 2320, 38, 10, "rgba(18,53,64,.68)", "rgba(79,121,135,.7)", 2);
-    context.textAlign = "center"; context.fillStyle = "#d9e8ec"; context.font = "800 21px Pretendard, sans-serif";
-    const legend = [1, 2].map(layer => `${text(layer === 1 ? "lower" : "middle")}  ${ARTIFACTS[layer]
-      .map(([id, name]) => snapshotArtifactName(name, id)).join(" · ")}`).join("     |     ");
-    context.fillText(legend, 1200, 198, 2260);
-    const presentations = selection || (state.presentations.length === PAIRS.length
-      ? state.presentations
-      : sortPresentationsByFavorites(PAIRS.map(pair =>
-          buildPairPresentation(payloadPair(pair.pairId), false))));
-    presentations.forEach((presentation, index) => {
-      const column = index % SNAPSHOT_COLUMNS;
-      const row = Math.floor(index / SNAPSHOT_COLUMNS);
-      const isLastSolo = presentations.length % SNAPSHOT_COLUMNS !== 0
-        && index === presentations.length - 1;
-      const cardX = isLastSolo
-        ? (SNAPSHOT_WIDTH - SNAPSHOT_CARD_WIDTH) / 2
-        : 30 + column * 1182;
-      drawSnapshotPair(context, presentation, cardX, 220 + row * 218, icons);
-    });
-    context.textAlign = "left"; context.fillStyle = "#91aab6"; context.font = "700 20px Pretendard, sans-serif";
-    context.fillText(text("source"), 40, canvas.height - 26);
-    context.textAlign = "right"; context.fillStyle = "#d7e5e9"; context.font = "850 21px Pretendard, sans-serif";
-    context.fillText(new Intl.DateTimeFormat(state.locale, { timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date()), 2360, canvas.height - 26);
-    return canvas;
-  }
+  const snapshotAssets = new Map();
 
-  function drawSnapshotPair(context, presentation, x, y, icons) {
-    const { pair, layers, west, east, lead, cumulative, historical, favoriteCount } = presentation;
-    roundedRect(context, x, y, SNAPSHOT_CARD_WIDTH, SNAPSHOT_CARD_HEIGHT, 18, "rgba(5,18,27,.97)", favoriteCount > 0 ? "#d0b35d" : "#3a5968", 2);
-    context.textAlign = "left"; context.fillStyle = "#a9bdc6"; context.font = "800 19px Pretendard, sans-serif";
-    const battleAt = historical ? Number(pair.nextBattleAt) : effectiveNextBattleAt(pair);
-    context.fillText(`${favoriteCount > 0 ? "★ " : ""}${String(pair.pairId).padStart(2, "0")} · ${battleAt ? formatBattleTime(battleAt) : "—"}`, x + 20, y + 27);
-    context.textAlign = "right"; context.fillStyle = west > east ? "#8af5ff" : east > west ? "#f0a5ff" : "#c0d0d7";
-    context.font = "900 20px Pretendard, sans-serif"; context.fillText(lead, x + 1138, y + 27);
-    context.textAlign = "left"; context.fillStyle = "#8df2fb"; context.font = "900 38px Pretendard, sans-serif";
-    context.fillText(serverDisplayName(pair.west), x + 20, y + 70, 370);
-    context.textAlign = "right"; context.fillStyle = "#f0a7fc"; context.fillText(serverDisplayName(pair.east), x + 1138, y + 70, 370);
-    context.textAlign = "center"; context.font = "950 44px Pretendard, sans-serif";
-    context.fillStyle = "#44e5f3"; context.fillText(String(west), x + 508, y + 72);
-    context.fillStyle = "#8ba2ad"; context.fillText(":", x + 579, y + 72);
-    context.fillStyle = "#e37cf3"; context.fillText(String(east), x + 650, y + 72);
-    const entries = layers.flatMap(layer => layer.entries);
-    entries.forEach((entry, entryIndex) => {
-      const itemX = x + 20 + entryIndex * 186;
-      const itemY = y + 88;
-      const fill = entry.ownerSide === 1 ? "rgba(24,201,222,.25)" : entry.ownerSide === 2 ? "rgba(203,73,229,.25)" : "rgba(126,153,164,.14)";
-      const border = entry.ownerSide === 1 ? "#3195a4" : entry.ownerSide === 2 ? "#9a48aa" : "#3a5968";
-      const foreground = entry.ownerSide === 1 ? "#9af7fd" : entry.ownerSide === 2 ? "#f1adfb" : "#c0d0d7";
-      roundedRect(context, itemX, itemY, 174, 55, 10, fill, border, 2);
-      context.drawImage(icons[artifactIconKey(entry.ownerSide)], itemX + 8, itemY + 9, 37, 37);
-      context.textAlign = "left"; context.fillStyle = foreground; context.font = "900 23px Pretendard, sans-serif";
-      context.fillText(snapshotArtifactName(entry.name, entry.artifactId), itemX + 51, itemY + 36, 115);
-    });
-    drawSnapshotCumulative(context, cumulative, x + 16, y + 150);
-    context.textAlign = "right"; context.fillStyle = "#fff3b9"; context.font = "900 20px Pretendard, sans-serif";
-    const timeText = battleAt ? (historical ? formatHistoryMoment(battleAt) : formatCountdown(Math.max(0, battleAt - Date.now()))) : "—";
-    context.fillText(`${historical ? text("historyRecord") : text("next")} ${timeText}`, x + 1138, y + 179, 360);
-  }
-
-  function drawSnapshotCumulative(context, cumulative, x, y) {
-    const width = 720;
-    const height = 43;
-    roundedRect(context, x, y, width, height, 11, "rgba(8,34,45,.98)", "#67cbd5", 2);
-    context.fillStyle = "#f5dc8c";
-    context.fillRect(x + 3, y + 10, 4, 23);
-    context.textAlign = "left";
-    context.fillStyle = "#fff0b5";
-    context.font = "900 18px Pretendard, sans-serif";
-    context.fillText(text("cumulativeScore"), x + 17, y + 28, 145);
-
-    if (cumulative.count > 0) {
-      const westText = String(cumulative.west);
-      const eastText = String(cumulative.east);
-      context.font = "950 30px Pretendard, sans-serif";
-      const westWidth = context.measureText(westText).width;
-      const colonWidth = context.measureText(":").width;
-      const eastWidth = context.measureText(eastText).width;
-      const totalWidth = westWidth + colonWidth + eastWidth + 14;
-      let scoreX = x + 338 - totalWidth / 2;
-      context.fillStyle = "#67edf7";
-      context.fillText(westText, scoreX, y + 32);
-      scoreX += westWidth + 7;
-      context.fillStyle = "#a9bdc6";
-      context.fillText(":", scoreX, y + 32);
-      scoreX += colonWidth + 7;
-      context.fillStyle = "#ed9cf8";
-      context.fillText(eastText, scoreX, y + 32);
-      context.textAlign = "right";
-      context.fillStyle = "#d9e8ec";
-      context.font = "850 17px Pretendard, sans-serif";
-      context.fillText(text("cumulativeCoverage", { count: cumulative.count, total: cumulative.total }), x + width - 16, y + 28, 180);
-      return;
+  function snapshotAsset(url, asText = false) {
+    if (!snapshotAssets.has(url)) {
+      const pending = fetch(url, { cache: "force-cache", signal: AbortSignal.timeout(4500) })
+        .then(async response => {
+          if (!response.ok) throw new Error("snapshot asset");
+          return asText ? response.text() : snapshotDataUrl(await response.blob());
+        });
+      snapshotAssets.set(url, pending);
+      pending.catch(() => snapshotAssets.delete(url));
     }
-
-    context.textAlign = "center";
-    context.fillStyle = "#e6f2f5";
-    context.font = "900 21px Pretendard, sans-serif";
-    context.fillText(text("cumulativePending"), x + 420, y + 29, 450);
+    return snapshotAssets.get(url);
   }
 
-  function snapshotArtifactName(name, artifactId) {
-    const translated = ARTIFACT_TRANSLATIONS[state.locale]?.[artifactId]?.[1];
-    if (translated) return translated;
-    return String(name || "")
-      .replace("에레슈란타의 뿌리 아티팩트", "뿌리")
-      .replace("유황나무섬 아티팩트", "유황섬")
-      .replace("시엘의 날개 군도 아티팩트", "시엘 군도")
-      .replace("침식된 중앙섬 아티팩트", "중앙섬")
-      .replace("오염된 늪지 아티팩트", "늪지")
-      .replace("뒤틀린 고목나무 숲 아티팩트", "고목숲")
-      .replace(/\s*아티팩트$/u, "");
+  function snapshotDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
   }
 
-  function roundedRect(context, x, y, width, height, radius, fill, stroke, lineWidth = 1) {
-    context.beginPath();
-    context.moveTo(x + radius, y); context.lineTo(x + width - radius, y); context.quadraticCurveTo(x + width, y, x + width, y + radius);
-    context.lineTo(x + width, y + height - radius); context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    context.lineTo(x + radius, y + height); context.quadraticCurveTo(x, y + height, x, y + height - radius);
-    context.lineTo(x, y + radius); context.quadraticCurveTo(x, y, x + radius, y); context.closePath();
-    context.fillStyle = fill; context.fill(); context.strokeStyle = stroke; context.lineWidth = lineWidth; context.stroke();
+  async function snapshotFonts() {
+    const links = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(link =>
+      link.href.startsWith("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@") ||
+      link.href.startsWith("https://fonts.googleapis.com/css2?family=JetBrains+Mono"));
+    const loaded = new Set([...document.fonts].filter(face => face.status === "loaded")
+      .map(face => `${face.family.replace(/["']/g, "")}|${face.weight}|${face.unicodeRange}`));
+    const fonts = await Promise.allSettled(links.map(async link => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(await snapshotAsset(link.href, true));
+      const rules = [...sheet.cssRules].filter(rule => rule.type === CSSRule.FONT_FACE_RULE);
+      const faces = await Promise.allSettled(rules.map(async rule => {
+        const style = rule.style;
+        const family = style.fontFamily.replace(/["']/g, "");
+        if (!loaded.has(`${family}|${style.fontWeight}|${style.unicodeRange}`)) return "";
+        const src = style.getPropertyValue("src").match(/url\(["']?([^"')]+)/)?.[1];
+        if (!src) return "";
+        const url = new URL(src, link.href).href;
+        return rule.cssText.replace(src, await snapshotAsset(url));
+      }));
+      return faces.map(face => face.value || "").join("\n");
+    }));
+    return fonts.map(font => font.value || "").join("\n");
+  }
+
+  function snapshotStyles(rules) {
+    return [...rules].map(rule => {
+      if (rule.type === CSSRule.MEDIA_RULE) {
+        return window.matchMedia(rule.conditionText).matches ? snapshotStyles(rule.cssRules) : "";
+      }
+      const selector = rule.selectorText;
+      return selector === "body#notmeter-site.artifact-view" || selector === "body.artifact-view .mono" ||
+        selector?.includes("#artifact-surface") ? rule.cssText : "";
+    }).join("\n");
+  }
+
+  async function captureScoreboard() {
+    const banner = elements["artifact-round-summary"];
+    const grid = elements["artifact-overview-grid"];
+    const dashboard = elements["artifact-dashboard"];
+    const first = banner.getBoundingClientRect();
+    const width = Math.ceil(first.width) + 32;
+    const height = Math.round(grid.getBoundingClientRect().bottom - first.top) + 20;
+    const sheet = [...document.styleSheets].find(item => item.href === styleUrl.href);
+    const body = document.createElement("body");
+    body.id = "notmeter-site";
+    body.className = "artifact-view";
+    body.lang = document.documentElement.lang;
+    body.style.cssText = "margin:0;padding:10px 16px";
+    const original = document.getElementById("artifact-surface");
+    const surface = original.cloneNode(false);
+    const board = dashboard.cloneNode(false);
+    board.append(banner.cloneNode(true), dashboard.querySelector(".art-tools").cloneNode(true), grid.cloneNode(true));
+    board.querySelector("#artifact-match-query").setAttribute("value", elements["artifact-match-query"].value);
+    const source = [original, ...banner.querySelectorAll(".mono")];
+    const target = [surface, ...board.querySelectorAll(".art-banner .mono")];
+    source.forEach((node, index) => {
+      const live = getComputedStyle(node);
+      for (const key of ["fontFamily", "fontWeight", "fontSize", "lineHeight"]) target[index].style[key] = live[key];
+    });
+    surface.append(board);
+    body.append(surface);
+    const css = snapshotStyles(sheet.cssRules);
+    const background = getComputedStyle(banner).background;
+    const tower = background.match(/url\(["']?([^"')]+)/)?.[1];
+    const [imageUrl, fonts] = await Promise.all([tower ? snapshotAsset(tower) : "", snapshotFonts()]);
+    if (tower) board.firstElementChild.style.background = background.replace(tower, imageUrl);
+    const style = document.createElement("style");
+    style.textContent = `* { box-sizing:border-box } button, input { margin:0 } ${fonts}\n${css}`;
+    body.prepend(style);
+    const markup = new XMLSerializer().serializeToString(body);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+      <foreignObject width="100%" height="100%">${markup}</foreignObject></svg>`;
+    const image = await loadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
+    const scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1), 4096 / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve, reject) => canvas.toBlob(
+      blob => blob ? resolve(blob) : reject(new Error("snapshot PNG")), "image/png"));
   }
 
   function loadImage(source) {
@@ -1957,12 +1895,12 @@
     });
   }
 
-  function downloadBlob(blob) {
+  function downloadBlob(blob, round) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = state.selectedRoundKey === "current"
+    link.download = round === "current"
       ? "NotMeter-아티팩트-전체-서버.png"
-      : `NotMeter-아티팩트-${state.selectedRoundKey}.png`;
+      : `NotMeter-아티팩트-${round}.png`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1_000);
   }
