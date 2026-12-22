@@ -208,6 +208,14 @@
     "권성": "Brawler",
   };
   const DUNGEON_NAMES_EN = {
+    "arcanis-party": "Void Arkanis",
+    "arcanis-solo": "Void Arkanis · Solo",
+    "arcanis-normal": "Void Arkanis (Normal)",
+    "arcanis-hard": "Void Arkanis (Hard)",
+    "arcanis-normal-solo": "Void Arkanis · Solo (Normal)",
+    "arcanis-hard-solo": "Void Arkanis · Solo (Hard)",
+    "frostwind-canyon-3": "Frostwind Canyon (Stage 3)",
+    "nightmare-armael-10": "Nightmare — Forgotten Glory Armael (Stages 1–10)",
     "sorrow-snowfield-normal": "Snowfield of Sorrow (Normal)",
     "sorrow-snowfield-hard": "Snowfield of Sorrow (Hard)",
     "fire-temple-trial": "Trial: Fire Temple (Stage 16)",
@@ -221,6 +229,14 @@
     "nightmare-atheron-10": "Nightmare: Awakened Atheron (Stage 10)",
   };
   const DUNGEON_NAMES_ZH_TW = {
+    "arcanis-party": "空虛雅爾卡尼斯",
+    "arcanis-solo": "空虛雅爾卡尼斯・單人",
+    "arcanis-normal": "空虛雅爾卡尼斯（普通）",
+    "arcanis-hard": "空虛雅爾卡尼斯（困難）",
+    "arcanis-normal-solo": "空虛雅爾卡尼斯・單人（普通）",
+    "arcanis-hard-solo": "空虛雅爾卡尼斯・單人（困難）",
+    "frostwind-canyon-3": "霜風峽谷（第3階段）",
+    "nightmare-armael-10": "惡夢 — 遺忘榮耀阿爾瑪爾（第1–10階段）",
     "sorrow-snowfield-normal": "悲嘆雪原（普通）",
     "sorrow-snowfield-hard": "悲嘆雪原（困難）",
     "fire-temple-trial": "試煉：火之神殿（第16階段）",
@@ -252,11 +268,24 @@
   const FIRE_TEMPLE_STATISTICS_KEYS = ["fire-temple-trial", "fire-temple-trial-24"];
   const FIRE_TEMPLE_STAGE_GROUP = Object.freeze({ key: "fire-temple-stages", displayName: "시련: 불의 신전" });
   function isRetiredDungeon(key) {
-    return /^(?:urugugu-fanaticism(?:-normal|-hard|-solo)?|eracus-ruins-3)$/i.test(String(key || "").trim());
+    return /^(?:urugugu-fanaticism(?:-normal|-hard|-solo)?|eracus-ruins-3|nightmare-vellum-10)$/i.test(String(key || "").trim());
   }
+  const ARCANIS_GROUPS = [
+    {key:"arcanis-party",displayName:"공허의 아르카니스",keys:["arcanis-normal","arcanis-hard"]},
+    {key:"arcanis-solo",displayName:"공허의 아르카니스 1인",keys:["arcanis-normal-solo","arcanis-hard-solo"]},
+  ];
+  const ARMAEL_KEY = "nightmare-armael-10";
+  const DECEMBER_DUNGEONS = [
+    ...ARCANIS_GROUPS.flatMap(group => group.keys.map((key, index) => ({
+      key, displayName: group.displayName + (index ? "(어려움)" : "(보통)"),
+      bossNames: ["잠식된 휘드렐", "풀려난 아르모닉스"],
+    }))),
+    {key:"frostwind-canyon-3",displayName:"서리바람 협곡(3단계)",bossNames:["몰락한 왕 카이락","광풍의 투르칸","얼음눈의 키르카"]},
+    {key:"nightmare-armael-10",displayName:"악몽 — 잊힌 영광의 아르마엘(1–10단계)",bossNames:["잊힌 영광의 아르마엘"]},
+  ];
   const DOMESTIC_NOVEMBER_DUNGEONS = [
     {key:"sorrow-snowfield-hard",displayName:"비탄의 설원(어려움)",bossNames:["귀환자 트리톤","델트라스"]},
-    {key:"nightmare-vellum-10",displayName:"악몽 — 대필자 벨룸(1–10단계)",bossNames:["대필자 벨룸"]},
+    ...DECEMBER_DUNGEONS,
     {key:"fire-temple-trial",displayName:"시련: 불의 신전(16단계)",bossNames:["붉은불꽃 이그누스","검은연기 무르트","크로메데의 욕망"]},
     {key:"fire-temple-trial-24",displayName:"시련: 불의 신전(24단계)",bossNames:["붉은불꽃 이그누스","검은연기 무르트","크로메데의 욕망"]},
     {key:"training-dummy-60s",displayName:"훈련용 허수아비 (1분)",bossNames:["훈련용 허수아비"]},
@@ -273,6 +302,7 @@
   const FEATURED_DUNGEON_KEYS = [...SNOWFIELD_STATISTICS_KEYS, SNOWFIELD_DUNGEON.key, FIRE_TEMPLE_DUNGEON.key, "deus-research-hard", "noiran-legacy-4"];
   // Resolve display order by name so both old and current cache arrays remain compatible.
   const BOSS_PRESENTATION_NAMES = Object.freeze({
+    ...Object.fromEntries(DECEMBER_DUNGEONS.map(dungeon => [dungeon.key, dungeon.bossNames])),
     "sorrow-snowfield-normal": ["귀환자 트리톤", "델트라스 (2페이즈)"],
     "sorrow-snowfield-hard": ["귀환자 트리톤", "델트라스 (2페이즈)"],
     "deus-research-hard": ["감독관 그롬카스", "연구소장 자일러스", "오만의 아티엘"],
@@ -670,7 +700,7 @@
       rankingEntryPurpose: "버스 또는 전투력 격차가 큰 파티의 기록으로 인해 직업별 DPS 통계가 왜곡되는 것을 방지하기 위한 기준입니다.",
       rankingEntryRankerDisplayTitle: "딜미터기 랭커 표시",
       rankingEntryRankerDisplay: "상위 %는 nDPS 우선 설정에서 800K 미만은 전체 기간 nDPS, 800K 이상은 이번 주 nDPS를 우선 사용하고 nDPS가 없으면 DPS로 표시합니다. 랭커 효과는 800K 이상에서 주간 DPS·nDPS 중 더 높은 순위로 판정합니다. 1~5위는 움직이는 테두리와 닉네임 효과, 6~20위는 기존 테두리입니다. 전체 기간 순위는 효과 대상에서 제외되며 유효한 쿠폰 혜택은 유지됩니다.",
-      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터 집계합니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
+      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터 집계합니다. 공허의 아르카니스는 1인과 파티 기록을 따로 집계하며, 두 모드 모두 어려움에서만 랭킹 보상을 받습니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
       rankerGuideDiamondChip: "주간 특별 테두리 TOP 5",
       rankerGuideDiamondLabel: "움직이는 특수 테두리",
       rankerGuideDiamondTitle: "주간 DPS·nDPS TOP 5",
@@ -1209,7 +1239,7 @@
       rankingEntryPurpose: "This prevents carry runs and parties with very large CP gaps from distorting class DPS statistics.",
       rankingEntryRankerDisplayTitle: "Live meter ranker display",
       rankingEntryRankerDisplay: "With Prefer nDPS, Top % uses all-time nDPS below 800K CP and weekly nDPS at 800K CP or above, falling back to DPS when unavailable. Ranking effects require 800K CP and use your better weekly DPS or nDPS rank: 1–5 receive animation and nickname effects; 6–20 keep the existing frame. All-time ranks do not grant effects. Valid coupon benefits remain separate.",
-      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. Members with unknown CP are omitted from the CP comparison.",
+      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. Void Arkanis has separate solo and party rankings. Only Hard grants ranking rewards in either mode. Members with unknown CP are omitted from the CP comparison.",
       rankerGuideDiamondChip: "Weekly animated frame · TOP 5",
       rankerGuideDiamondLabel: "ANIMATED BORDER",
       rankerGuideDiamondTitle: "Weekly DPS or nDPS · TOP 5",
@@ -2473,6 +2503,12 @@
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
     const original = String(value || "").trim();
     const dungeonNames = {
+      "잠식된 휘드렐": ["Consumed Huidrelle", "被蠶食的惠德瑞"],
+      "풀려난 아르모닉스": ["Unleashed Armonix", "被釋放的阿爾莫尼斯"],
+      "몰락한 왕 카이락": ["Fallen King Kairak", "沒落之王凱伊拉"],
+      "광풍의 투르칸": ["Tailwind Turkan", "狂風圖爾坎"],
+      "얼음눈의 키르카": ["Khirka the Glacier", "冰雪奇爾卡"],
+      "잊힌 영광의 아르마엘": ["Forgotten Glory Armael", "遺忘榮耀阿爾瑪爾"],
       "기록하는 자 리피카": ["Scribe Lipika", "記錄之人利皮卡"],
       "탐식의 쿠르바스": ["Gluttonous Khurbas", "貪食庫爾巴絲"],
       "폭군 울마르": ["Tyrant Ulmar", "暴君沃馬爾"],
@@ -2553,6 +2589,7 @@
 
   globalThis.NotMeterStatsLocalization = Object.freeze({
     gameName: localizeGameName,
+    rankingDungeon: (key, name) => DECEMBER_DUNGEONS.some(item => item.key === key) ? fullOverallDungeonName(key, name) : "",
     ready: ensureLocaleGameData,
     recordDungeon(value) {
       if (state.locale === "ko") return localizeGameName(value, "map");
@@ -2665,6 +2702,8 @@
   });
 
   function applyDungeonSelection(dungeonKey) {
+    const arcanis = ARCANIS_GROUPS.find(group => group.key === dungeonKey);
+    if (arcanis) dungeonKey = arcanis.keys[state.dungeonKey.startsWith("arcanis-normal") ? 0 : 1];
     if (dungeonKey === FIRE_TEMPLE_STAGE_GROUP.key || dungeonKey === FIRE_TEMPLE_STATISTICS_KEYS[1]) dungeonKey = FIRE_TEMPLE_STATISTICS_KEYS[0];
     const globalGroup = GLOBAL_DIFFICULTY_GROUPS.find(group => group.key === dungeonKey);
     if (globalGroup) dungeonKey = globalGroup.keys.at(-1);
@@ -5256,7 +5295,7 @@
   function readCpRankWorker(url, force, options, signal = null) {
     signal?.throwIfAborted();
     return new Promise((resolve, reject) => {
-      const worker = new Worker("./assets/cp-rank-reader.js?v=20261115-character-stage");
+      const worker = new Worker("./assets/cp-rank-reader.js?v=20261223-client-141");
       let timeout;
       let settled = false;
       const finish = (error, result) => {
@@ -6046,7 +6085,9 @@
     if (domesticNovemberRanking()) {
       return [SNOWFIELD_DUNGEON, ...dungeons.filter(dungeon =>
         DOMESTIC_NOVEMBER_KEYS.includes(dungeon.key) && !SNOWFIELD_STATISTICS_KEYS.includes(dungeon.key) && dungeon.key !== FIRE_TEMPLE_STATISTICS_KEYS[1])
-        .map(dungeon => dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? FIRE_TEMPLE_STAGE_GROUP : dungeon)];
+        .filter(dungeon => !ARCANIS_GROUPS.some(group => group.keys[1] === dungeon.key))
+        .map(dungeon => dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? FIRE_TEMPLE_STAGE_GROUP :
+          ARCANIS_GROUPS.find(group => group.keys[0] === dungeon.key) || dungeon)];
     }
     const snowfield = dungeons.some(dungeon => SNOWFIELD_STATISTICS_KEYS.includes(dungeon.key))
       ? SNOWFIELD_DUNGEON
@@ -6059,8 +6100,9 @@
 
   function renderDungeonFilterButtons() {
     const dungeons = dungeonFilterItems();
-    const globalGroup = isGlobalRanking() && GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.includes(state.dungeonKey));
-    const selectedKey = domesticNovemberRanking() && FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) ? FIRE_TEMPLE_STAGE_GROUP.key : globalGroup ? globalGroup.key : SNOWFIELD_STATISTICS_KEYS.includes(state.dungeonKey)
+    const groups = isGlobalRanking() ? GLOBAL_DIFFICULTY_GROUPS : domesticNovemberRanking() ? ARCANIS_GROUPS : [];
+    const activeGroup = groups.find(group => group.keys.includes(state.dungeonKey));
+    const selectedKey = domesticNovemberRanking() && FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) ? FIRE_TEMPLE_STAGE_GROUP.key : activeGroup ? activeGroup.key : SNOWFIELD_STATISTICS_KEYS.includes(state.dungeonKey)
       ? SNOWFIELD_DUNGEON.key : state.dungeonKey;
     const fragment = document.createDocumentFragment();
     for (const dungeon of dungeons) {
@@ -6077,7 +6119,7 @@
       const label = document.createElement("span");
       label.textContent = dungeonName(dungeon);
       button.append(label);
-      if (dungeon.key === SNOWFIELD_DUNGEON.key || dungeon.key === FIRE_TEMPLE_DUNGEON.key || SNOWFIELD_STATISTICS_KEYS.includes(dungeon.key)) {
+      if (ARCANIS_GROUPS.includes(dungeon) || DECEMBER_DUNGEONS.some(item => item.key === dungeon.key)) {
         const badge = document.createElement("b");
         badge.className = "feature-new-badge dungeon-new-badge";
         badge.textContent = "NEW";
@@ -6097,7 +6139,7 @@
     const global = isGlobalRanking();
     const trial = !global && domesticNovemberRanking() && FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey);
     const keys = trial ? [] : global ? (GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.includes(state.dungeonKey))?.keys || []) :
-      domesticNovemberRanking() ? ["sorrow-snowfield-hard"] : SNOWFIELD_STATISTICS_KEYS;
+      domesticNovemberRanking() ? ARCANIS_GROUPS.find(group => group.keys.includes(state.dungeonKey))?.keys || ["sorrow-snowfield-hard"] : SNOWFIELD_STATISTICS_KEYS;
     control.hidden = domesticChapterPaused() || !keys.includes(state.dungeonKey);
     const fragment = document.createDocumentFragment();
     if (!control.hidden) {
@@ -6115,7 +6157,7 @@
         button.textContent = global && key.startsWith("global-sunken-temple-") ? trialStageLabel(key.slice(-1))
           : trial ? trialStageLabel(key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? "16" : "24") : global
           ? globalThis.NotMeterGlobalRanking.label(globalThis.NotMeterGlobalRanking.catalog.raidDifficultyNames[key.endsWith("-hard") ? "hard" : "normal"])
-          : t(key.endsWith("-hard") ? "difficultyHard" : "difficultyNormal");
+          : t(/-hard(?:-solo)?$/.test(key) ? "difficultyHard" : "difficultyNormal");
         fragment.append(button);
       }
     }
@@ -7389,7 +7431,7 @@
       return name ? [localizeBossName(name) || globalThis.NotMeterI18n.game(name, state.locale),
         globalThis.NotMeterCharacterCombat.stageLabel(placement, state.locale)].filter(Boolean).join(" · ") : "";
     }
-    const staged = ["fire-temple-trial", "nightmare-vellum-10"].includes(placement.dungeonKey);
+    const staged = placement.dungeonKey === "fire-temple-trial" || placement.dungeonKey === ARMAEL_KEY;
     if (dungeon.bossNames.length === 1 && !staged) return localizeBossName(dungeon.bossNames[0]);
     const ranking = data.classRankings?.[placement.dungeonKey] || await ensureClassRankingCache(placement.dungeonKey);
     const allTime = ranking.views.find(view => !view.webPeriod && Number(view.bossIndex) === 0 &&
@@ -7592,6 +7634,8 @@
   }
 
   function fullOverallDungeonName(dungeonKey, displayName) {
+    const december = DECEMBER_DUNGEONS.find(item => item.key === dungeonKey);
+    if (december) return dungeonName(december);
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
     if (SUPPORTED_LOCALES.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(displayName || DUNGEON_NAMES_EN[dungeonKey] || dungeonKey, locale);
     const names = locale === "en"
@@ -7895,7 +7939,7 @@
   }
 
   function usesCombatTimeRanking(dungeonKey = state.dungeonKey) {
-    return dungeonKey === "nightmare-atheron-10" || dungeonKey === "nightmare-vellum-10" || dungeonKey === "global-nightmare-kaisinel-10";
+    return dungeonKey === "nightmare-atheron-10" || dungeonKey === ARMAEL_KEY || dungeonKey === "global-nightmare-kaisinel-10";
   }
 
   function formatBattleDuration(seconds, dungeonKey = state.dungeonKey) {
@@ -7947,8 +7991,8 @@
     const bins = distribution.bins;
     const byTime = usesCombatTimeRanking();
     if (byTime ? distribution.metric !== "clearTimeMs" : distribution.metric != null) return null;
-    const low = state.dungeonKey === "nightmare-vellum-10" ? 1 : 16;
-    const high = state.dungeonKey === "nightmare-vellum-10" ? 10 : 24;
+    const low = byTime ? 1 : 16;
+    const high = byTime ? 10 : 24;
     let count = 0;
     for (let i = 0; i < bins.length; i += 3) {
       const [stage, dps, frequency] = bins.slice(i, i + 3);
@@ -8217,7 +8261,7 @@
 
   let homepageRecords = [];
   function isRunScoreDungeon(dungeon) {
-    return !isGlobalRanking() && !domesticNovemberRanking() && dungeon?.key === "eracus-ruins-3";
+    return domesticNovemberRanking() && dungeon?.key === "frostwind-canyon-3";
   }
 
   function scoreBossIndex() {
@@ -9239,7 +9283,7 @@
   let detailStigmaLoad;
   function loadDetailStigma() {
     if (globalThis.NotMeterStigmaTraits || detailStigmaLoad) return;
-    detailStigmaLoad = import("./stigma-trait-data.js?v=20261209-regional-traits")
+    detailStigmaLoad = import("./stigma-trait-data.js?v=20261223-client-141")
       .then(() => import("./stigma-traits.js?v=20261218-ww-traits"))
       .then(() => {
         if (state.selectedDetail) renderCombatDetail();
@@ -9791,7 +9835,7 @@
 
   async function loadIconAtlases() {
     await Promise.all([
-      ["skill", "20261114-kr-class-buffs"], ["buff", "20261216-client-buffs"],
+      ["skill", "20261223-client-141"], ["buff", "20261223-client-141"],
     ].map(([type, version]) => {
       if (state.iconAtlases[type]) return;
       if (iconAtlasLoads.has(type)) return iconAtlasLoads.get(type);
@@ -9886,7 +9930,7 @@
     }
     const column = index % Number(manifest.columns);
     const row = Math.floor(index / Number(manifest.columns));
-    element.style.backgroundImage = `url("./assets/icons/${type}-atlas.png?v=20261216-client-buffs")`;
+    element.style.backgroundImage = `url("./assets/icons/${type}-atlas.png?v=20261223-client-141")`;
     element.style.backgroundSize =
       `${Number(manifest.columns) * size}px ${Number(manifest.rows) * size}px`;
     element.style.backgroundPosition = `${-column * size}px ${-row * size}px`;
@@ -10954,9 +10998,10 @@
     // The two Fire Temple cache keys share the same bosses and stage ranking.
     return DOMESTIC_NOVEMBER_DUNGEONS.filter(dungeon =>
       dungeon.key !== "training-dummy-60s" &&
+      !ARCANIS_GROUPS.some(group => group.keys[0] === dungeon.key) &&
       dungeon.key !== FIRE_TEMPLE_STATISTICS_KEYS[1]).map(dungeon => {
       const names = dungeon.key === "sorrow-snowfield-hard" ? SNOWFIELD_BOSS_NAMES : dungeon.bossNames;
-      const staged = dungeon.key === "nightmare-vellum-10" || dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0];
+      const staged = dungeon.key === ARMAEL_KEY || dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0];
       return {
         name: dungeonName(dungeon),
         bosses: names.map(name => localizeGameName(name, "mob")).join(" · "),
@@ -11022,19 +11067,19 @@
   function usesStageRanking() {
     if (state.dungeonKey === "global-nightmare-kaisinel-10") return true;
     return !isGlobalRanking() && !archivedRanking() &&
-      (FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) || state.dungeonKey === "nightmare-vellum-10");
+      (FIRE_TEMPLE_STATISTICS_KEYS.includes(state.dungeonKey) || state.dungeonKey === ARMAEL_KEY);
   }
 
   function rankingTrialStage(player) {
     if (state.dungeonKey === "global-nightmare-kaisinel-10")
       return player?.mobCode >= 2980130 && player.mobCode <= 2980139 ? player.mobCode - 2980129 : 0;
     const stage = player?.trialStage;
-    const vellum = state.dungeonKey === "nightmare-vellum-10";
-    return Number.isSafeInteger(stage) && stage >= (vellum ? 1 : 16) && stage <= (vellum ? 10 : 24) ? stage : 0;
+    const nightmare = state.dungeonKey === ARMAEL_KEY;
+    return Number.isSafeInteger(stage) && stage >= (nightmare ? 1 : 16) && stage <= (nightmare ? 10 : 24) ? stage : 0;
   }
 
   function stageRankingLabel(order = false, dungeonKey = state.dungeonKey) {
-    if (dungeonKey !== "nightmare-vellum-10" && dungeonKey !== "global-nightmare-kaisinel-10") return fireTempleRankingLabel(order);
+    if (dungeonKey !== ARMAEL_KEY && dungeonKey !== "global-nightmare-kaisinel-10") return fireTempleRankingLabel(order);
     if (!order) return trialStageLabel("1–10");
     const labels = {
       ko: "단계 높은 순 · 같은 단계는 최단 처치 시간순",
@@ -11071,8 +11116,8 @@
 
   function dungeonName(dungeon) {
     const locale = globalThis.NotMeterI18n?.gameLocale(state.locale) || state.locale;
-    if (dungeon?.key === "nightmare-vellum-10" && !archivedRanking()) {
-      const boss = locale === "ko" ? "대필자 벨룸" : locale === "zh-TW" ? "代筆人貝盧姆" : "Scribe Vellum";
+    if (dungeon?.key === ARMAEL_KEY && !archivedRanking()) {
+      const boss = localizeGameName("잊힌 영광의 아르마엘", "mob");
       const translated = globalThis.NotMeterI18n.game("악몽", locale);
       const category = locale === "ko" || translated !== "악몽" ? translated : locale === "zh-TW" ? "惡夢" : "Nightmare";
       return `${category} — ${boss} (${stageRankingLabel(false, dungeon.key)})`;

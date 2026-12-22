@@ -67,7 +67,7 @@
     "setup-guide": "contributionStats", "stat-efficiency": "statEfficiencyCalculator", "field-boss": "fieldBoss",
     artifact: "artifactStatus", optimization: "optimization",
   };
-  const order = ["sorrow-snowfield", "nightmare-vellum-10", "fire-temple-stages", "deus-research-hard", "noiran-legacy-4", "fire-temple-trial",
+  const order = ["sorrow-snowfield", "arcanis-party", "arcanis-solo", "frostwind-canyon-3", "nightmare-armael-10", "fire-temple-stages", "deus-research-hard", "noiran-legacy-4", "fire-temple-trial",
     "fallen-deva-hard", "abyss-horn-4", "nightmare-atheron-10", "training-dummy-60s"];
   const hues = { 마도성: 300, 살성: 15, 호법성: 70, 궁성: 150, 검성: 200, 수호성: 240, 정령성: 180, 치유성: 95, 권성: 28 };
   const hue = job => 'oklch(0.74 0.12 ' + (hues[job] ?? 28) + ')';
@@ -261,7 +261,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261222-ranking-retirement">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-client-141">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -501,12 +501,15 @@
       const text = element.firstElementChild.textContent;
       const parts = text.match(/^(.+?)\s*[（(]([^）)]+)[）)]$/);
       const raidDifficulty = globalThis.NotMeterGlobalRanking?.catalog.raidDifficultyNames;
+      const nightmare = key === "nightmare-armael-10";
       const diff = key === "global-rudra-difficulty" ? [raidDifficulty.normal, raidDifficulty.hard].map(globalThis.NotMeterGlobalRanking.label).join(" · ")
+        : key === "arcanis-party" || key === "arcanis-solo" ? [tr("difficultyNormal"), tr("difficultyHard")].join(" · ")
+        : nightmare ? (({ko:"아르마엘", "zh-TW":"阿爾瑪爾"}[locale] || "Armael") + " · " + api.trialStageLabel("1–10"))
         : key === "fire-temple-stages" ? api.fireTempleRankingLabel()
         : key === "sorrow-snowfield" ? (snapshot?.chapter === "1-2" ? tr("difficultyHard") : label("보통 · 어려움", "Normal · Hard"))
         : parts?.[2] ||
         (key === "nightmare-atheron-10" ? label("각성한 아테론 10단계", "Awakened Atheron · Stage 10") : "");
-      return { key, runScoreDungeon: element.dataset.runScoreDungeon === "true", text: key === "nightmare-vellum-10" ? tr("rankerDungeonNightmareTitle") : parts?.[1] || text, diff, active: element.getAttribute("aria-checked") === "true",
+      return { key, runScoreDungeon: element.dataset.runScoreDungeon === "true", text: nightmare ? tr("rankerDungeonNightmareTitle") : parts?.[1] || text, diff, active: element.getAttribute("aria-checked") === "true",
         tag: key.includes("nightmare") ? label("시간순", "By time") : key.includes("dummy") ? label("랭킹 전용", "Rankings only") : "" };
     });
   }
@@ -628,7 +631,7 @@
     const region = snapshot.service === "Global" ? label("글로벌", "Global") : label("한국 · 대만", "KR · TW");
     distributionHeader(snapshot.stageBased ? words()[3] : locale === "ko" ? "직업별 " + metric + " 분포" : metric + " · " + words()[3],
       [region, currentBoss, cpLabel(), period], snapshot.stageBased);
-    const limit = snapshot.stageBased ? (snapshot.dungeon === "nightmare-vellum-10" ? 10 : 24) : Math.max(1, ...rows.map(row => row.max || 0)) * 1.04;
+    const limit = snapshot.stageBased ? (snapshot.timeBased ? 10 : 24) : Math.max(1, ...rows.map(row => row.max || 0)) * 1.04;
     const peak = Math.max(1, ...rows.map(row => row.p10));
     const targetStep = snapshot.stageBased ? 2 : Math.max(limit / 5, limit > 400000 ? 100000 : 50000);
     const unit = 10 ** Math.floor(Math.log10(targetStep));
@@ -891,7 +894,7 @@
       <div class="t20-ctx${merged ? " all" : ""}"><span class="t20-ctx-l">${esc(label("기준 보스", "Boss scope"))}</span>
         <b>${snapshot.boss ? `<i class="t20-bdot" style="background:${bossColor(snapshot.boss)}"></i>` : ""}${esc(merged
           ? (locale === "ko" ? "전체 보스 " + bosses.length + "개 통합" : label("전체 보스", "All bosses")) : currentBoss)}</b>
-        <small>${[dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
+        <small>${[dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.key?.startsWith("arcanis-") ? tr(snapshot.dungeon.startsWith("arcanis-hard") ? "difficultyHard" : "difficultyNormal") : dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
         ${merged && top ? `<div class="t20-mix"><span class="t20-mixbar">${counts.filter(boss => boss.count).map(boss => `<i style="flex:${boss.count};background:${bossColor(boss.index)}"></i>`).join("")}</span>
           <div class="t20-mixleg">${counts.map(boss => button("only-boss", boss.index, "<i></i>" + esc(boss.name) + '<span class="mono">' + boss.count + '</span>',
             onlyBoss === boss.index, `style="--c:${bossColor(boss.index)}" ${boss.count ? "" : "disabled"}`)).join("")}</div></div>` : ""}

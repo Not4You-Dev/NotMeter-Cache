@@ -110,7 +110,25 @@
       "Some reductions are unattributed. Personal totals include only confirmed contributions."
     ]
   };
-  function guardModel(guard, durationSeconds) {
+  function soloEncounter(options) {
+    const record = options?.record;
+    if (!Array.isArray(record?.players) || record.players.length !== 1 ||
+        ![0, 1].includes(Number(record.partySize ?? 0)) || record.supportPlayers?.length ||
+        !(Number(options.detail?.actorId) > 0) ||
+        Number(record.players[0]?.actorId) !== Number(options.detail.actorId)) return false;
+    const bossDungeon = String(record.bossKey || "").split(":")[0];
+    const key = options.dungeonKey || record.dungeonKey || bossDungeon;
+    if (record.soloGuardExcluded || record.unattributedSummonDamage || record.pendingSummonDamage?.length ||
+        (record.dungeonKey && record.dungeonKey !== key) ||
+        (bossDungeon && bossDungeon !== key)) return false;
+    const code = Number(record.mobCode || options.mobCode || 0);
+    if (!Number.isInteger(code)) return false;
+    const map = Number(record.mapId || 0);
+    if (key === "arcanis-normal-solo") return map === 600182 && (code === 2300373 || code === 2300369);
+    if (key === "arcanis-hard-solo") return map === 600183 && (code === 2300490 || code === 2300472);
+    return key === "nightmare-armael-10" && (!map || map === 200003) && code >= 2980360 && code <= 2980369;
+  }
+  function guardModel(guard, durationSeconds, options) {
     if (!guard || !integer(guard.total, 140737488289792) || !guard.total || !integer(guard.amount, guard.total) ||
         !integer(guard.unassigned, guard.total - guard.amount) || !Array.isArray(guard.rounds) || guard.rounds.length > 128) return null;
     let { amount, total, unassigned } = guard, last = 0;
@@ -123,9 +141,16 @@
       unassigned -= row.unassigned;
       last = row.milliseconds;
     }
-    return amount + unassigned <= total ? guard : null;
+    if (amount + unassigned > total) return null;
+    // Historical records can have unmatched reductions. Never treat a single
+    // visible row in an ordinary dungeon as proof of a solo encounter.
+    if (guard.unassigned > 0 && guard.amount + guard.unassigned === guard.total && soloEncounter(options)) {
+      return { ...guard, amount: guard.total, unassigned: 0,
+        rounds: guard.rounds.map(row => ({ ...row, amount: row.total, unassigned: 0 })) };
+    }
+    return guard;
   }
-  function model(analysis, durationSeconds, totalDamage) {
+  function model(analysis, durationSeconds, totalDamage, options) {
     if (!analysis || analysis.version !== 1 || !Array.isArray(analysis.phases) || analysis.phases.length > 128 ||
         !Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > 86400 || !integer(totalDamage)) return null;
     let previousEnd = 0, damage = 0, milliseconds = 0;
@@ -152,7 +177,7 @@
         skills: [...phase.skills].sort((a, b) => b.damage - a.damage || b.hitCount - a.hitCount || a.skillCode - b.skillCode) });
       previousEnd = phase.endMilliseconds; damage += phase.damage; milliseconds += duration;
     }
-    return { phases, damage, milliseconds, guard: guardModel(analysis.guard, durationSeconds), dps: milliseconds > 0 ? damage * 1000 / milliseconds : null,
+    return { phases, damage, milliseconds, guard: guardModel(analysis.guard, durationSeconds, totalDamage > 0 ? options : null), dps: milliseconds > 0 ? damage * 1000 / milliseconds : null,
       partial: analysis.complete !== true || phases.some(phase => phase.partial) };
   }
   function element(tag, className, content) {
@@ -175,7 +200,7 @@
     host.replaceChildren();
     tabs.replaceChildren();
     tabs.onkeydown = null;
-    const data = options.unavailable ? null : model(options.detail?.groggyAnalysis, Number(options.record?.durationSeconds), Number(options.detail?.totalDamage));
+    const data = options.unavailable ? null : model(options.detail?.groggyAnalysis, Number(options.record?.durationSeconds), Number(options.detail?.totalDamage), options);
     host.hidden = true;
     tabs.hidden = !data;
     full.hidden = heading.hidden = false;

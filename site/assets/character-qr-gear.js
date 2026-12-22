@@ -108,7 +108,7 @@
     const tables = new Map();
     const stones = new Map();
     for (const [order, [id, boost, names]] of labels.stones.entries()) {
-      const option = { name: names[target] || names[1], boost, order, defense: defense.has(id) };
+      const option = { id, name: names[target] || names[1], boost, order, defense: defense.has(id) };
       for (const term of [id, ...names]) {
         if (term) stones.set(key(term), option);
       }
@@ -350,7 +350,9 @@
       const name = option ? option.name : translate(entry.Name, domain, "arcana");
       const label = el("span", "stat", name);
       if (entry.Added) label.append(el("small", "active", ui.added));
-      const value = text(entry.Value);
+      const raw = text(entry.Value);
+      const value = option?.id === "AmplifyFrontBackAttack" && /^[+-]?\d+$/.test(raw)
+        ? (Number(raw) > 0 ? "+" : "") + Number(raw) / 100 + "%" : raw;
       const split = value.indexOf(" (");
       const amount = el("b", "amount", split > 0 ? value.slice(0, split) : value);
       if (split > 0) amount.append(el("span", "bonus", value.slice(split)));

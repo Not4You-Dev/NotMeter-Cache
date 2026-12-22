@@ -153,17 +153,17 @@
     "ko": {
       rankingEntrySpread: "파티 최고 CP보다 200,000 이상 낮은 캐릭터만 개인 랭킹에서 제외됩니다. 누가 기록을 올려도 기준은 같으며, 전투 상세에는 모든 참여자의 CP·피해량·스킬 내역이 남습니다.",
       rankingEntryCalculation: "최고 CP가 {highest}이면 {excluded}은 제외되고, {included}은 등록 대상입니다.",
-      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터 집계합니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
+      rankingEntryNote: "일반 던전은 5인 이상이 참여한 보스 처치 기록을 집계합니다. 악몽은 1인부터 집계합니다. 공허의 아르카니스는 1인과 파티 기록을 따로 집계하며, 두 모드 모두 어려움에서만 랭킹 보상을 받습니다. CP를 알 수 없는 파티원은 차이 계산에서 제외합니다.",
     },
     "en": {
       rankingEntrySpread: "Only characters at least 200,000 CP below the party’s highest known CP are excluded from individual rankings. The uploader does not affect eligibility. Fight details retain every participant’s CP, damage and skills.",
       rankingEntryCalculation: "If the highest CP is {highest}, a character at {excluded} is excluded. At {included} the character qualifies for this rule.",
-      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. Members with unknown CP are omitted from the CP comparison.",
+      rankingEntryNote: "Regular dungeons require a confirmed boss kill with at least five participants. Nightmare accepts solo kills. Void Arkanis has separate solo and party rankings. Only Hard grants ranking rewards in either mode. Members with unknown CP are omitted from the CP comparison.",
     },
     "zh-TW": {
       rankingEntrySpread: "只有比隊伍已知最高 CP 低至少 200,000 的角色會被排除於個人排行榜。由誰上傳都適用相同規則，戰鬥詳情仍會保留所有參戰者的 CP、傷害及技能紀錄。",
       rankingEntryCalculation: "若隊伍最高 CP 為 {highest}，CP {excluded} 的角色不列入，{included} 則符合此條件。",
-      rankingEntryNote: "一般副本須有至少 5 人參戰並確認擊殺首領。惡夢可單人完成。CP 未知的隊員不參與戰力差計算。",
+      rankingEntryNote: "一般副本須有至少 5 人參戰並確認擊殺首領。惡夢可單人完成。空虛雅爾卡尼斯的單人與隊伍排名分開計算，兩種模式皆僅限困難難度可獲得排名獎勵。CP 未知的隊員不參與戰力差計算。",
     },
     "ja-JP": {
       rankingEntrySpread: "パーティ内で確認できた最高CPより200,000以上低いキャラクターだけが個人ランキングの対象外です。投稿者が誰でも判定は同じです。戦闘詳細には全員のCP・ダメージ・スキルが残ります。",

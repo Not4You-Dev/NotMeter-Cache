@@ -111,7 +111,7 @@
 
   function rankingStage(row) {
     const stage = row?.trialStage;
-    const range = row?.dungeonKey === "fire-temple-trial" ? [16, 24] : row?.dungeonKey === "nightmare-vellum-10" ? [1, 10] : null;
+    const range = row?.dungeonKey === "fire-temple-trial" ? [16, 24] : ["nightmare-vellum-10", "nightmare-armael-10"].includes(row?.dungeonKey) ? [1, 10] : null;
     return range && Number.isSafeInteger(stage) && stage >= range[0] && stage <= range[1] ? stage : 0;
   }
 
@@ -201,7 +201,7 @@
         const player = visible ? regionalPlayer(row, ranking, row) : null;
         if (player) row.trialStage = rankingStage({ ...row, trialStage: player.trialStage });
         let lookup = String(player?.Q || "");
-        if ((!lookup || (["fire-temple-trial", "nightmare-vellum-10"].includes(key) && !rankingStage(row))) && loadRankChunk && Number.isInteger(row.bossIndex) && row.bossIndex > 0) {
+        if ((!lookup || (["fire-temple-trial", "nightmare-vellum-10", "nightmare-armael-10"].includes(key) && !rankingStage(row))) && loadRankChunk && Number.isInteger(row.bossIndex) && row.bossIndex > 0) {
           const resolve = async () => {
             const exact = regionalRankPlayer(row, await readChunk(row));
             const value = /^[0-9a-f]{64}$/.test(exact?.Q || "") ? exact.Q : "";
@@ -209,7 +209,7 @@
             row.detailResolved = true;
             return value;
           };
-          if (visible && !["fire-temple-trial", "nightmare-vellum-10"].includes(key)) {
+          if (visible && !["fire-temple-trial", "nightmare-vellum-10", "nightmare-armael-10"].includes(key)) {
             row.detailLookupLoad = resolve;
           } else {
             const exact = regionalRankPlayer(row, await readChunk(row));

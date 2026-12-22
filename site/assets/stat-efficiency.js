@@ -173,6 +173,18 @@
   const resistanceByRegion = Object.fromEntries(Object.entries(calculator.profiles).map(([key, profile]) => [key, profile.bossHardHitResistancePercent]));
 
   globalThis.NotMeterI18n?.extend(TEXT, "stat-efficiency");
+  const frontBackAmp = {
+    "ko": "전후방 피해 증폭",
+    "en": "Front/Back Attack Damage Boost",
+    "zh-TW": "前後方傷害增幅",
+    "ja-JP": "前後方ダメージ増幅",
+    "de-DE": "Schadensverstärkung (frontal/rückseitig)",
+    "fr-FR": "Boost de DGT de face/dans le dos",
+    "es-ES": "Amplificación de Daño Frontal y Trasero",
+    "pt-BR": "Amplificação de Dano Frontal e pelas Costas",
+    "ru-RU": "Усиление урона спереди и сзади",
+    "vi": "Tăng sát thương phía trước/sau",
+  };
   const regionCopy = {
     ko: ["게임 서버", "플레이하는 서버를 선택하세요. 붙여넣은 스탯은 그대로 유지됩니다.", "한국 · 대만", "글로벌", "{stat}: 1당 +{growth}%p", "{stats}: 1당 +{growth}%p", "{stat}: {value}%"],
     en: ["Game server", "Choose the server you play on. Your pasted stats stay unchanged.", "Korea · Taiwan", "Global", "+{growth}%p {stat} per point", "{stats}: +{growth}%p per point", "{stat}: {value}%"],
@@ -234,12 +246,17 @@
   }
 
   function t(key, values = {}) {
+    if (key === "frontBackAmp") return frontBackAmp[locale] || frontBackAmp.en;
     let text = TEXT[locale]?.[key] || TEXT.ko[key] || key;
     for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, String(value));
     return text;
   }
 
   function applyLocale() {
+    surface.querySelectorAll("[data-stat-region]").forEach(label => {
+      label.hidden = label.dataset.statRegion !== region;
+      label.querySelector("input").disabled = label.hidden;
+    });
     const growthStats = { powerGrowth: "attackIncrease", destructionGrowth: "attackIncrease", justiceGrowth: "perfect", wisdomGrowth: "hardHit" };
     surface.querySelectorAll("[data-stat-i18n]").forEach(element => {
       const key = element.dataset.statI18n;
@@ -344,7 +361,7 @@
   function renderFieldStates() {
     let changed = 0;
     for (const input of optionFields) {
-      const active = Number(input.value) !== 0;
+      const active = !input.disabled && Number(input.value) !== 0;
       input.closest(".se3-f").classList.toggle("on", active);
       if (active) changed++;
     }
@@ -381,12 +398,14 @@
   }
 
   function value(name) {
-    return numeric(Object.fromEntries(new FormData(form)), name);
+    const field = form.elements.namedItem(name);
+    return field && !field.disabled ? numeric(field, "value") : 0;
   }
 
   function applyClipboardProfile(profile) {
     document.getElementById("stat-job").value = String(profile.jobName || "").trim();
     for (const name of BASELINE_INPUTS) setField(name, numeric(profile, name));
+    setField("frontBackDamageAmplificationPercent", numeric(profile, "frontBackDamageAmplificationPercent"));
     baselineDivine = Object.fromEntries(["power", "destruction", "justice", "wisdom"].map(name => [name, numeric(profile, name)]));
     importedJob = String(profile.jobName || "").trim();
     importState = "success";
@@ -396,6 +415,8 @@
   }
 
   function requestPayload() {
+    const sharedBoost = region === "KR_TW" ? value("frontBackDamageAmplificationPercent") : 0;
+    const sharedDelta = region === "KR_TW" ? value("deltaFrontBackDamageBoostPercent") : null;
     if (!baselineDivine) {
       baselineDivine = { power: value("power"), destruction: value("destruction"), justice: value("justice"), wisdom: value("wisdom") };
     }
@@ -409,7 +430,8 @@
       damageAmplificationPercent: value("damageAmplificationPercent"), weaponDamageAmplificationPercent: value("weaponDamageAmplificationPercent"),
       pveDamageAmplificationPercent: value("pveDamageAmplificationPercent"), bossDamageAmplificationPercent: value("bossDamageAmplificationPercent"),
       criticalDamageAmplificationPercent: value("criticalDamageAmplificationPercent"), perfectPercent: value("perfectPercent"), hardHitPercent: value("hardHitPercent"),
-      frontDamageAmplificationPercent: value("frontDamageAmplificationPercent"), backDamageAmplificationPercent: value("backDamageAmplificationPercent"),
+      frontDamageAmplificationPercent: value("frontDamageAmplificationPercent") + sharedBoost,
+      backDamageAmplificationPercent: value("backDamageAmplificationPercent") + sharedBoost,
       raceDamageAmplificationPercent: 0, criticalChancePercent: value("criticalChancePercent"), frontAttackRatePercent: value("frontAttackRatePercent"),
       backAttackRatePercent: value("backAttackRatePercent"), attackType: String(form.elements.namedItem("attackType")?.value || "none"),
       combatAttackIncreasePercent: 0, partyDamageAmplificationPercent: 0, bossDamageTolerancePercent: 0,
@@ -420,8 +442,9 @@
         attackIncreasePercent: value("deltaAttackIncreasePercent") + divine.attackIncreasePercent,
         damageBoostPercent: value("deltaDamageBoostPercent"), weaponDamageBoostPercent: value("deltaWeaponDamageBoostPercent"),
         criticalDamageBoostPercent: value("deltaCriticalDamageBoostPercent"), perfectPercent: value("deltaPerfectPercent") + divine.perfectPercent,
-        smitePercent: value("deltaSmitePercent") + divine.smitePercent, frontDamageBoostPercent: value("deltaFrontDamageBoostPercent"),
-        backDamageBoostPercent: value("deltaBackDamageBoostPercent"),
+        smitePercent: value("deltaSmitePercent") + divine.smitePercent,
+        frontDamageBoostPercent: sharedDelta ?? value("deltaFrontDamageBoostPercent"),
+        backDamageBoostPercent: sharedDelta ?? value("deltaBackDamageBoostPercent"),
       },
     };
   }
@@ -517,7 +540,16 @@
       const heading = document.createElement("h4");
       heading.textContent = t(title);
       section.append(heading);
-      const effects = result.effects.filter(effect => effect.unit === unit).sort((a, b) => b.gainPercent - a.gainPercent);
+      const effects = result.effects.filter(effect => effect.unit === unit);
+      if (region === "KR_TW") {
+        const directional = effects.filter(effect => ["frontDamageAmplification", "backDamageAmplification"].includes(effect.key));
+        if (directional.length === 2) {
+          effects.splice(effects.indexOf(directional[1]), 1);
+          effects[effects.indexOf(directional[0])] = { ...directional[0], key: "frontBackAmp",
+            gainPercent: Math.max(...directional.map(effect => effect.gainPercent)) };
+        }
+      }
+      effects.sort((a, b) => b.gainPercent - a.gainPercent);
       const max = Math.max(effects[0]?.gainPercent || 0, 1e-9);
       for (const [index, effect] of effects.entries()) {
         const row = document.createElement("div");

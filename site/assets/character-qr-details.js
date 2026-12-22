@@ -38,7 +38,7 @@
 
   function load(file) {
     if (!cache.has(file)) {
-      cache.set(file, fetch(new URL(file + ".json", file.startsWith("global-details/") ? pinned : base), { credentials: "omit", referrerPolicy: "no-referrer" })
+      cache.set(file, fetch(new URL(file + (file === "icons/buff-icons" || file === "character-qr-details/catalog" ? ".json?v=20261223-client-141" : ".json"), file.startsWith("global-details/") ? pinned : base), { credentials: "omit", referrerPolicy: "no-referrer" })
         .then(response => {
           if (!response.ok) throw new Error("Missing character details catalog");
           return response.json();
@@ -137,8 +137,14 @@
       for (let i = 0; i < 9; i++) {
         const entry = effects[i];
         const active = entry?.Active && entry.Stat > 0;
-        const value = !active ? "—" : data.Percent.includes(entry.Stat) ? percentage.format(entry.Value / 100) + "%" : entry.Value;
-        const pair = row(active ? t.Stats[entry.Stat] || "—" : "—", value);
+        const option = active && !t.Stats[entry.Stat] && entry.Stat > 592 &&
+          ["KR", "TW"].includes(snapshot.Profile.Key.Region) && entry.Grade >= (family === 6 ? 1 : 4) && entry.Grade <= 5 &&
+          data.DomesticOptions?.find(candidate => {
+            const [min, max] = candidate.Ranges[entry.Grade - 1];
+            return candidate.Slots.includes(i + 1) && entry.Value >= min && entry.Value <= max;
+          });
+        const value = !active ? "—" : option || data.Percent.includes(entry.Stat) ? percentage.format(entry.Value / 100) + "%" : entry.Value;
+        const pair = row(active ? t.Stats[entry.Stat] || option?.Names?.[locale] || "—" : "—", value);
         pair.dataset.grade = grade(active && entry.Grade);
         const lock = el("span", "lock");
         if (entry?.Locked) lock.classList.add("cqd-locked");
@@ -443,7 +449,7 @@
       const index = global ? icons.buffs[id] : icons.icons[extra?.[3]?.replace(/\.png$/, "") || icons.codes[id]];
       if (!Number.isInteger(index)) continue;
       const icon = tile(global ? "global-buff" : "buff", index, icons.columns, icons.rows);
-      const image = new URL(global ? "global-details/icons.webp" : "icons/buff-atlas.png", pinned);
+      const image = new URL(global ? "global-details/icons.webp" : "icons/buff-atlas.png?v=20261223-client-141", global ? pinned : base);
       icon.style.backgroundImage = 'url("' + image.href + '")';
       const name = extra?.[nameIndex] || translated?.buffs?.[id] || icons[nameKey]?.[id] || String(id);
       icon.setAttribute("role", "img");

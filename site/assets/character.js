@@ -22,6 +22,7 @@
     "생명력": "生命力", "정신력": "精神力", "전투 속도": "戰鬥速度", "이동 속도": "移動速度",
     "피해 증폭": "傷害增幅", "무기 피해 증폭": "武器傷害增幅", "치명타 피해 증폭": "暴擊傷害增幅",
     "전방 피해 증폭": "前方傷害增幅", "후방 피해 증폭": "後方傷害增幅",
+    "전후방 피해 증폭": "前後方傷害增幅", "전후방 피해 내성": "前後方傷害耐性",
     "PVE 공격력": "PVE攻擊力", "PVE 명중": "PVE命中", "PVE 피해 증폭": "PVE傷害增幅",
     "보스 공격력": "首領攻擊力", "보스 피해 증폭": "首領傷害增幅",
     "봉혼석 추가 피해": "封魂石額外傷害", "막기": "格擋", "관통": "貫穿",
@@ -1937,11 +1938,11 @@
           dps,
           combatPower,
           durationSeconds: number(placement?.U),
-          rankingValue: ["nightmare-atheron-10", "nightmare-vellum-10"].includes(dungeonKey) ? number(placement?.U)
+          rankingValue: ["nightmare-atheron-10", "nightmare-vellum-10", "nightmare-armael-10"].includes(dungeonKey) ? number(placement?.U)
             : dungeonKey === "fire-temple-trial" ? dps : metric === "nDPS" ? number(placement?.N) : dps,
-          rankingUnit: ["nightmare-atheron-10", "nightmare-vellum-10"].includes(dungeonKey) ? "s" : dungeonKey === "fire-temple-trial" ? "DPS" : metric,
+          rankingUnit: ["nightmare-atheron-10", "nightmare-vellum-10", "nightmare-armael-10"].includes(dungeonKey) ? "s" : dungeonKey === "fire-temple-trial" ? "DPS" : metric,
           dungeonKey,
-          dungeonName: localizeGameName(dungeon?.displayName || dungeonKey),
+          dungeonName: globalThis.NotMeterStatsLocalization?.rankingDungeon?.(dungeonKey, dungeon?.displayName) || localizeGameName(dungeon?.displayName || dungeonKey),
           bossName: cleanBossName(localizeGameName(dungeon?.bossNames?.[bossIndex - 1] || "—", "mob")),
           cpTierLabel: String(cpTier?.label || ""),
           dungeonOrder,
@@ -2248,10 +2249,13 @@
         const rawValue = String(stone?.value ?? "").replace(/,/g, "");
         const match = rawValue.match(/[+-]?\d+(?:\.\d+)?/);
         if (!name || !match) continue;
-        const unit = rawValue.includes("%") ? "%" : "";
-        const key = `${stone.id || name}|${unit}`;
-        const current = totals.get(key) || { id: stone.id, name, sourceName: String(stone.name || name), unit, value: 0, count: 0 };
-        current.value += Number(match[0]);
+        const combined = isFrontBackStone(stone);
+        const percent = /[%％]/.test(rawValue);
+        const unit = percent || combined ? "%" : "";
+        const id = combined ? "AmplifyFrontBackAttack" : stone.id;
+        const key = `${id || name}|${unit}`;
+        const current = totals.get(key) || { id, name, sourceName: String(stone.name || name), unit, value: 0, count: 0 };
+        current.value += Number(match[0]) / (combined && !percent ? 100 : 1);
         current.count += 1;
         totals.set(key, current);
       }
@@ -2392,8 +2396,8 @@
     let percentValue = 0;
     if (match) {
       const numericValue = Number(match[0]);
-      percentValue = rawValue.includes("%") ? numericValue : numericValue / 100;
-      if (priority === 0 && !rawValue.includes("%")) {
+      percentValue = /[%％]/.test(rawValue) ? numericValue : numericValue / 100;
+      if (priority === 0 && !/[%％]/.test(rawValue)) {
         const converted = Number.isInteger(percentValue)
           ? String(percentValue)
           : percentValue.toFixed(2).replace(/\.?0+$/, "");
@@ -2404,6 +2408,7 @@
       index,
       priority,
       percentValue,
+      valueText,
       text: `${name} ${valueText}`.trim(),
     };
   }
@@ -2848,7 +2853,10 @@
       tile.append(createStoneImage(stone.icon, stoneName));
       const stoneCopy = node("span");
       stoneCopy.append(textNode("b", stoneName || "—"));
-      if (stone.value) stoneCopy.append(textNode("em", String(stone.value)));
+      if (stone.value != null) {
+        const combined = stone.kind === "magic" && stone.id === "AmplifyFrontBackAttack" && currentOfficialRegion() !== "ww";
+        stoneCopy.append(textNode("em", combined ? equipmentSnapshotStone(stone, 0).valueText : String(stone.value)));
+      }
       tile.append(stoneCopy);
       stones.append(tile);
     }
@@ -2888,6 +2896,7 @@
   }
 
   function stoneEffectPriority(stone) {
+    if (isFrontBackStone(stone)) return 0;
     const name = String(stone?.sourceName || stone?.name || "").replace(/\s+/g, " ");
     if (stone?.kind !== "god" && profileTerms?.locale === state.locale
       && profileTerms.stone({ StatId: stone?.id, Name: name }).boost) return 0;
@@ -3700,7 +3709,15 @@
     const name = profileTerms?.locale === state.locale && profileTerms.itemName(item.id ?? item.itemId, item.name);
     return name && name !== item.name ? name : localizeOfficialText(item.name);
   }
+  function isFrontBackStone(stone) {
+    return currentOfficialRegion() !== "ww" && (stone?.id === "AmplifyFrontBackAttack" ||
+      /^(?:전후방\s*피해\s*증폭|前後方傷害增幅|Front\/Back Attack Damage Boost)$/i.test(stone?.name || ""));
+  }
   function localizedStone(stone) {
+    if (isFrontBackStone(stone)) {
+      return profileTerms?.locale === state.locale && profileTerms.stone({ StatId: "AmplifyFrontBackAttack" }).name ||
+        ({ ko: "전후방 피해 증폭", "zh-TW": "前後方傷害增幅" }[state.locale] || "Front/Back Attack Damage Boost");
+    }
     const label = profileTerms?.locale === state.locale && profileTerms.stone({ StatId: stone?.id, Name: stone?.name }).name;
     return label && label !== stone?.name ? label : localizeOfficialText(stone?.name);
   }

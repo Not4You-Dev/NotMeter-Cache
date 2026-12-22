@@ -381,7 +381,7 @@
           link.setAttribute("aria-label", link.title);
         }
         setBoss(name || label("allBosses"));
-        if ((!name || ["fire-temple-trial", "nightmare-vellum-10"].includes(placement.dungeonKey) && !placement.trialStage) && period === "All" && context.resolveBossName) {
+        if ((!name || ["fire-temple-trial", "nightmare-armael-10"].includes(placement.dungeonKey) && !placement.trialStage) && period === "All" && context.resolveBossName) {
           void context.resolveBossName(placement, job, player).then(title => {
             if (title && link.isConnected) setBoss(title);
           }).catch(() => {});

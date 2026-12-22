@@ -13,7 +13,7 @@
     vi: ["QR nhân vật","Mở ảnh QR từ NotMeter để xem trang bị, kỹ năng và chỉ số tại thời điểm chia sẻ.","Thả ảnh QR nhân vật vào đây","Dán ảnh","Cách tạo ảnh QR","Tìm nhân vật của bạn trong NotMeter rồi chọn lần lượt các mục sau.","Thả tệp gốc vào đây hoặc sao chép ảnh rồi nhấn Ctrl+V. Hồ sơ nhân vật sẽ tự mở.","Ảnh chỉ được đọc trong trình duyệt này.","Đang đọc dữ liệu nhân vật…","Không tải được dữ liệu. Vui lòng thử lại.","Vui lòng mở trên máy tính."]
   };
   const scripts = new Map(), data = new Map();
-  const asset = path => "./assets/character-qr-" + path + (path.endsWith(".js") ? "?v=20261220-profile" : "?v=20261220-wings");
+  const asset = path => "./assets/character-qr-" + path + (path.endsWith(".js") ? "?v=20261223-client-141" : "?v=20261220-wings");
   function script(path) {
     if (!scripts.has(path)) scripts.set(path, new Promise((resolve,reject) => {
       const node = document.createElement("script");

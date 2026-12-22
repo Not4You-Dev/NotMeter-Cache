@@ -9,7 +9,7 @@
     if (mode === "score") return right.rankScore - left.rankScore ||
       (Number.isInteger(left.chapterIdentityOrder) && Number.isInteger(right.chapterIdentityOrder)
         ? left.chapterIdentityOrder - right.chapterIdentityOrder : left.identityKey.localeCompare(right.identityKey, "en"));
-    if (dungeonKey === "fire-temple-trial" || dungeonKey === "nightmare-vellum-10") {
+    if (dungeonKey === "fire-temple-trial" || dungeonKey === "nightmare-armael-10") {
       const minimum = dungeonKey === "fire-temple-trial" ? 16 : 1;
       const maximum = dungeonKey === "fire-temple-trial" ? 24 : 10;
       const stage = player => Number.isInteger(player.trialStage) && player.trialStage >= minimum && player.trialStage <= maximum ? player.trialStage : 0;
@@ -37,7 +37,7 @@
 
   function selector(minimum, maximum, dungeonKey) {
     const groups = new Map();
-    const modes = dungeonKey === "nightmare-vellum-10" ? ["time-ms"] : dungeonKey === "nightmare-atheron-10" ? ["time"]
+    const modes = dungeonKey === "nightmare-armael-10" ? ["time-ms"] : dungeonKey === "nightmare-atheron-10" ? ["time"]
       : dungeonKey === "training-dummy-60s" ? ["dps"] : ["dps", "ndps"];
     let ordinal = 0;
     return {

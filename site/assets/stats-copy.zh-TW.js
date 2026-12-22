@@ -291,7 +291,7 @@ globalThis.NotMeterStatsCopyZhTw = Object.freeze({
   rankingEntryPurpose: "此條件用於避免帶打或戰鬥力差距過大的小隊紀錄扭曲各職業 DPS 統計。",
   rankingEntryRankerDisplayTitle: "DPS 計量器排行標記",
   rankingEntryRankerDisplay: "優先 nDPS 時，前 % 在800K以下採全期間 nDPS，800K以上採本週 nDPS；無法使用時改用 DPS。排行效果適用800K以上戰力，依本週 DPS 與 nDPS 中較高的名次判定：第1～5名可用動態邊框及暱稱效果，第6～20名保留原有邊框。歷史排行不授予效果，有效優惠券權益另行保留。",
-  rankingEntryNote: "一般副本須有至少 5 人參戰並確認擊殺首領。惡夢可單人完成。CP 未知的隊員不參與戰力差計算。",
+  rankingEntryNote: "一般副本須有至少 5 人參戰並確認擊殺首領。惡夢可單人完成。空虛雅爾卡尼斯的單人與隊伍排名分開計算，兩種模式皆僅限困難難度可獲得排名獎勵。CP 未知的隊員不參與戰力差計算。",
   rankerGuideDiamondChip: "本週動態邊框 · 前5名",
   rankerGuideDiamondLabel: "動態特殊邊框",
   rankerGuideDiamondTitle: "本週 DPS 或 nDPS 前5名",
