@@ -5,6 +5,25 @@
   const locales = ["ko", "en", "zh-TW", "ja-JP", "de-DE", "fr-FR", "es-ES", "pt-BR", "vi", "ru-RU", "th"];
   const order = { manastones: "usageRatePercent", spiritStones: "usageRatePercent" };
   const translations = {
+    daevanionVideo: [
+      "데바니온 최적화 사용 가이드", "Daevanion optimizer guide", "守護力最佳化使用指南",
+      "ディーヴァニオン最適化の使い方", "Anleitung zur Daevanion-Optimierung", "Guide d’optimisation de Daevanion",
+      "Guía del optimizador de Daevanion", "Guia do otimizador de Daevanion", "Hướng dẫn tối ưu Daevanion",
+      "Руководство по оптимизации Даэваниона", "วิธีใช้เครื่องมือปรับแต่ง Daevanion",
+    ],
+    daevanionIntro: [
+      "NotMeter에서 원하는 능력치를 선택하고 추천 문양 경로를 따라가는 방법을 확인하세요.",
+      "Learn how to select your stats in NotMeter and follow the recommended glyph path.",
+      "瞭解如何在 NotMeter 中選擇想要的能力值，並依照推薦路線解鎖紋樣。",
+      "NotMeterで必要な能力値を選び、おすすめのルートに沿って紋様を解放する方法を紹介します。",
+      "So wählst du in NotMeter deine Werte aus und folgst dem empfohlenen Glyphenpfad.",
+      "Découvrez comment choisir vos stats dans NotMeter et suivre le parcours de glyphes recommandé.",
+      "Aprende a elegir tus atributos en NotMeter y a seguir la ruta de glifos recomendada.",
+      "Veja como escolher seus atributos no NotMeter e seguir o caminho de glifos recomendado.",
+      "Xem cách chọn chỉ số trong NotMeter và mở các ô theo lộ trình đề xuất.",
+      "Узнайте, как выбрать характеристики в NotMeter и пройти рекомендованный путь по глифам.",
+      "ดูวิธีเลือกค่าสถานะใน NotMeter และปลดล็อกสัญลักษณ์ตามเส้นทางที่แนะนำ",
+    ],
     guide: ["세팅 가이드", "Build guide", "配裝指南", "装備ガイド", "Build-Guide", "Guide d’équipement", "Guía de equipo", "Guia de equipamento", "Hướng dẫn", "Экипировка", "คู่มืออุปกรณ์"],
     back: ["랭킹으로", "Rankings", "排行榜", "ランキング", "Rangliste", "Classement", "Clasificación", "Ranking", "Xếp hạng", "Рейтинг", "อันดับ"],
     about: ["집계 기준", "Methodology", "統計基準", "集計基準", "Methodik", "Méthode", "Metodología", "Metodologia", "Cách tính", "Методика", "วิธีคำนวณ"],
@@ -161,9 +180,14 @@
     picker.className = "sg-picker";
     region.append(picker);
     title.append(copy, region);
+    const video = el("a", "sg-video");
+    video.href = "https://youtu.be/HGyWBdw_w-c";
+    video.target = "_blank";
+    video.rel = "noopener noreferrer";
+    video.append(el("strong"), el("span"), el("b", "", "YouTube ↗"));
     const jobs = byId("contribution-tabs");
     jobs.className = "sg-classes";
-    top.append(title, jobs);
+    top.append(title, video, jobs);
 
     const content = byId("contribution-content");
     content.className = "sg-main";
@@ -214,6 +238,8 @@
     const get = selector => root.querySelector(selector);
     get(".sg-back").replaceChildren(el("span", "", "←"), text("back"));
     get(".sg-heading-label").textContent = text("guide");
+    get(".sg-video strong").textContent = text("daevanionVideo");
+    get(".sg-video span").textContent = text("daevanionIntro");
     for (const button of byId("contribution-tabs").children) {
       const n = button.querySelector("small");
       button.title = button.textContent.slice(0, -n.textContent.length) + " · " + n.textContent;
