@@ -571,7 +571,7 @@ body.character-view .ranking-panel { display: none !important; }
 .character-page-state span { font-size: 12px; }
 .character-page-error .error-mark { margin-bottom: 4px; }
 
-.character-profile-content { display: grid; gap: 16px; padding: 18px; }
+.character-profile-content { display: grid; gap: 16px; padding: 18px; --character-tabs-height: 66px; }
 
 .character-hero {
   position: relative;
@@ -812,7 +812,7 @@ body.character-view .ranking-panel { display: none !important; }
 
 .character-section-nav {
   position: sticky;
-  top: 8px;
+  top: var(--hd-h, 8px);
   z-index: 30;
   display: grid;
   grid-template-columns: repeat(var(--character-tab-count, 5), minmax(0, 1fr));
@@ -856,8 +856,7 @@ body.character-view .ranking-panel { display: none !important; }
   content: "";
 }
 .character-section-nav .character-tab:focus-visible { outline: 2px solid #f5bdd7; outline-offset: 1px; }
-.character-tabs { min-width: 0; scroll-margin-top: 8px; --character-tabs-height: 66px; }
-.character-tabs .equipment-sticky-controls { top: calc(var(--character-tabs-height) + 12px); }
+.character-tabs { min-width: 0; scroll-margin-top: var(--hd-h, 8px); }
 .character-tab-panels { min-width: 0; }
 .character-tab-panel[hidden] { display: none; }
 .character-tab-panel { min-width: 0; min-height: 420px; }
@@ -866,11 +865,11 @@ body.character-view .ranking-panel { display: none !important; }
   border-top: 0;
   border-radius: 0 0 12px 12px;
   padding: 24px;
-  scroll-margin-top: calc(var(--character-tabs-height) + 16px);
+  scroll-margin-top: calc(var(--hd-h, 8px) + var(--character-tabs-height) + 8px);
 }
 .character-tab-panel .character-section-kicker { display: none; }
 @media (max-width: 850px) {
-  .character-tabs { --character-tabs-height: 110px; }
+  .character-profile-content { --character-tabs-height: 110px; }
   .character-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px; }
   .character-section-nav a { min-height: 46px; font-size: 12px; }
   .character-tab-panel > .character-section { padding: 16px; }
@@ -1150,7 +1149,7 @@ body.character-view .ranking-panel { display: none !important; }
 
 .equipment-sticky-controls {
   position: sticky;
-  top: 61px;
+  top: calc(var(--hd-h, 8px) + var(--character-tabs-height));
   z-index: 28;
   display: grid;
   gap: 6px;

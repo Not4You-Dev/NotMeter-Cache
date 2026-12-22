@@ -40,7 +40,7 @@
     function select(key, navigate = false, focus = false) {
       const next = entries.find(e => e.key === key);
       if (!next) return;
-      const returnToTop = navigate && root.getBoundingClientRect().top < 8;
+      const returnToTop = navigate && root.getBoundingClientRect().top < nav.getBoundingClientRect().top;
       for (const entry of entries) {
         const selected = entry === next;
         entry.tab.setAttribute("aria-selected", String(selected));
