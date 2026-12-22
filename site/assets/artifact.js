@@ -9,7 +9,12 @@
   let serviceRegion = "KR";
   let serviceSelected = false;
   const EXPECTED_SCHEMA = "notmeter-artifact-occupation-public-v1";
-  let EXPECTED_REVISION = "kr-2026-12-09";
+  const DECEMBER_REMATCH = Date.parse("2026-12-23T04:30:00+09:00");
+  function pairingRevision(region, at = Date.now()) {
+    if (region === "TW") return at >= DECEMBER_REMATCH ? "tw-2026-12-23" : "tw-2026-12-09";
+    return at >= DECEMBER_REMATCH ? "kr-2026-12-23" : "kr-2026-12-09";
+  }
+  let EXPECTED_REVISION = pairingRevision(serviceRegion);
   const MATCH_DURATION_DAYS = 14;
   const MATCH_BATTLE_WEEKDAYS = new Set([3, 6]);
   const DAY_MS = 24 * 60 * 60_000;
@@ -27,35 +32,62 @@
     west: "./assets/artifact-west.png?v=20260902-2",
     east: "./assets/artifact-east.png",
   });
-  const PAIRS = [
-    [1,1002,"네자칸",1004,"카이시넬"],
-    [2,2003,"트리니엘",2007,"에레슈키갈"],
-    [3,1001,"시엘",2001,"이스라펠"],
-    [4,1005,"유스티엘",2004,"루미엘"],
-    [5,1006,"아리엘",2002,"지켈"],
-    [6,1003,"바이젤",2009,"네몬"],
-    [7,1007,"프레기온",2019,"파프니르"],
-    [8,1008,"메스람타에다",2008,"브리트라"],
-    [9,2006,"아스펠",2015,"젠카카"],
-    [10,1010,"나니아",2010,"하달"],
-    [11,2011,"루드라",2014,"오다르"],
-    [12,1009,"히타니에",1012,"루터스"],
-    [13,1013,"페르노스",2013,"무닌"],
-    [14,1014,"다미누",2017,"콰이링"],
-    [15,1011,"타하바타",1021,"포에타"],
-    [16,1016,"바카르마",2021,"이스할겐"],
-    [17,1017,"챈가룽",2016,"크로메데"],
-    [18,1015,"카사카",2018,"바바룽"],
-    [19,1020,"티아마트",2005,"마르쿠탄"],
-    [20,2020,"인드나흐",2012,"울고른"],
-    [21,1018,"코치룽",1019,"이슈타르"],
-  ].map(([pairId, westId, west, eastId, east]) => ({
-    pairId, west: { serverId: westId, name: west }, east: { serverId: eastId, name: east },
-  }));
-  const KOREAN_PAIRS = [...PAIRS];
-  const TAIWAN_PAIRS = (globalThis.NotMeterTaiwanAbyssPairs || []).map(([pairId, westId, west, eastId, east]) => ({
-    pairId, west:{serverId:westId, name:west}, east:{serverId:eastId, name:east},
-  }));
+  const PAIR_CATALOG = {
+    "tw-2026-12-09": globalThis.NotMeterDecember9TaiwanAbyssPairs,
+    "tw-2026-12-23": globalThis.NotMeterTaiwanAbyssPairs,
+    "kr-2026-12-09": [
+      [1,1002,"네자칸",1004,"카이시넬"],
+      [2,2003,"트리니엘",2007,"에레슈키갈"],
+      [3,1001,"시엘",2001,"이스라펠"],
+      [4,1005,"유스티엘",2004,"루미엘"],
+      [5,1006,"아리엘",2002,"지켈"],
+      [6,1003,"바이젤",2009,"네몬"],
+      [7,1007,"프레기온",2019,"파프니르"],
+      [8,1008,"메스람타에다",2008,"브리트라"],
+      [9,2006,"아스펠",2015,"젠카카"],
+      [10,1010,"나니아",2010,"하달"],
+      [11,2011,"루드라",2014,"오다르"],
+      [12,1009,"히타니에",1012,"루터스"],
+      [13,1013,"페르노스",2013,"무닌"],
+      [14,1014,"다미누",2017,"콰이링"],
+      [15,1011,"타하바타",1021,"포에타"],
+      [16,1016,"바카르마",2021,"이스할겐"],
+      [17,1017,"챈가룽",2016,"크로메데"],
+      [18,1015,"카사카",2018,"바바룽"],
+      [19,1020,"티아마트",2005,"마르쿠탄"],
+      [20,2020,"인드나흐",2012,"울고른"],
+      [21,1018,"코치룽",1019,"이슈타르"],
+    ],
+    "kr-2026-12-23": [
+      [1,1001,"시엘",1019,"이슈타르"],
+      [2,1002,"네자칸",1004,"카이시넬"],
+      [3,2003,"트리니엘",2021,"이스할겐"],
+      [4,1003,"바이젤",2019,"파프니르"],
+      [5,2005,"마르쿠탄",2006,"아스펠"],
+      [6,1005,"유스티엘",2020,"인드나흐"],
+      [7,1006,"아리엘",2018,"바바룽"],
+      [8,1007,"프레기온",2002,"지켈"],
+      [9,1008,"메스람타에다",2008,"브리트라"],
+      [10,2009,"네몬",2004,"루미엘"],
+      [11,1010,"나니아",2017,"콰이링"],
+      [12,2011,"루드라",2013,"무닌"],
+      [13,1011,"타하바타",1009,"히타니에"],
+      [14,2012,"울고른",2016,"크로메데"],
+      [15,1012,"루터스",1013,"페르노스"],
+      [16,1014,"다미누",1021,"포에타"],
+      [17,1015,"카사카",2015,"젠카카"],
+      [18,1016,"바카르마",2007,"에레슈키갈"],
+      [19,1017,"챈가룽",2010,"하달"],
+      [20,1018,"코치룽",2001,"이스라펠"],
+      [21,1020,"티아마트",2014,"오다르"],
+    ],
+  };
+  function pairsFor(revision) {
+    return (PAIR_CATALOG[revision] || []).map(([pairId, westId, west, eastId, east]) => ({
+      pairId, west: { serverId: westId, name: west }, east: { serverId: eastId, name: east },
+    }));
+  }
+  const PAIRS = pairsFor(EXPECTED_REVISION);
   const KNOWN_SERVERS = new Map(PAIRS.flatMap(pair => [pair.west, pair.east]).map(server => [server.serverId, server.name]));
   const ARTIFACTS = {
     1: [
@@ -785,29 +817,42 @@
       button.setAttribute("aria-pressed", String(selected));
     }
   }
+  function syncPairing() {
+    const revision = pairingRevision(serviceRegion);
+    if (revision === EXPECTED_REVISION) return false;
+    if (elements["artifact-dialog"]?.open) elements["artifact-dialog"].close();
+    state.data = null;
+    state.revision = "";
+    state.refCheckedAt = Number.NEGATIVE_INFINITY;
+    state.matchingPending = true;
+    state.selectedRoundKey = "current";
+    state.presentations = [];
+    state.visible = [];
+    state.visibilitySignature = "";
+    state.refreshFailed = false;
+    EXPECTED_REVISION = revision;
+    PAIRS.splice(0, PAIRS.length, ...pairsFor(revision));
+    KNOWN_SERVERS.clear();
+    PAIRS.flatMap(p => [p.west,p.east]).forEach(server => KNOWN_SERVERS.set(server.serverId,server.name));
+    return true;
+  }
+
   function selectService(region, manual = true) {
     if (region !== "KR" && region !== "TW") return;
     if (manual) serviceSelected = true;
     if (serviceRegion !== region) {
       serviceRegion = region;
-      if (elements["artifact-dialog"]?.open) elements["artifact-dialog"].close();
       if (elements["artifact-match-query"]) elements["artifact-match-query"].value = "";
       state.onlyFavorites = false;
       state.filter = "all";
       state.query = "";
-      state.visible = [];
       state.requestController?.abort(); state.requestController = null; state.request = null;
-      state.data = null; state.revision = ""; state.refCheckedAt = Number.NEGATIVE_INFINITY;
-      state.matchingPending = true;
-      state.selectedRoundKey = "current"; state.presentations = []; state.visibilitySignature = ""; state.refreshFailed = false;
       const file = `notmeter-artifact-occupation-public${region === "TW" ? "-tw" : ""}.json`;
       PUBLIC_CACHE_PATH = `https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Cache/main/presence/${file}`;
       PUBLIC_CACHE_REF_URL = `https://api.github.com/repos/Not4You-Dev/NotMeter-Cache/commits?path=presence/${file}&per_page=1`;
-      EXPECTED_REVISION = region === "KR" ? "kr-2026-12-09" : "tw-2026-12-09";
+      syncPairing();
       KOREA_OFFSET_MS = (region === "TW" ? 8 : 9) * 3600000;
       FAVORITE_STORAGE_KEY = `notmeter-artifact-favorite-servers-v1${region === "TW" ? "-tw" : ""}`;
-      PAIRS.splice(0, PAIRS.length, ...(region === "TW" ? TAIWAN_PAIRS : KOREAN_PAIRS));
-      KNOWN_SERVERS.clear(); PAIRS.flatMap(p => [p.west,p.east]).forEach(server => KNOWN_SERVERS.set(server.serverId,server.name));
       state.favoriteServerIds = readFavoriteServerIds();
       if (state.active) { setStaticCopy(); chrome?.render(); render(); }
       if (state.active) refreshOnResume();
@@ -822,6 +867,8 @@
 
   function text(key, replacements = {}) {
     let value = shortCycleCopy(key) || COPY[state.locale]?.[key] || COPY.ko[key] || key;
+    if (serviceRegion === "KR" && key === "matchSchedule" && Date.now() >= DECEMBER_REMATCH)
+      value = value.replace("22:00", "21:20").replace("22:30", "21:40").replace("23:00", "22:00");
     if (serviceRegion === "TW") {
       const tw = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
         ko: { description:"대만 서버 18개 대진의 점령 현황을 확인하세요.", overviewTitle:"전체 18개 서버 대진", source:"대만 서버에서 확인된 현황을 약 5분마다 반영합니다.", matchSchedule:"수·토 21:30 (대만 시간)", koreaOnly:"대만 서버" },
@@ -1008,7 +1055,9 @@
   }
 
   async function refresh() {
-    if (!state.active || state.request) return state.request;
+    if (!state.active) return;
+    if (syncPairing()) showLoading(true);
+    if (state.request) return state.request;
     showLoading(!state.data);
     const controller = new AbortController();
     state.requestController = controller;
@@ -1017,12 +1066,14 @@
       try {
         const { payload, fallback } = await readOccupation(controller.signal);
         if (controller.signal.aborted || state.requestController !== controller) return;
+        syncPairing();
         if (!isValidPayload(payload)) {
-          if (!fallback && !state.data && state.matchingPending && payload?.schema === EXPECTED_SCHEMA &&
+          if ((!fallback || payload?.pairingRevision === pairingRevision(serviceRegion, DECEMBER_REMATCH - 1)) &&
+              !state.data && state.matchingPending && payload?.schema === EXPECTED_SCHEMA &&
               payload.region === serviceRegion && typeof payload.pairingRevision === "string" &&
               payload.pairingRevision !== EXPECTED_REVISION) {
             state.refreshFailed = false;
-            if (state.active) render();
+            if (state.active) render(true);
             return;
           }
           throw new Error("invalid");
@@ -1081,6 +1132,7 @@
       .filter(item => {
         const pair = PAIRS.find(expected => expected.pairId === Number(item?.pairId));
         const battleAt = Number(item?.battleAt);
+        if (EXPECTED_REVISION.endsWith("-2026-12-23") && battleAt < DECEMBER_REMATCH) return false;
         if (!pair || !Number.isSafeInteger(battleAt) || battleAt <= 0 ||
           !Array.isArray(item.layers) || item.layers.length !== 2) return false;
         const layers = item.layers.map(layer => Number(layer?.layer)).sort();
@@ -1156,10 +1208,10 @@
     };
   }
 
-  function render() {
+  function render(showPending = false) {
     if (!state.active || !state.bound) return;
     if (!state.data && state.refreshFailed) { showError(); return; }
-    if (!state.data && !state.revision && !localCacheOverride) { showLoading(true); return; }
+    if (!state.data && !state.revision && !localCacheOverride && !showPending) { showLoading(true); return; }
     renderReportStatus();
     if (!state.data && !state.matchingPending) {
       showLoading(true);
@@ -1267,7 +1319,10 @@
 
   function roundTimestampForPair(roundKey, pairId) {
     const group = (Number(pairId) - 1) % 3;
-    const minutes = serviceRegion === "TW" ? (roundKey >= "2026-09-30" ? 21 * 60 + 30 : 22 * 60) : roundKey >= "2026-11-11" ? 22 * 60 + group * 30 : roundKey >= "2026-09-30" ? 21 * 60 + 20 + group * 30 : 22 * 60 + group * 5;
+    const minutes = serviceRegion === "TW" ? (roundKey >= "2026-09-30" ? 21 * 60 + 30 : 22 * 60)
+      : roundKey >= "2026-12-23" ? 21 * 60 + 20 + group * 20
+      : roundKey >= "2026-11-11" ? 22 * 60 + group * 30
+      : roundKey >= "2026-09-30" ? 21 * 60 + 20 + group * 30 : 22 * 60 + group * 5;
     const timestamp = Date.parse(`${roundKey}T00:00:00${serviceRegion === "TW" ? "+08:00" : "+09:00"}`) + minutes * 60_000;
     return Number.isFinite(timestamp) ? timestamp : 0;
   }
@@ -1608,6 +1663,11 @@
   }
 
   function updateCountdown() {
+    if (state.active && syncPairing()) {
+      render(true);
+      if (!document.hidden) refreshOnResume();
+      return;
+    }
     if (!state.active || !state.bound || (!state.data && !state.matchingPending) || state.selectedRoundKey !== "current") return;
     const signature = currentVisibilitySignature();
     if (state.presentations.some(match => match.battleAt > 0 && match.battleAt <= Date.now()) ||
@@ -1647,7 +1707,7 @@
     if (published <= now) return true;
     const startedAt = previousBattleAt(published, Number(pair?.pairId) || 1);
     const period = matchingPeriod(now);
-    if (period.reset && startedAt < period.startAt) return true;
+    if ((period.reset || EXPECTED_REVISION.endsWith("-2026-12-23")) && startedAt < period.startAt) return true;
     return startedAt > 0 && now < startedAt + BATTLE_REVEAL_DELAY_MS;
   }
 
@@ -1894,6 +1954,7 @@
   function activate() {
     bind();
     selectService(serviceRegion, false);
+    syncPairing();
     if (state.active) return;
     state.active = true;
     chrome?.show();
