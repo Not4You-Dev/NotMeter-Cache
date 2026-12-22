@@ -9,6 +9,7 @@ on:
       - '.github/live/**'
       - '.github/workflows/refresh-streams.yml'
       - 'presence/notmeter-nickname-effects-cache.json'
+      - 'presence/notmeter-presence-public.json'
 concurrency:
   group: live-channels
   cancel-in-progress: false
@@ -29,7 +30,8 @@ jobs:
             const age = Date.now() - Date.parse(data.updatedAt);
             const manual = context.eventName === "workflow_dispatch";
             const changed = context.payload.head_commit?.modified?.some(name => name.startsWith(".github/"));
-            core.setOutput("needed", manual || changed || !(age >= 0 && age < 135000));
+            const minimumAge = context.eventName === "push" ? 240000 : 135000;
+            core.setOutput("needed", manual || changed || !(age >= 0 && age < minimumAge));
             core.setOutput("sha", result.data.sha);
       - uses: actions/checkout@v4
         if: steps.age.outputs.needed == 'true'
@@ -68,4 +70,3 @@ jobs:
               tree: tree.data.sha, parents: [parent.data.sha]
             });
             await git.updateRef({ ...repo, ref: branch, sha: commit.data.sha, force: false });
-
