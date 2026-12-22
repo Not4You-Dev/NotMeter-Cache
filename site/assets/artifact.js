@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const styleUrl = document.currentScript?.src && new URL("artifact-redesign.css?v=20261222-time-slots", document.currentScript.src);
+  const styleUrl = document.currentScript?.src && new URL("artifact-redesign.css?v=20261222-board-footer", document.currentScript.src);
   const localCacheOverride = ["localhost", "127.0.0.1"].includes(window.location.hostname)
     ? new URLSearchParams(window.location.search).get("artifactApi") : "";
   let PUBLIC_CACHE_PATH = "https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Cache/main/presence/notmeter-artifact-occupation-public.json";
@@ -690,8 +690,7 @@
     const error = find("#artifact-error-state");
     const dashboard = find("#artifact-dashboard");
     const grid = find("#artifact-overview-grid");
-    const updated = find("#artifact-updated-at");
-    const foot = find("#artifact-source-note");
+    const reportStatus = find("#artifact-report-status");
     const toolbar = document.createElement("div");
     toolbar.className = "art-toolbar";
     toolbar.innerHTML = `
@@ -707,7 +706,6 @@
     round.hidden = true;
     dashboard.className = "af-dashboard";
     grid.className = "art-grid";
-    foot.className = "foot-note";
     dashboard.innerHTML = `
       <div class="art-banner panorama" id="artifact-round-summary"></div>
       <div class="art-tools">
@@ -720,10 +718,8 @@
       </div>`;
     const meta = document.createElement("div");
     meta.className = "art-meta";
-    const stamp = document.createElement("span");
-    stamp.append(updated);
-    meta.append(stamp, actions);
-    dashboard.append(grid, meta, foot);
+    meta.append(reportStatus, actions);
+    dashboard.append(grid, meta);
     const dialog = document.createElement("dialog");
     dialog.id = "artifact-dialog";
     dialog.className = "art-dialog";
@@ -936,8 +932,7 @@
       "artifact-snapshot-button", "artifact-snapshot-label", "artifact-refresh-button",
       "artifact-retry-button", "artifact-loading-state", "artifact-loading-text",
       "artifact-error-state", "artifact-error-title", "artifact-error-message",
-      "artifact-dashboard", "artifact-overview-grid", "artifact-updated-at",
-      "artifact-source-note", "artifact-copy-status",
+      "artifact-dashboard", "artifact-overview-grid", "artifact-report-status", "artifact-copy-status",
     ]) {
       elements[id] = document.getElementById(id);
     }
@@ -1043,7 +1038,7 @@
       } catch (error) {
         if (state.active && state.requestController === controller) {
           if (!state.data) { state.refreshFailed = true; showError(); }
-          else { state.refreshFailed = true; renderUpdateLabel(); }
+          else { state.refreshFailed = true; renderReportStatus(); }
         }
       } finally {
         window.clearTimeout(timeout);
@@ -1165,7 +1160,7 @@
     if (!state.active || !state.bound) return;
     if (!state.data && state.refreshFailed) { showError(); return; }
     if (!state.data && !state.revision && !localCacheOverride) { showLoading(true); return; }
-    renderUpdateLabel();
+    renderReportStatus();
     if (!state.data && !state.matchingPending) {
       showLoading(true);
       return;
@@ -1178,9 +1173,6 @@
     state.presentations = presentations;
     renderRoundTabs();
     document.getElementById("artifact-surface").querySelector(".art-stats-btn").disabled = false;
-    elements["artifact-source-note"].textContent = state.matchingPending ? text("matchingPending") : historical
-      ? text("historySource")
-      : `${elements["artifact-description"].textContent}. ${viewText("note")}`;
     renderCycleSummary(presentations, historical);
     renderMatchList();
     renderArtifactDialog();
@@ -1192,16 +1184,10 @@
     updateCountdown();
   }
 
-  function renderUpdateLabel() {
-    const updated = elements["artifact-updated-at"];
-    const generatedAt = Number(state.data?.generatedAt) || 0;
-    updated.parentElement.hidden = !generatedAt;
-    if (!generatedAt) return;
-    const time = new Intl.DateTimeFormat("en-GB", { timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", month: "2-digit", day: "2-digit" }).formatToParts(generatedAt * 1000);
-    const date = ["month", "day"].map(part => time.find(item => item.type === part).value).join(".");
-    const label = viewText("updated", { time: date + " " + battleSlot(generatedAt * 1000) });
-    updated.textContent = state.refreshFailed ? `${text("refreshFailed")} · ${label}` : label;
-    updated.title = text("updated", { time: formatObservedAt(generatedAt) });
+  function renderReportStatus() {
+    const status = elements["artifact-report-status"];
+    status.textContent = state.refreshFailed ? text("refreshFailed") : state.matchingPending ? text("matchingPending") : "";
+    status.hidden = !status.textContent;
   }
 
   function renderMatchList() {
@@ -1699,12 +1685,6 @@
     const seconds = total % 60;
     const clock = [hours, minutes, seconds].map(value => String(value).padStart(2, "0")).join(":");
     return days > 0 ? `${days}일 ${clock}` : clock;
-  }
-
-  function formatObservedAt(seconds) {
-    return new Intl.DateTimeFormat(state.locale, {
-      timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-    }).format(new Date(seconds * 1000));
   }
 
   async function copySnapshot(download = false) {

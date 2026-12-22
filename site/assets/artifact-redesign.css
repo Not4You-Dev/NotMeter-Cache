@@ -538,9 +538,8 @@ body#notmeter-site.artifact-view .nv-pair i:nth-child(2) { display: block; left:
 #artifact-surface.artifact-redesign .art-match:has(.art-inspect:focus-visible) { outline: 2px solid var(--gold); outline-offset: -2px }
 #artifact-surface.artifact-redesign .art-match.starred { background: #f3c57709 }
 #artifact-surface.artifact-redesign .art-grid :is(.art-empty,.empty) { margin: 0; color: var(--fg-2); font-size: 14px; text-align: center; padding: 35px 10px }
-#artifact-surface.artifact-redesign .art-meta { gap: 10px; justify-content: space-between; margin: 18px 0 10px; flex-wrap: wrap }
-#artifact-surface.artifact-redesign :is(.art-meta,.foot-note) { color: var(--fg-3); font-size: 13px; line-height: 1.55 }
-#artifact-surface.artifact-redesign .art-meta .artifact-actions { display: flex; width: auto; margin: 0; align-items: center; gap: 8px }
+#artifact-surface.artifact-redesign .art-meta { gap: 10px; margin-top: 18px; flex-wrap: wrap; color: var(--fg-3); font-size: 13px; line-height: 1.55 }
+#artifact-surface.artifact-redesign .art-meta .artifact-actions { display: flex; width: auto; margin: 0 0 0 auto; align-items: center; gap: 8px }
 #artifact-surface.artifact-redesign .art-meta .artifact-actions button { font-size: 13px; color: var(--fg-2); background: #101720; border: 1px solid #293442; border-radius: 8px }
 @media (min-width: 1024px) and (max-width: 1584px) and (hover: hover) and (pointer: fine) {
   body#notmeter-site.artifact-view:has(.exitlag-dock:not([hidden])) #artifact-surface.artifact-redesign {
