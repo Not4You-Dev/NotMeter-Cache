@@ -289,7 +289,20 @@ a { color: inherit; text-decoration: none; }
 .cp-input::placeholder { color: var(--fg-3); font-family: var(--sans); }
 
 
+.nm-reward-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.nm-reward-note svg { flex: none; }
 .nm-bosses { display: flex; gap: 6px; margin: 18px 0 14px; flex-wrap: wrap; align-items: center; }
+.nm-reward-note:not([hidden]) + .nm-bosses { margin-top: 10px; }
 .boss { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; color: var(--fg-2); border: 1px solid var(--line); background: transparent; display: flex; align-items: center; gap: 8px; transition: all .15s; }
 .boss:hover { color: var(--fg); border-color: var(--line-2); }
 .boss.on { color: var(--bg); background: var(--fg); border-color: var(--fg); font-weight: 600; }

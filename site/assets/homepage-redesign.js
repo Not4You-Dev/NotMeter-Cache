@@ -191,6 +191,7 @@
   const cpIcon = alt => `<img class="nm-cp-icon" src="./assets/combat-power.png" alt="${alt}" width="14" height="14">`;
   const filterIcon = name => {
     const paths = {
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/>',
       metric: '<path d="M2 12h4l3-9 5 18 3-9h5"/>',
       time: '<circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 13l3-3M18 7l2-2"/>',
       keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M9 15h6"/>',
@@ -261,7 +262,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-client-141">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-normal-rewards">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -312,6 +313,7 @@
           <notmeter-ranking-chapter inline hidden></notmeter-ranking-chapter>
           <div class="nm-view-mode"></div>
         </div>
+        <div class="nm-reward-note" role="status" hidden>${filterIcon("info")}<span></span></div>
         <div class="nm-bosses"></div>
         <div class="nm-main">
           <div class="nm-main-col">
@@ -543,6 +545,20 @@
     }
   }
 
+  const normalRewardNotice = {
+    ko: "보통 난이도는 랭킹 보상에서 제외됩니다.",
+    en: "Normal difficulty is not eligible for ranking rewards.",
+    "zh-TW": "普通難度不發放排名獎勵。",
+    "ja-JP": "ノーマル難易度はランキング報酬の対象外です。",
+    "de-DE": "Auf „Normal“ gibt es keine Ranglistenbelohnungen.",
+    "fr-FR": "Le mode Normal ne donne pas droit aux récompenses de classement.",
+    "es-ES": "La dificultad normal no otorga recompensas de clasificación.",
+    "pt-BR": "A dificuldade normal não concede recompensas de ranking.",
+    "ru-RU": "На обычной сложности награды за рейтинг не выдаются.",
+    th: "ระดับปกติจะไม่ได้รับรางวัลจัดอันดับ",
+    vi: "Độ khó Thường không có phần thưởng xếp hạng.",
+  };
+
   function renderFilters(dungeons, bossOptions, currentDungeon) {
     const cp = cpNoMatch !== null || snapshot.cpOptions.some(option => option.value === snapshot.cpValue && option.minCombatPower > 0);
     const disabled = cpPending || !cpBrackets().length;
@@ -577,11 +593,17 @@
     cpInput.setAttribute("aria-label", cpInput.placeholder);
     cpInput.disabled = cpPending || ["loading", "error"].includes(snapshot.name);
     setMarkup($(".nm-view-mode"), seg("view", view, [["chart", filterIcon("chart") + esc(words()[4])], ["table", filterIcon("table") + esc(words()[5])]]));
+    const normalArkanis = snapshot.service === "KR/TW" &&
+      (snapshot.dungeon === "arcanis-normal" || snapshot.dungeon === "arcanis-normal-solo");
+    const rewardNote = $(".nm-reward-note");
+    rewardNote.hidden = !normalArkanis;
+    if (normalArkanis) setMarkup(rewardNote.querySelector("span"), esc(normalRewardNotice[locale] || normalRewardNotice.en));
     const bossRail = $(".nm-bosses");
     setMarkup(bossRail, bossOptions.map(boss => `<button type="button" class="boss" data-action="boss"
       data-value="${boss.index}">${boss.index ? '<span class="bn">' + pad(boss.order) + '</span>' : ""}${esc(boss.name)}</button>`).join("") + '<span class="note"></span>');
     updateChoices(bossRail, bossOptions.map(boss => ({ value: boss.index, active: boss.active })), "boss");
     const notice = bossRail.querySelector(".note");
+    notice.hidden = normalArkanis && !cpError && !snapshot.boss;
     notice.textContent = cpError || (snapshot.boss
       ? [currentDungeon?.text, currentDungeon?.diff].filter(Boolean).join(" · ")
       : label("‘전체 보스’ 순번은 랭커 혜택 기준이 아닙니다", "All-boss ranks do not count toward ranker benefits"));
