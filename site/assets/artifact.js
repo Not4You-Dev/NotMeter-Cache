@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const styleUrl = document.currentScript?.src && new URL("artifact-redesign.css?v=20261104-artifact-table", document.currentScript.src);
+  const styleUrl = document.currentScript?.src && new URL("artifact-redesign.css?v=20261222-time-slots", document.currentScript.src);
   const localCacheOverride = ["localhost", "127.0.0.1"].includes(window.location.hostname)
     ? new URLSearchParams(window.location.search).get("artifactApi") : "";
   let PUBLIC_CACHE_PATH = "https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Cache/main/presence/notmeter-artifact-occupation-public.json";
@@ -314,8 +314,9 @@
     clockTimer: 0,
     snapshotFeedbackTimer: 0,
     filter: "all",
-    sort: readPreference("sort", ["no", "time", "gap", "close"]),
-    mode: readPreference("mode", ["table", "grid"]),
+    sort: readPreference("sort", ["no", "gap", "close"]),
+    onlyFavorites: false,
+    visible: [],
     query: "",
     selectedRoundKey: "current",
     visibilitySignature: "",
@@ -652,54 +653,120 @@
     return node;
   }
 
+  function artIcon(name, size = 16) {
+    const paths = {
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+      calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+      star: '<path d="m12 2 3.08 6.45 7.1 1-5.15 5.02 1.2 7.03L12 18.15 5.77 21.5l1.2-7.03L1.82 9.45l7.1-1Z"/>',
+      chart: '<path d="M3 21v-6m5 6V11m5 10v-8m5 8v-5M2 10l6-6 6 4 7-6"/>',
+      download: '<path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/>',
+      search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+      sort: '<path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/>',
+      close: '<path d="M5 5l14 14M5 19 19 5"/>',
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round">${paths[name]}</svg>`;
+  }
+
+  const slotLabels = {
+    ko: ["한국", "대만", "현재", "거점 통계", "서버 이름 검색", "누적", "점령표 저장", "닫기"],
+    en: ["Korea", "Taiwan", "Current", "Site stats", "Find a server", "Total", "Save scoreboard", "Close"],
+    "zh-TW": ["韓國", "台灣", "目前", "據點統計", "搜尋伺服器", "累計", "儲存戰報", "關閉"],
+    "ja-JP": ["韓国", "台湾", "現在", "拠点統計", "サーバー検索", "累計", "戦績を保存", "閉じる"],
+    "de-DE": ["Korea", "Taiwan", "Aktuell", "Statistik", "Server suchen", "Summe", "Tabelle speichern", "Schließen"],
+    "fr-FR": ["Corée", "Taïwan", "Actuel", "Statistiques", "Chercher un serveur", "Total", "Enregistrer les scores", "Fermer"],
+    "es-ES": ["Corea", "Taiwán", "Actual", "Estadísticas", "Buscar servidor", "Total", "Guardar resultados", "Cerrar"],
+    "pt-BR": ["Coreia", "Taiwan", "Atual", "Estatísticas", "Procurar servidor", "Total", "Salvar placar", "Fechar"],
+    "ru-RU": ["Корея", "Тайвань", "Сейчас", "Статистика", "Найти сервер", "Всего", "Сохранить счёт", "Закрыть"],
+    vi: ["Hàn Quốc", "Đài Loan", "Hiện tại", "Thống kê", "Tìm máy chủ", "Tổng", "Lưu kết quả", "Đóng"],
+    th: ["เกาหลี", "ไต้หวัน", "ปัจจุบัน", "สถิติ", "ค้นหาเซิร์ฟเวอร์", "รวม", "บันทึกผล", "ปิด"],
+  };
+  function slotLabel(i) {
+    return (slotLabels[state.locale] || slotLabels.en)[i];
+  }
+
   function mountLayout() {
     const surface = document.getElementById("artifact-surface");
     const find = selector => surface.querySelector(selector);
-    const title = find("#artifact-title");
     const description = find("#artifact-description");
-    const actions = find(".world-heading-actions");
+    const service = find("#artifact-service-tabs");
+    const actions = find(".artifact-actions");
     const round = find(".artifact-round-field");
-    const buttons = find(".artifact-actions");
     const loading = find("#artifact-loading-state");
     const error = find("#artifact-error-state");
     const dashboard = find("#artifact-dashboard");
     const grid = find("#artifact-overview-grid");
     const updated = find("#artifact-updated-at");
     const foot = find("#artifact-source-note");
-    const heading = document.createElement("h1");
-    heading.id = title.id;
-    const frame = document.createElement("div");
-    frame.innerHTML = `
-      <section class="pg">
-        <div class="pg-l"><div class="crumb"><span data-af-copy="live"></span><i></i><b data-af-copy="title"></b></div></div>
-        <div class="pg-r"><span class="tag-mono" hidden><span class="nv-live"></span></span></div>
-      </section><div class="af-service"></div>`;
-    frame.querySelector(".pg-l").append(heading, description);
-    frame.querySelector(".tag-mono").append(updated);
-    find("#artifact-back-button")?.remove();
-    frame.querySelector(".af-service").append(actions, round, buttons);
+    const toolbar = document.createElement("div");
+    toolbar.className = "art-toolbar";
+    toolbar.innerHTML = `
+      <h1 id="artifact-title"></h1>
+      <div class="art-round-tabs" id="artifact-round-tabs" role="group" aria-labelledby="artifact-round-label"></div>
+      <div class="art-actions">
+        <button class="art-stats-btn" type="button" aria-haspopup="dialog">${artIcon("chart")}<span></span></button>
+        <button class="art-download" type="button">${artIcon("download")}</button>
+      </div>`;
+    service.className = "art-services";
+    toolbar.firstElementChild.after(service);
+    description.hidden = true;
+    round.hidden = true;
     dashboard.className = "af-dashboard";
-    grid.className = "af-lists";
+    grid.className = "art-grid";
     foot.className = "foot-note";
     dashboard.innerHTML = `
-      <div class="af-round" id="artifact-round-summary"></div>
-      <div class="nm-filters af-filters">
-        <label class="af-find"><span class="glass" aria-hidden="true"></span><input type="search" id="artifact-match-query" autocomplete="off"><small class="mono" id="artifact-match-hits"></small></label>
-        <div class="nm-seg" id="artifact-match-filter" role="group"></div>
-        <span class="f-spacer"></span>
-        <div class="nm-seg" id="artifact-match-sort" role="group"></div>
-        <div class="nm-seg" id="artifact-match-mode" role="group"></div>
-      </div>
-      <div class="af-spotmap" id="artifact-spotmap"></div>
-      <div class="af-rule">
-        <span class="af-legend"><i class="w"></i><span data-af-copy="westOwner"></span></span>
-        <span class="af-legend"><i class="e"></i><span data-af-copy="eastOwner"></span></span>
-        <span class="af-legend"><i class="u"></i><span id="artifact-unknown-label"></span></span>
-        <span class="af-rule-t" id="artifact-score-guide" data-af-copy="guide"></span>
+      <div class="art-banner panorama" id="artifact-round-summary"></div>
+      <div class="art-tools">
+        <div id="artifact-match-filter" role="group"></div>
+        <div class="art-options">
+          <label class="art-find">${artIcon("search")}<input type="search" id="artifact-match-query" autocomplete="off" maxlength="64"></label>
+          <button type="button" class="art-only" aria-pressed="false">${artIcon("star")}</button>
+          <button type="button" class="art-order">${artIcon("sort")}<span></span></button>
+        </div>
       </div>`;
-    dashboard.append(grid, foot);
-    surface.replaceChildren(...frame.childNodes, loading, error, dashboard, buildArtifactHelp());
+    const meta = document.createElement("div");
+    meta.className = "art-meta";
+    const stamp = document.createElement("span");
+    stamp.append(updated);
+    meta.append(stamp, actions);
+    dashboard.append(grid, meta, foot);
+    const dialog = document.createElement("dialog");
+    dialog.id = "artifact-dialog";
+    dialog.className = "art-dialog";
+    dialog.setAttribute("aria-labelledby", "art-detail-title");
+    dialog.innerHTML = `<div class="art-inner">
+      <button type="button" class="art-x">${artIcon("close", 19)}</button>
+      <div id="artifact-detail"></div>
+      <div id="artifact-spotmap"></div>
+    </div>`;
+    surface.replaceChildren(toolbar, description, round, loading, error, dashboard, dialog, buildArtifactHelp());
     surface.classList.add("artifact-redesign");
+    toolbar.querySelector(".art-stats-btn").addEventListener("click", () => showArtifactDialog("stats"));
+    toolbar.querySelector(".art-download").addEventListener("click", () => void copySnapshot(true));
+    toolbar.querySelector(".art-round-tabs").addEventListener("click", event => {
+      const tab = event.target.closest("button[data-round]");
+      if (!tab || state.selectedRoundKey === tab.dataset.round) return;
+      state.selectedRoundKey = tab.dataset.round;
+      render();
+      toolbar.querySelector('.art-round-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog || event.target.closest(".art-x")) dialog.close();
+      const tab = event.target.closest("[data-detail-round]");
+      if (!tab) return;
+      dialog.dataset.round = tab.dataset.detailRound;
+      renderArtifactDialog();
+      dialog.querySelector('.art-history [aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
+    find(".art-only").addEventListener("click", event => {
+      state.onlyFavorites = !state.onlyFavorites;
+      event.currentTarget.setAttribute("aria-pressed", String(state.onlyFavorites));
+      renderMatchList();
+    });
+    find(".art-order").addEventListener("click", () => {
+      state.sort = { no: "close", close: "gap", gap: "no" }[state.sort] || "no";
+      try { localStorage.setItem("notmeter-artifact-sort", state.sort); } catch {}
+      renderMatchList();
+    });
     if (styleUrl) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
@@ -715,12 +782,6 @@
       const button = event.target.closest("button[data-value]");
       if (!button || state[key] === button.dataset.value) return;
       state[key] = button.dataset.value;
-      if (key !== "filter") {
-        try {
-          localStorage.setItem("notmeter-artifact-" + key, state[key]);
-        } catch {
-        }
-      }
       selectSegment(group, state[key]);
       renderMatchList();
     });
@@ -738,6 +799,12 @@
     if (manual) serviceSelected = true;
     if (serviceRegion !== region) {
       serviceRegion = region;
+      if (elements["artifact-dialog"]?.open) elements["artifact-dialog"].close();
+      if (elements["artifact-match-query"]) elements["artifact-match-query"].value = "";
+      state.onlyFavorites = false;
+      state.filter = "all";
+      state.query = "";
+      state.visible = [];
       state.requestController?.abort(); state.requestController = null; state.request = null;
       state.data = null; state.revision = ""; state.refCheckedAt = Number.NEGATIVE_INFINITY;
       state.matchingPending = true;
@@ -867,9 +934,9 @@
     if (state.bound) return;
     mountLayout();
     for (const id of [
-      "artifact-description", "artifact-unknown-label",
-      "artifact-round-summary", "artifact-spotmap", "artifact-match-query", "artifact-match-hits",
-      "artifact-match-filter", "artifact-match-sort", "artifact-match-mode",
+      "artifact-description", "artifact-round-tabs", "artifact-dialog", "artifact-detail",
+      "artifact-round-summary", "artifact-spotmap", "artifact-match-query",
+      "artifact-match-filter",
       "artifact-round-label", "artifact-round-select",
       "artifact-snapshot-button", "artifact-snapshot-label", "artifact-refresh-button",
       "artifact-retry-button", "artifact-loading-state", "artifact-loading-text",
@@ -888,15 +955,15 @@
     });
     elements["artifact-overview-grid"].addEventListener("click", event => {
       const button = event.target.closest("[data-artifact-favorite-server]");
-      if (button) toggleFavoriteServer(Number(button.dataset.artifactFavoriteServer));
+      if (button) return toggleFavoriteServer(Number(button.dataset.artifactFavoriteServer));
+      const row = event.target.closest("[data-pair-id]");
+      if (row) showArtifactDialog(row.dataset.pairId);
     });
     elements["artifact-match-query"].addEventListener("input", event => {
       state.query = event.target.value.trim().toLocaleLowerCase(state.locale);
       renderMatchList();
     });
-    bindSegment("artifact-match-filter", "filter", ["all", "w", "t", "e"]);
-    bindSegment("artifact-match-sort", "sort", ["no", "time", "gap", "close"]);
-    bindSegment("artifact-match-mode", "mode", ["grid", "table"]);
+    bindSegment("artifact-match-filter", "filter", ["all", "w", "t", "e", "u"]);
 
     window.addEventListener("storage", event => {
       if (event.key !== FAVORITE_STORAGE_KEY) return;
@@ -933,21 +1000,20 @@
     if (!elements["artifact-snapshot-button"].classList.contains("is-working")) elements["artifact-snapshot-label"].textContent = text("snapshot");
     elements["artifact-loading-text"].textContent = text("loading");
     elements["artifact-error-title"].textContent = text("errorTitle");
-    elements["artifact-unknown-label"].textContent = text("neutral");
     const query = elements["artifact-match-query"];
-    query.placeholder = viewText("search", { server: state.locale === "ko" && serviceRegion === "KR" ? "지켈" : serverDisplayName(PAIRS[0].west) });
+    query.placeholder = slotLabel(4);
     query.setAttribute("aria-label", query.placeholder);
     elements["artifact-match-filter"].setAttribute("aria-label", viewText("control", { count }));
-    elements["artifact-match-sort"].setAttribute("aria-label", viewText("number"));
-    elements["artifact-match-mode"].setAttribute("aria-label", viewText("cards") + " / " + viewText("table"));
-    const labels = {
-      sort: { no: "number", time: "time", gap: "gap", close: "close" },
-      mode: { grid: "cards", table: "table" },
-    };
-    for (const [key, keys] of Object.entries(labels)) {
-      const group = elements["artifact-match-" + key];
-      for (const button of group.children) button.textContent = viewText(keys[button.dataset.value]);
-      selectSegment(group, state[key]);
+    surface.querySelectorAll("#artifact-service-tabs button").forEach((button, index) => {
+      button.textContent = slotLabel(index);
+    });
+    surface.querySelector(".art-stats-btn span").textContent = slotLabel(3);
+    surface.querySelector(".art-only").setAttribute("aria-pressed", String(state.onlyFavorites));
+    for (const [selector, title] of [[".art-stats-btn", slotLabel(3)], [".art-download", slotLabel(6)],
+      [".art-only", viewText("favorites")], [".art-x", slotLabel(7)]]) {
+      const button = surface.querySelector(selector);
+      button.title = title;
+      button.setAttribute("aria-label", title);
     }
   }
 
@@ -1115,11 +1181,14 @@
       ? buildPairPresentation(historyPair(pair, state.selectedRoundKey), true)
       : buildPairPresentation(payloadPair(pair.pairId), false)));
     state.presentations = presentations;
+    renderRoundTabs();
+    document.getElementById("artifact-surface").querySelector(".art-stats-btn").disabled = false;
     elements["artifact-source-note"].textContent = state.matchingPending ? text("matchingPending") : historical
       ? text("historySource")
       : `${elements["artifact-description"].textContent}. ${viewText("note")}`;
     renderCycleSummary(presentations, historical);
     renderMatchList();
+    renderArtifactDialog();
     elements["artifact-loading-state"].hidden = true;
     elements["artifact-error-state"].hidden = true;
     elements["artifact-dashboard"].hidden = false;
@@ -1141,34 +1210,64 @@
   }
 
   function renderMatchList() {
-    const matches = state.presentations;
     const query = state.query;
-    const hits = new Set(matches.filter(({ pair }) => query && [pair.west, pair.east].some(server =>
-      [server.name, serverDisplayName(server)].some(name => name.toLocaleLowerCase(state.locale).includes(query))))
-      .map(({ pair }) => pair.pairId));
-    elements["artifact-match-hits"].textContent = query ? hits.size ? viewText("matches", { count: hits.size }) : viewText("none") : "";
-    const visible = matches.filter(match => state.filter === "all" || match.side === state.filter);
-    const scoreGap = match => Math.abs(match.west - match.east);
+    const visible = state.presentations.filter(({ pair, side, favoriteCount }) =>
+      (!state.onlyFavorites || favoriteCount) && (state.filter === "all" || side === state.filter) &&
+      (!query || [pair.west, pair.east].some(server =>
+        [server.name, serverDisplayName(server)].some(name => name.toLocaleLowerCase(state.locale).includes(query)))));
     visible.sort((a, b) => {
-      if (state.sort === "time" && a.battleAt !== b.battleAt) return a.battleAt - b.battleAt;
+      if (a.favoriteCount !== b.favoriteCount) return b.favoriteCount - a.favoriteCount;
       if (state.sort === "gap" || state.sort === "close") {
         if ((a.side === "u") !== (b.side === "u")) return a.side === "u" ? 1 : -1;
-        const difference = scoreGap(a) - scoreGap(b);
-        if (difference) return state.sort === "gap" ? -difference : difference;
+        const diff = Math.abs(a.west - a.east) - Math.abs(b.west - b.east);
+        if (diff) return state.sort === "gap" ? -diff : diff;
       }
       return a.pair.pairId - b.pair.pairId;
     });
-    const pinned = visible.filter(match => match.favoriteCount);
-    const rest = visible.filter(match => !match.favoriteCount);
-    const table = state.mode === "table";
-    const renderSection = (items, title) => `<section class="af-sec">
-      ${title ? `<h3 class="af-h">${title} <small>${items.length}</small></h3>` : ""}
-      ${items.length ? `<div class="${table ? "aft-table" : "afm-grid"}">${items.map(match =>
-        renderPairCard(match, table, hits.has(match.pair.pairId))).join("")}</div>`
-        : `<div class="empty wide">${viewText("empty")}</div>`}</section>`;
+    const surface = document.getElementById("artifact-surface");
+    surface.querySelector(".art-order span").textContent = viewText(state.sort === "no" ? "number" : state.sort);
+    surface.querySelector(".art-download").disabled = !state.data || !visible.length;
+    state.visible = visible;
     const grid = elements["artifact-overview-grid"];
-    grid.innerHTML = (pinned.length ? renderSection(pinned, "★ " + viewText("favorites")) : "") +
-      (rest.length || !pinned.length ? renderSection(rest, pinned.length ? viewText("allMatches") : "") : "");
+    const slots = battleTimes(state.presentations);
+    const differentDates = new Set(slots.map(koreaDateKey)).size > 1;
+    const columns = slots.map(timestamp => {
+      const items = visible.filter(match => match.battleAt === timestamp);
+      const date = differentDates ? `<small>${formatCycleDate(timestamp)}</small>` : "";
+      return `<section class="art-slot-col slotCol">
+        <header>${artIcon("clock", 17)}<h2 class="mono">${battleSlot(timestamp)}</h2>${date}
+        <span>${viewText("matches", { count: items.length })}</span></header>
+        ${items.length ? items.map(renderMatchRow).join("") : `<p class="empty">${viewText("empty")}</p>`}
+      </section>`;
+    });
+    grid.innerHTML = !visible.length ? `<p class="art-empty">${viewText("empty")}</p>` :
+      `<div class="slots${slots.length === 1 ? " combined" : ""}${query || state.onlyFavorites ? " has-query" : ""}">${columns.join("")}</div>`;
+  }
+
+  function renderMatchRow(match) {
+    const { pair, layers, west, east, lead, cumulative } = match;
+    const westName = escapeHtml(serverDisplayName(pair.west));
+    const eastName = escapeHtml(serverDisplayName(pair.east));
+    const star = favoriteButton(state.favoriteServerIds.has(pair.east.serverId) ? pair.east : pair.west, match.favoriteCount > 0);
+    const segments = layers.map(layer => {
+      const spots = layer.entries.map(entry => {
+        const server = [null, pair.west, pair.east][entry.ownerSide];
+        const owner = server ? serverDisplayName(server) : text("neutral");
+        return `<i class="s${entry.ownerSide}" title="${escapeHtml(entry.name + " · " + owner)}"></i>`;
+      });
+      return `<span>${viewText(layer.layer === 1 ? "lower" : "middle")}</span><span class="mini">${spots.join("")}</span>`;
+    }).join("");
+    const title = text(cumulative.count ? "cumulativeCoverage" : "cumulativePending", cumulative);
+    return `<div class="art-match timeRow${match.favoriteCount ? " starred" : ""}" data-pair-id="${pair.pairId}" data-side="${match.side}">
+      <div><small class="mono id">${String(pair.pairId).padStart(2, "0")}</small>
+        <b class="art-west" title="${westName}">${westName}</b>
+        <strong class="vs mono"><b class="w">${match.confirmedLayers ? west : "—"}</b><em>:</em><b class="e">${match.confirmedLayers ? east : "—"}</b></strong>
+        <b title="${eastName}">${eastName}</b>${star}</div>
+      <div>${segments}<em title="${escapeHtml(title)}">${slotLabel(5)}</em>
+        <strong class="vs mono"><b>${cumulative.count ? cumulative.west : "—"}</b><em>:</em><b>${cumulative.count ? cumulative.east : "—"}</b></strong>
+      </div>
+      <button type="button" class="art-inspect" aria-haspopup="dialog" aria-label="${westName} ${west} : ${east} ${eastName} · ${escapeHtml(lead)}"></button>
+    </div>`;
   }
 
   function historyPair(pair, roundKey) {
@@ -1222,50 +1321,54 @@
     const period = displayMatchingPeriod();
     const counts = { w: 0, t: 0, e: 0, u: 0 };
     for (const match of matches) counts[match.side] += 1;
-    const round = elements["artifact-round-summary"];
     const filter = elements["artifact-match-filter"];
     const labels = { all: viewText("all"), w: viewText("westLead"), t: viewText("draw"), e: viewText("eastLead"), u: text("neutral") };
+    if (state.filter === "u" && !counts.u) state.filter = "all";
     for (const button of filter.children) {
       const side = button.dataset.value;
-      button.innerHTML = `${labels[side]} <small>${counts[side] ?? matches.length}</small>`;
+      button.hidden = side === "u" && !counts.u;
+      button.innerHTML = `${labels[side]} <b>${counts[side] ?? matches.length}</b>`;
     }
     selectSegment(filter, state.filter);
-    const bars = (west, east) => `<span class="asl-bar${west + east ? "" : " unconfirmed"}"><i style="width:${west / (west + east || 1) * 100}%"></i></span>`;
-    const scores = (west, east) => `<em class="w">${west}</em> : <em class="e">${east}</em>`;
-    const layerSums = [0, 1].map(layer => ARTIFACTS[layer + 1].map(([, name], index) => {
-      const entries = matches.map(match => match.layers[layer].entries[index]);
-      return {
-        name: shortArtifactName(entries[0]?.name || name),
-        west: entries.filter(entry => entry.ownerSide === 1).length,
-        east: entries.filter(entry => entry.ownerSide === 2).length,
-      };
-    }));
-    const slots = [...new Set(matches.map(match => battleSlot(match.battleAt)))].sort();
-    const soonest = Math.min(...matches.map(match => match.battleAt));
+    const times = battleTimes(matches);
+    const soonest = times[0];
+    const slots = times.filter(t => koreaDateKey(t) === koreaDateKey(soonest)).map(battleSlot);
+    const weekday = new Intl.DateTimeFormat(state.locale, {
+      timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", weekday: "long",
+    }).format(soonest);
+    const sides = counts.u ? ["w", "t", "e", "u"] : ["w", "t", "e"];
+    const color = { w: 1, t: 3, e: 2, u: 0 };
     const cycleEnding = !historical && period.reset && soonest >= period.endAt;
-    const cycleEnded = cycleEnding && Date.now() >= period.endAt;
-    const nextTime = Number.isFinite(soonest) ? battleSlot(soonest) : "—";
-    const nextCount = matches.filter(match => match.battleAt === soonest).length;
-    const visibleSides = counts.u ? ["w", "t", "e", "u"] : ["w", "t", "e"];
-    round.innerHTML = `
-      <div><span>${viewText("matchLabel")}</span><b>${viewText("matchWeek", { week: period.week })}</b><small>${viewText("matchRange", { start: formatCycleDate(period.startAt), end: formatCycleDate(period.endAt) })}</small></div>
-      <div><span>${viewText("matchRoundLabel")}</span><b>${viewText("rounds", { total: period.totalRounds })}</b><small>${viewText("days")} · ${slots.join(" / ")} ${serviceRegion === "TW" ? "UTC+8" : "KST"}</small></div>
-      <div class="hot"><span>${historical ? text("historyRecord") : cycleEnding ? text("matchRemaining") : `${viewText("next")} · ${viewText("slot", { slot: nextTime })}`}</span><b class="mono" id="artifact-cycle-countdown">${historical ? formatRoundDate(state.selectedRoundKey) : cycleEnded ? text("matchEnded") : formatCountdownShort((cycleEnding ? period.endAt : soonest) - Date.now())}</b><small>${historical ? text("historyCaption") : cycleEnding ? viewText("matchRange", { start: formatCycleDate(period.startAt), end: formatCycleDate(period.endAt) }) : viewText("simultaneous", { count: nextCount })}</small></div>
-      <div class="af-sum"><span>${historical ? text("historyTitle", { date: formatRoundDate(state.selectedRoundKey) }) : viewText("control", { count: matches.length })}</span>
-        <div class="af-sum-bar">${visibleSides.map(side => `<i class="${side}" style="flex:${counts[side]}">${counts[side]}</i>`).join("")}</div>
-        <small>${visibleSides.map(side => `<em class="${side}">${labels[side]}</em>`).join(" · ")}</small>
-        <div class="af-sum-layers">${layerSums.map((spots, layer) => {
-          const west = spots.reduce((sum, spot) => sum + spot.west, 0);
-          const east = spots.reduce((sum, spot) => sum + spot.east, 0);
-          return `<div><span>${viewText(layer ? "middle" : "lower")}</span>${bars(west, east)}<span class="mono">${scores(west, east)}</span></div>`;
-        }).join("")}</div>
-      </div>`;
-    const countdown = round.querySelector("#artifact-cycle-countdown");
-    if (!historical && !cycleEnded) countdown.dataset.artifactNext = String(cycleEnding ? period.endAt : soonest);
-    elements["artifact-spotmap"].innerHTML = layerSums.map((spots, layer) => `
-      <div class="afs-layer"><h4>${viewText(layer ? "middleTitle" : "lowerTitle")} <small>${viewText("spots", { count: matches.length })}</small></h4>
-        ${spots.map(spot => `<div class="afs-row"><span class="afs-name">${escapeHtml(spot.name)}</span>${bars(spot.west, spot.east)}<span class="mono afs-n">${scores(spot.west, spot.east)}</span></div>`).join("")}
-      </div>`).join("");
+    const next = cycleEnding ? period.endAt : soonest;
+    const ended = cycleEnding && Date.now() >= next;
+    elements["artifact-round-summary"].innerHTML = `
+      <div><span class="skyDate">${artIcon("calendar")}${historical ? text("historyRecord") : viewText("next")}</span>
+        <h2>${formatCycleDate(soonest)} <small>${weekday}</small></h2>
+        <span class="skyTime mono">${slots.join(" / ")} <small>${serviceRegion === "TW" ? "UTC+8" : "KST"}</small></span>
+      </div>
+      <div class="skyscore">${sides.map(side => `<div class="s${color[side]}"><span>${labels[side]}</span><b class="mono">${counts[side]}</b></div>`).join("")}</div>`;
+    const layers = [0, 1].map(layer => {
+      const rows = ARTIFACTS[layer + 1].map(([, name], index) => {
+        const entries = matches.map(match => match.layers[layer].entries[index]);
+        const west = entries.filter(entry => entry.ownerSide === 1).length;
+        const east = entries.filter(entry => entry.ownerSide === 2).length;
+        const neutral = entries.length - west - east;
+        return `<div class="art-stat-row">
+          <span>${escapeHtml(shortArtifactName(entries[0]?.name || name))}</span>
+          <b class="w">${west}</b><span class="art-bar" title="${text("neutral")} ${neutral}">
+          <i style="flex:${west}"></i><i style="flex:${neutral}"></i><i style="flex:${east}"></i></span><b class="e">${east}</b></div>`;
+      });
+      return `<section class="art-stats-layer"><h3>${viewText(layer ? "middleTitle" : "lowerTitle")}</h3>${rows.join("")}</section>`;
+    });
+    elements["artifact-spotmap"].innerHTML = `${layers.join("")}
+      <div class="art-period"><span>${viewText("matchRange", { start: formatCycleDate(period.startAt), end: formatCycleDate(period.endAt) })}</span>
+      ${historical ? "" : `<span>${cycleEnding ? text("matchRemaining") : viewText("next")}
+        <b id="artifact-cycle-countdown" ${ended ? "" : `data-artifact-next="${next}"`}>${ended ? text("matchEnded") : formatCountdownShort(next - Date.now())}</b></span>`}</div>
+      <p>${text("scoringGuide")}</p>`;
+  }
+
+  function battleTimes(matches) {
+    return [...new Set(matches.map(match => match.battleAt))].sort((a, b) => a - b);
   }
 
   function battleSlot(timestamp) {
@@ -1365,7 +1468,7 @@
   function readFavoriteServerIds() {
     try {
       const validIds = new Set(PAIRS.flatMap(pair => [pair.west.serverId, pair.east.serverId]));
-      const stored = JSON.parse(localStorage.getItem(FAVORITE_STORAGE_KEY) ?? (serviceRegion === "KR" ? "[2002]" : "[]"));
+      const stored = JSON.parse(localStorage.getItem(FAVORITE_STORAGE_KEY) ?? "[]");
       return new Set(Array.isArray(stored)
         ? stored.map(Number).filter(serverId => validIds.has(serverId))
         : []);
@@ -1408,60 +1511,89 @@
 
   function favoriteButton(server, active = state.favoriteServerIds.has(server.serverId)) {
     const label = text(active ? "unfavoriteServer" : "favoriteServer", { server: serverDisplayName(server) });
-    return `<button class="af-star${active ? " on" : ""}" type="button"
+    return `<button class="art-star fav af-star${active ? " on" : ""}" type="button"
       data-artifact-favorite-server="${server.serverId}" aria-pressed="${active}"
-      aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${active ? "★" : "☆"}</button>`;
+      aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${artIcon("star")}</button>`;
   }
 
   function serverDisplayName(server) {
     return globalThis.NotMeterServerName?.(server.serverId, state.locale) || server.name;
   }
 
-  function renderPairCard(presentation, table, hit) {
-    const { pair, layers, west, east, lead, side, cumulative, historical, favoriteCount, battleAt } = presentation;
-    const westName = escapeHtml(serverDisplayName(pair.west));
-    const eastName = escapeHtml(serverDisplayName(pair.east));
-    const number = `<span class="mono afm-no">${String(pair.pairId).padStart(2, "0")}</span>`;
-    const score = `<span class="afm-score mono${table ? " sm" : ""}"><b class="w">${west}</b><em>:</em><b class="e">${east}</b></span>`;
-    const status = `<span class="afm-st ${side}">${escapeHtml(({ w: viewText("westLead"), e: viewText("eastLead"), t: viewText("draw") })[side] || lead)}</span>`;
-    const star = favoriteButton(state.favoriteServerIds.has(pair.east.serverId) ? pair.east : pair.west, favoriteCount > 0);
-    const slot = battleSlot(battleAt);
-    const pips = `<div class="af-layers" aria-label="${escapeHtml(text(historical ? "roundScore" : "currentScore"))} ${west} : ${east}">
-      ${layers.map(layer => renderCompactLayer(layer, table, pair)).join("")}</div>`;
-    const total = `<span class="af-total" title="${escapeHtml(text(cumulative.count ? "cumulativeCoverage" : "cumulativePending", cumulative))}">
-      <span class="aft-bar${cumulative.count ? "" : " unconfirmed"}"><i style="width:${cumulative.west / (cumulative.west + cumulative.east || 1) * 100}%"></i></span>
-      <span class="mono aft-n"><b class="${cumulative.count && cumulative.west >= cumulative.east ? "w" : ""}">${cumulative.count ? cumulative.west : "—"}</b><em>:</em><b class="${cumulative.count && cumulative.east >= cumulative.west ? "e" : ""}">${cumulative.count ? cumulative.east : "—"}</b></span></span>`;
-    const countdown = historical ? formatHistoryMoment(battleAt) : formatCountdownShort(battleAt - Date.now());
-    const clock = historical ? "" : ` data-artifact-countdown="${pair.pairId}"`;
-    const flags = `s-${side}${hit ? " hit" : ""}`;
-    if (table) return `<article class="aft-row ${flags}" data-pair-id="${pair.pairId}">
-      ${number}<span class="mono aft-slot">${slot}</span><b class="aft-w" title="${westName}">${westName}</b>
-      <span class="aft-mid">${score}</span>${pips}<b class="aft-e" title="${eastName}">${eastName}</b>
-      ${total}${status}<span class="mono aft-left"${clock}>${escapeHtml(countdown)}</span>${star}
-    </article>`;
-    return `<article class="afm ${flags}${favoriteCount ? " starred" : ""}" data-pair-id="${pair.pairId}">
-      <div class="afm-head">${number}<span class="afm-slot mono">${viewText("days")} ${slot}</span>${status}${star}</div>
-      <div class="afm-vs"><b class="afm-w" title="${westName}">${westName}</b>${score}<b class="afm-e" title="${eastName}">${eastName}</b></div>
-      ${pips}
-      <div class="afm-foot"><span class="afm-lbl">${text("cumulativeScore")} <small>${viewText("rounds", { total: `${cumulative.count}/${cumulative.total}` })}</small></span>${total}</div>
-      <div class="afm-next"><span>${historical ? text("historyRecord") : viewText("next")}</span><b class="mono"${clock}>${escapeHtml(countdown)}</b></div>
-    </article>`;
+  function shortRound(key) {
+    return key.slice(5).replace("-", ".");
   }
 
-  function renderCompactLayer(layer, compact, pair) {
-    const west = layer.entries.filter(entry => entry.ownerSide === 1).length;
-    const east = layer.entries.filter(entry => entry.ownerSide === 2).length;
-    const title = viewText(layer.layer === 1 ? "lower" : "middle");
-    return `<div class="af-layer${compact ? " compact" : ""}">
-      <span class="afl-name">${title}</span>
-      <span class="afl-spots">${layer.entries.map(entry => {
-        const side = entry.ownerSide === 1 ? "w" : entry.ownerSide === 2 ? "e" : "u";
-        const owner = side === "u" ? text("neutral") : serverDisplayName(side === "w" ? pair.west : pair.east);
-        const name = state.locale === "ko" && entry.artifactId === 1003 ? "시엘 군도" : snapshotArtifactName(entry.name, entry.artifactId);
-        return `<i class="${side}" title="${escapeHtml(entry.name + " · " + owner)}">${escapeHtml(name)}</i>`;
-      }).join("")}</span>
-      <span class="afl-n mono"><b class="${west > east ? "w" : ""}">${west}</b><em>:</em><b class="${east > west ? "e" : ""}">${east}</b></span>
-    </div>`;
+  function roundOptions() {
+    const keys = availableRoundKeys().reverse();
+    const starts = PAIRS.map(pair => previousBattleAt(effectiveNextBattleAt(pair), pair.pairId)).filter(Boolean);
+    const current = !state.matchingPending && starts.length &&
+      starts.every(t => koreaDateKey(t) === koreaDateKey(starts[0])) ? koreaDateKey(starts[0]) : "";
+    return [...keys.map(key => ({ key, date: shortRound(key) })),
+      { key: "current", date: current && !keys.includes(current) ? shortRound(current) : "" }];
+  }
+
+  function renderRoundTabs() {
+    const tabs = elements["artifact-round-tabs"];
+    const buttons = roundOptions().map(({ key, date }) => {
+      const current = key === "current";
+      const title = current ? text("currentRound") : text("historyOption", { date: formatRoundDate(key) });
+      return `<button type="button" data-round="${key}" title="${escapeHtml(title)}" aria-pressed="${key === state.selectedRoundKey}">
+        ${current ? `<span>${slotLabel(2)}</span>` : ""}${date}</button>`;
+    }).join("");
+    if (tabs.innerHTML !== buttons) tabs.innerHTML = buttons;
+  }
+
+  function showArtifactDialog(id) {
+    const dialog = elements["artifact-dialog"];
+    if (!state.presentations.length) return;
+    dialog.dataset.match = String(id);
+    dialog.dataset.round = state.selectedRoundKey;
+    dialog.showModal();
+    renderArtifactDialog();
+  }
+
+  function renderArtifactDialog() {
+    const dialog = elements["artifact-dialog"];
+    if (!dialog.open) return;
+    const stats = dialog.dataset.match === "stats";
+    const body = elements["artifact-detail"];
+    elements["artifact-spotmap"].hidden = !stats;
+    if (stats) {
+      body.innerHTML = `<h2 id="art-detail-title">${slotLabel(3)}</h2>
+        <p>${state.selectedRoundKey === "current" ? text("currentRound") : formatRoundDate(state.selectedRoundKey)} · ${viewText("matches", {count: PAIRS.length})}</p>
+        <div class="art-legend"><span class="w">${viewText("westOwner")}</span><span>${text("neutral")}</span><span class="e">${viewText("eastOwner")}</span></div>`;
+      return;
+    }
+    const pair = PAIRS.find(item => item.pairId === Number(dialog.dataset.match));
+    if (!pair) { dialog.close(); return; }
+    const options = roundOptions();
+    const history = options.map(({ key, date }) => {
+      const value = key === "current" ? buildPairPresentation(payloadPair(pair.pairId)) : buildPairPresentation(historyPair(pair, key), true);
+      return { key, date, value };
+    });
+    const selected = history.find(item => item.key === dialog.dataset.round) || history.at(-1);
+    const { value, key } = selected;
+    const { west, east, layers, cumulative, battleAt } = value;
+    const westName = escapeHtml(serverDisplayName(pair.west));
+    const eastName = escapeHtml(serverDisplayName(pair.east));
+    const moment = key === "current" ? `${viewText("next")} · ${formatHistoryMoment(battleAt)}` : formatHistoryMoment(battleAt);
+    const pending = !value.confirmedLayers;
+    body.innerHTML = `<h2 id="art-detail-title">${westName} · ${eastName}</h2>
+      <p>${moment} ${serviceRegion === "TW" ? "UTC+8" : "KST"} · ${escapeHtml(value.lead)}</p>
+      <div class="art-versus"><b class="w">${westName}</b>
+        <strong class="mono">${pending ? "—" : west} : ${pending ? "—" : east}</strong><b class="e">${eastName}</b></div>
+      <div class="art-sites">${layers.map(layer => `<section><h3>${viewText(layer.layer === 1 ? "lower" : "middle")}</h3>
+        ${layer.entries.map(entry => `<div>
+          <img src="${ICON_URLS[artifactIconKey(entry.ownerSide)]}" alt="">
+          <span>${escapeHtml(shortArtifactName(entry.name))}</span>
+          <b class="s${entry.ownerSide}">${[text("neutral"), westName, eastName][entry.ownerSide]}</b></div>`).join("")}</section>`).join("")}</div>
+      <div class="art-tally"><span>${text("cumulativeScore")}</span><small>${text(cumulative.count ? "cumulativeCoverage" : "cumulativePending", cumulative)}</small>
+        <strong class="mono">${cumulative.count ? cumulative.west + " : " + cumulative.east : "—"}</strong></div>
+      <div class="art-history">${history.map(item => `<button type="button" data-detail-round="${item.key}" aria-pressed="${item.key === key}">
+        <span>${item.key === "current" ? slotLabel(2) : item.date}</span>
+        <strong class="mono">${item.value.confirmedLayers ? item.value.west + " : " + item.value.east : "—"}</strong>
+        <span class="mini">${item.value.layers.flatMap(layer => layer.entries.map(e => `<i class="s${e.ownerSide}"></i>`)).join("")}</span></button>`).join("")}</div>`;
   }
 
   function shortArtifactName(name) {
@@ -1476,7 +1608,13 @@
     elements["artifact-loading-state"].hidden = !visible;
     elements["artifact-error-state"].hidden = true;
     elements["artifact-dashboard"].hidden = visible;
-    if (visible) elements["artifact-round-select"].disabled = true;
+    if (visible) {
+      elements["artifact-round-select"].disabled = true;
+      elements["artifact-round-tabs"].replaceChildren();
+      const surface = document.getElementById("artifact-surface");
+      surface.querySelector(".art-stats-btn").disabled = true;
+      surface.querySelector(".art-download").disabled = true;
+    }
     elements["artifact-snapshot-button"].disabled = visible || elements["artifact-snapshot-button"].classList.contains("is-working");
   }
 
@@ -1496,12 +1634,8 @@
       return;
     }
     state.visibilitySignature = signature;
-    const soonest = elements["artifact-round-summary"].querySelector("[data-artifact-next]");
+    const soonest = elements["artifact-spotmap"].querySelector("[data-artifact-next]");
     if (soonest) soonest.textContent = formatCountdownShort(Number(soonest.dataset.artifactNext) - Date.now());
-    elements["artifact-overview-grid"].querySelectorAll("[data-artifact-countdown]").forEach(element => {
-      const match = state.presentations.find(match => match.pair.pairId === Number(element.dataset.artifactCountdown));
-      element.textContent = formatCountdownShort(match.battleAt - Date.now());
-    });
   }
 
   function publishedBattleAt(pair) {
@@ -1583,17 +1717,20 @@
     }).format(new Date(seconds * 1000));
   }
 
-  async function copySnapshot() {
-    if (!state.data) return;
+  async function copySnapshot(download = false) {
+    if (!state.data || (download && !state.visible.length)) return;
     const status = elements["artifact-copy-status"];
     status.textContent = "";
     status.removeAttribute("data-state");
     setSnapshotButtonState("working");
     try {
-      const canvas = await createSnapshotCanvas();
+      const canvas = await createSnapshotCanvas(download ? state.visible : null);
       const blob = await new Promise((resolve, reject) => canvas.toBlob(
         value => value ? resolve(value) : reject(new Error("blob")), "image/png"));
-      if (navigator.clipboard?.write && globalThis.ClipboardItem) {
+      if (download) {
+        downloadBlob(blob);
+        showSnapshotResult("downloaded", "downloaded");
+      } else if (navigator.clipboard?.write && globalThis.ClipboardItem) {
         try {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
           showSnapshotResult("copied", "copied");
@@ -1659,10 +1796,10 @@
     }, 3_200);
   }
 
-  async function createSnapshotCanvas() {
+  async function createSnapshotCanvas(selection = null) {
     const canvas = document.createElement("canvas");
     canvas.width = SNAPSHOT_WIDTH;
-    canvas.height = SNAPSHOT_HEIGHT;
+    canvas.height = selection ? 282 + Math.ceil(selection.length / SNAPSHOT_COLUMNS) * 218 : SNAPSHOT_HEIGHT;
     const context = canvas.getContext("2d");
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
@@ -1681,7 +1818,7 @@
     context.fillStyle = "#f7fcfd"; context.font = "900 56px Pretendard, sans-serif"; context.fillText(text("snapshotTitle"), 150, 77);
     const historical = state.selectedRoundKey !== "current";
     const snapshotRound = historical ? text("historyTitle", { date: formatRoundDate(state.selectedRoundKey) })
-      : `${text("koreaOnly")} · ${text("overviewTitle")}`;
+      : `${text("koreaOnly")} · ${selection ? viewText("matches", { count: selection.length }) : text("overviewTitle")}`;
     context.fillStyle = "#a9bec8"; context.font = "750 27px Pretendard, sans-serif"; context.fillText(`NotMeter · ${snapshotRound}`, 151, 113);
     const period = displayMatchingPeriod();
     context.fillStyle = "#aaf8fb"; context.font = "850 24px Pretendard, sans-serif";
@@ -1697,10 +1834,10 @@
     const legend = [1, 2].map(layer => `${text(layer === 1 ? "lower" : "middle")}  ${ARTIFACTS[layer]
       .map(([id, name]) => snapshotArtifactName(name, id)).join(" · ")}`).join("     |     ");
     context.fillText(legend, 1200, 198, 2260);
-    const presentations = state.presentations.length === PAIRS.length
+    const presentations = selection || (state.presentations.length === PAIRS.length
       ? state.presentations
       : sortPresentationsByFavorites(PAIRS.map(pair =>
-          buildPairPresentation(payloadPair(pair.pairId), false)));
+          buildPairPresentation(payloadPair(pair.pairId), false))));
     presentations.forEach((presentation, index) => {
       const column = index % SNAPSHOT_COLUMNS;
       const row = Math.floor(index / SNAPSHOT_COLUMNS);
@@ -1712,9 +1849,9 @@
       drawSnapshotPair(context, presentation, cardX, 220 + row * 218, icons);
     });
     context.textAlign = "left"; context.fillStyle = "#91aab6"; context.font = "700 20px Pretendard, sans-serif";
-    context.fillText(text("source"), 40, 2654);
+    context.fillText(text("source"), 40, canvas.height - 26);
     context.textAlign = "right"; context.fillStyle = "#d7e5e9"; context.font = "850 21px Pretendard, sans-serif";
-    context.fillText(new Intl.DateTimeFormat(state.locale, { timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date()), 2360, 2654);
+    context.fillText(new Intl.DateTimeFormat(state.locale, { timeZone: serviceRegion === "TW" ? "Asia/Taipei" : "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date()), 2360, canvas.height - 26);
     return canvas;
   }
 
@@ -1858,6 +1995,7 @@
   }
 
   function deactivate() {
+    if (elements["artifact-dialog"]?.open) elements["artifact-dialog"].close();
     state.active = false;
     chrome?.hide();
     window.clearTimeout(state.pollTimer); state.pollTimer = 0;
