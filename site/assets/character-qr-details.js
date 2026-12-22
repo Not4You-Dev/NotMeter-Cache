@@ -38,7 +38,10 @@
 
   function load(file) {
     if (!cache.has(file)) {
-      cache.set(file, fetch(new URL(file + (file === "icons/buff-icons" || file === "character-qr-details/catalog" ? ".json?v=20261223-client-141" : ".json"), file.startsWith("global-details/") ? pinned : base), { credentials: "omit", referrerPolicy: "no-referrer" })
+      const version = file.startsWith("character-qr-details/") ? "?v=20261223-pantheon-wings"
+        : file === "icons/buff-icons" ? "?v=20261223-client-141" : "";
+      const url = new URL(file + ".json" + version, file.startsWith("global-details/") ? pinned : base);
+      cache.set(file, fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" })
         .then(response => {
           if (!response.ok) throw new Error("Missing character details catalog");
           return response.json();
@@ -449,7 +452,7 @@
       const index = global ? icons.buffs[id] : icons.icons[extra?.[3]?.replace(/\.png$/, "") || icons.codes[id]];
       if (!Number.isInteger(index)) continue;
       const icon = tile(global ? "global-buff" : "buff", index, icons.columns, icons.rows);
-      const image = new URL(global ? "global-details/icons.webp" : "icons/buff-atlas.png?v=20261223-client-141", global ? pinned : base);
+      const image = new URL(global ? "global-details/icons.webp" : "icons/buff-atlas.png?v=20261223-client-141", pinned);
       icon.style.backgroundImage = 'url("' + image.href + '")';
       const name = extra?.[nameIndex] || translated?.buffs?.[id] || icons[nameKey]?.[id] || String(id);
       icon.setAttribute("role", "img");

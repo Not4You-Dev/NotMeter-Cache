@@ -213,7 +213,7 @@
 .cqd-content .cqd-slot[data-type="Small"] { width: 14.844%; background-image: url("./character-qr-details/Small.png"); }
 .cqd-content .cqd-slot[data-type="Large"] { width: 17.773%; background-image: url("./character-qr-details/Large.png"); }
 .cqd-content button.cqd-slot:is(:hover,:focus-visible) { transform: translate(-50%,-50%) scale(1.08); z-index: 1; }
-.cqd-art { display: block; background-image: url("./character-qr-details/art.webp"); aspect-ratio: 1; width: 94%; position: relative; }
+.cqd-art { display: block; background-image: url("./character-qr-details/art.webp?v=20261223-pantheon-wings"); aspect-ratio: 1; width: 94%; position: relative; }
 .cqd-slot[data-type="Small"] .cqd-art { width: 72%; }
 .cqd-slot[data-type="Large"] .cqd-art { width: 70%; }
 .cqd-slot[data-grade]::before {
@@ -330,7 +330,7 @@
   flex: none;
   width: 49px;
   aspect-ratio: 1;
-  background-image: url("./character-qr-details/wings.webp");
+  background-image: url("./character-qr-details/wings.webp?v=20261223-pantheon-wings");
   background-repeat: no-repeat;
   transition: transform 150ms;
 }
