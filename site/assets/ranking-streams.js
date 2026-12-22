@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const feed = "https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Cache/live-streams/";
+  const feed = "https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Cache/";
   const discord = "https://discord.com/invite/DuAuuhdrwy";
   const maxAge = 12 * 60 * 1000;
   const interval = 60000;
@@ -53,10 +53,13 @@
     return node;
   }
 
-  function available(data, region) {
-    if (!region) return [];
+  function fresh(data) {
     const age = Date.now() - Date.parse(data?.updatedAt);
-    if (!(age >= -90000 && age < maxAge) || !Array.isArray(data.streams)) return [];
+    return age >= -90000 && age < maxAge && Array.isArray(data?.streams);
+  }
+
+  function available(data, region) {
+    if (!region || !fresh(data)) return [];
     const seen = new Set();
     return data.streams.filter(row => {
       if (!row || typeof row.name !== "string" || !row.name.trim() || row.live === false) return false;
@@ -182,15 +185,14 @@
       lastFetch = Date.now();
       try {
         const slot = Math.floor(lastFetch / interval) % 6;
-        const response = await fetch(feed + "streams-" + slot + ".json", {
-          signal: pending.signal, credentials: "omit", referrerPolicy: "no-referrer", priority: "low",
-        });
-        if (!response.ok) throw Error("Stream status unavailable");
-        const result = await response.json();
-        if (controller === pending && Number.isFinite(Date.parse(result?.updatedAt)) &&
-            (!data || Date.parse(result.updatedAt) >= Date.parse(data.updatedAt))) data = result;
-      } catch {
-        if (controller === pending) data = null;
+        for (const path of ["live-streams/streams-" + slot + ".json", "refs/heads/live-streams/streams.json"]) {
+          const result = await fetch(feed + path, {
+            signal: pending.signal, credentials: "omit", referrerPolicy: "no-referrer", priority: "low",
+          }).then(response => response.ok ? response.json() : null).catch(() => null);
+          if (controller !== pending || pending.signal.aborted) return;
+          if (fresh(result) && (!fresh(data) || Date.parse(result.updatedAt) >= Date.parse(data.updatedAt))) data = result;
+          if (fresh(data)) break;
+        }
       } finally {
         clearTimeout(timeout);
         if (controller === pending) {
