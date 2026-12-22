@@ -1,14 +1,14 @@
 {
   "schema": "notmeter-control-endpoint-v1",
   "version": 1,
-  "generation": "90ff7ecd09475a4704e54f0282321d2e",
-  "generatedAtUnixSeconds": 1797620068,
-  "validUntilUnixSeconds": 1798224868,
+  "generation": "4860b5b724bffef2e5b08130a83beecb",
+  "generatedAtUnixSeconds": 1797965674,
+  "validUntilUnixSeconds": 1798570474,
   "primaryBaseUrl": "https://notmeter.59-27-108-81.sslip.io",
   "fallbackBaseUrls": [
     "https://notmeter.59-27-108-81.nip.io"
   ],
   "signatureAlgorithm": "RSA-SHA256-PKCS1-v1",
   "keyId": "notmeter-ranking-2026-07",
-  "signature": "D6ocVj58vdmEs4L6jZgp7BJkyxJqqY2PjhopMF0Hz02lQk6VE2BdhNptYrTFlwVa\u002B3b/DJqBuSS/ZhPog85PcJP8urQTowSmB0B4nyrksBJPW6Js/OkmEP94uhmVfz95v7dWdAFLh8PK61HNm0MLXNzBDC6SeDqBSnkDbyv\u002B0AYyJp53o4cZWK6ucoue6hfKUro7tGRhAH4Ogk6HQ7k4kJytJPpHepfe8sn5OlaX/AUnT/Lp5DXhP4P580\u002BypGIt2ubiUq9tb0GbNRKniT/6UIhRflHgbJYgc9OfipJGn2ZjBpEISHh7B/bN4elNsSUSTfz7WAGxBoGDvYZZkhkZTEdzLceQ/fKLSF5MBBkVuigd65NaxEJPNt6PB6HU3vjyyvOTMwy8tSqRIhgAtiO4i3F7eEMYMv4F354e2VOLMH\u002B/2DusigJPSiIn4FO8NJTtDdSEvgP2nsiEOoaxvsjQfhYsrFANEagTlJG/afrgWEut7/hV21v54A3lEarBRRqw"
+  "signature": "MXfccziJnMo4n9cMk\u002B0Bhzom\u002BAg0PjgR31uUaQYAKBFciP\u002B8xq5cF3i5a5O2aCOOKQTsfJFkJoSFoLwenSJv7WqJOb9QA\u002BQ4l\u002B/4kzjzzN1fZU4edHVT76drwScBz41vbUDhUPPxOtdSYs/WWq\u002B6ii5gVxNnjPd9ygkILQf9aPSx0PYhX2OrQ3QHx15gdLVTdqqZMJtXw76Q66iBD1vs6xiu0GaXGYP97vCpGcKGZNFXryLws4Lf1JhqX9mpvOlv0Ym9Z\u002BrnDyueR2\u002Bz/hFJIgEqITaMc\u002B/HlUKPlHg\u002BTddPUYWyyo\u002BDGojpv/lBaTaFw\u002BmiH2q8nF7DWRbp/\u002BaZYPECXzQ7VKPYWWuNihw3ZxePvxI4pZPozQ4MoHUAP3cVpQsYcpVTv0bwc3aX/NkO1WnUnH0mPtv58gQP4GOn5ZZhs9bgrT6Vi8Kh5ynrNv5ee/9I/zmXR1psACwZh1NmPf7xorwg0gbB1LyZdKsgXtk4UjM7V0bRyqaOGlbbEIls"
 }
