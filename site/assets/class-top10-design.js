@@ -69,7 +69,10 @@
   ]);
 
   function countsForTopTen(service, dungeonKey) {
-    return service === "Global" ? globalTopDungeons.has(dungeonKey) : !globalThis.NotMeterPublicRankingCache.isRetiredDungeon(dungeonKey);
+    if (service === "Global") return globalTopDungeons.has(dungeonKey);
+    // Normal stays in the dungeon rankings. The portrait publisher also runs this module without app.js.
+    return dungeonKey !== "arcanis-normal" && dungeonKey !== "arcanis-normal-solo" &&
+      !globalThis.NotMeterPublicRankingCache?.isRetiredDungeon(dungeonKey);
   }
 
   function globalDifficultySummary() {
