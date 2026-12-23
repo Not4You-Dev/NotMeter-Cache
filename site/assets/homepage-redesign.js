@@ -262,7 +262,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-ww-dramata">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -891,7 +891,7 @@
     const meta = (record, duration) => [snapshot.stageBased && record.trialStage > 0 ? esc(api.trialStageLabel(record.trialStage)) : "",
       esc(record.server), Number(record.cp) > 0
       ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "",
-      esc(duration), record.placementPercent ? `<span class="t20-percent">${esc(record.placementPercent)}</span>` : ""].filter(Boolean).join(" · ");
+      esc(duration)].filter(Boolean).join(" · ");
     const measure = record => byScore ? integer(record.rankScore) : snapshot.timeBased ? record.durationText : compact(record.value);
     const orderControl = snapshot.scoreEligible ? seg("top20-order", byScore ? "score" : "damage", [
       ["damage", esc(labels[3].replace("DPS", metric))], ["score", esc(labels[0])]
