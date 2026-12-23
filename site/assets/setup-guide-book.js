@@ -4,6 +4,10 @@
   const byId = id => document.getElementById(id);
   const locales = ["ko", "en", "zh-TW", "ja-JP", "de-DE", "fr-FR", "es-ES", "pt-BR", "vi", "ru-RU", "th"];
   const order = { manastones: "usageRatePercent", spiritStones: "usageRatePercent" };
+  const taiwanStoneNames = {
+    "피해 증폭": "傷害增幅", "전방 피해 증폭": "前方傷害增幅", "후방 피해 증폭": "後方傷害增幅",
+    "무기 피해 증폭": "武器傷害增幅", "치명타 피해 증폭": "暴擊傷害增幅",
+  };
   const frontBackBoost = [
     "전후방 피해 증폭", "Front/Back Attack Damage Boost", "前後方傷害增幅", "前後方ダメージ増幅",
     "Schadensverstärkung (frontal/rückseitig)", "Boost de DGT de face/dans le dos",
@@ -93,7 +97,10 @@
           /^(?:AmplifyFrontBackAttack|전후방피해증폭|前後方傷害增幅|Front\/BackAttackDamageBoost)$/i.test(String(value).replace(/\s+/g, "")))
         return label(frontBackBoost);
       if (locale === "en" && input.service === "WW") return name(value, category);
-      return name(Object.hasOwn(aliases, value) ? aliases[value] : value, category);
+      const key = Object.hasOwn(aliases, value) ? aliases[value] : value;
+      if (category === "stats" && input.service === "KR_TW" && locale === "zh-TW" && Object.hasOwn(taiwanStoneNames, key))
+        return taiwanStoneNames[key];
+      return name(key, category);
     };
     return { ...input, name: localized, el, image, num, pct, empty, label, text: key => label(translations[key]) };
   }
