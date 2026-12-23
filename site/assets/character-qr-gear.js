@@ -71,7 +71,7 @@
     return { id: known?.id || code || match?.id || "", name: title, fallback: match?.name || "" };
   }
 
-  const defense = new Set(["ArmorDefense", "Block", "CriticalResist", "Evasion", "PvPEvasion", "PvPDamageDefense", "PvPBlock", "PvPCriticalResist"]);
+  const defense = new Set(["ArmorDefense", "Block", "CriticalResist", "Evasion", "PvPEvasion", "PvPDamageDefense", "PvPBlock", "PvPCriticalResist", "DecreaseFrontBackAttack"]);
 
   function el(tag, style, value) {
     const node = document.createElement(tag);
@@ -296,6 +296,13 @@
       node.append(el("span", "active", ui.pieces.replace("{0}", text(set.Active))));
       return node;
     }));
+    if (profile.Key?.Region === "KR" || profile.Key?.Region === "TW") {
+      const stats = list(profile.DirectionalStats);
+      for (const StatId of ["AmplifyFrontBackAttack", "DecreaseFrontBackAttack"]) {
+        const entry = stats.find(stat => stat.StatId === StatId && text(stat.Value).trim());
+        if (entry) field(local.stone(entry).name, [el("strong", "number", text(entry.Value).trim().replace(/(\d)$/, "$1%"))]);
+      }
+    }
     fragment.append(fields);
     const stones = list(profile.Stones);
     const unit = language === "ko" ? "종" : ["ja-JP","zh-TW"].includes(language) ? "種" : "";
@@ -351,7 +358,7 @@
       const label = el("span", "stat", name);
       if (entry.Added) label.append(el("small", "active", ui.added));
       const raw = text(entry.Value);
-      const value = option?.id === "AmplifyFrontBackAttack" && /^[+-]?\d+$/.test(raw)
+      const value = (option?.id === "AmplifyFrontBackAttack" || option?.id === "DecreaseFrontBackAttack") && /^[+-]?\d+$/.test(raw)
         ? (Number(raw) > 0 ? "+" : "") + Number(raw) / 100 + "%" : raw;
       const split = value.indexOf(" (");
       const amount = el("b", "amount", split > 0 ? value.slice(0, split) : value);

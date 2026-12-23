@@ -4,6 +4,12 @@
   const byId = id => document.getElementById(id);
   const locales = ["ko", "en", "zh-TW", "ja-JP", "de-DE", "fr-FR", "es-ES", "pt-BR", "vi", "ru-RU", "th"];
   const order = { manastones: "usageRatePercent", spiritStones: "usageRatePercent" };
+  const frontBackBoost = [
+    "전후방 피해 증폭", "Front/Back Attack Damage Boost", "前後方傷害增幅", "前後方ダメージ増幅",
+    "Schadensverstärkung (frontal/rückseitig)", "Boost de DGT de face/dans le dos",
+    "Amplificación de Daño Frontal y Trasero", "Amplificação de Dano Frontal e pelas Costas",
+    "Tăng sát thương phía trước/sau", "Усиление урона спереди и сзади",
+  ];
   const translations = {
     daevanionVideo: [
       "데바니온 최적화 사용 가이드", "Daevanion optimizer guide", "守護力最佳化使用指南",
@@ -83,6 +89,9 @@
       "Multi-Hit Chance": "다단 히트 적중", "Tempest's Call": "폭풍의 주문",
     };
     const localized = (value, category) => {
+      if (category === "stats" && input.service === "KR_TW" &&
+          /^(?:AmplifyFrontBackAttack|전후방피해증폭|前後方傷害增幅|Front\/BackAttackDamageBoost)$/i.test(String(value).replace(/\s+/g, "")))
+        return label(frontBackBoost);
       if (locale === "en" && input.service === "WW") return name(value, category);
       return name(Object.hasOwn(aliases, value) ? aliases[value] : value, category);
     };

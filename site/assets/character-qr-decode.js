@@ -489,6 +489,16 @@
       [stone.Name, stone.StatId].forEach(label);
       number(stone.Value, -1e9, 1e9);
     }
+    if (profile.DirectionalStats != null) {
+      valid(profile.Key.Region === "KR" || profile.Key.Region === "TW");
+      const stats = list(profile.DirectionalStats, 2);
+      for (const entry of stats) {
+        valid(entry?.StatId === "AmplifyFrontBackAttack" || entry?.StatId === "DecreaseFrontBackAttack");
+        label(entry.Name);
+        label(entry.Value);
+      }
+      unique(stats, entry => entry.StatId);
+    }
   }
 
   function resolveEquipmentSets(profile) {

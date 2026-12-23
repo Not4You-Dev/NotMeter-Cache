@@ -2027,6 +2027,23 @@
     for (const [index, stat] of divineStats.entries()) divineRing.append(renderOrbitStat(stat, "divine", index));
     wheel.append(coreRing, divineRing);
     section.append(wheel);
+    const directional = new Map();
+    for (const stat of statList) {
+      const id = frontBackStatId(stat);
+      if (id && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*[%％]?$/.test(String(stat.value ?? "").trim())) directional.set(id, stat);
+    }
+    if (directional.size) {
+      const group = node("div", "character-stat-subsection");
+      const grid = node("div", "character-stat-grid");
+      for (const stat of directional.values()) {
+        const card = node("div", "character-stat-card");
+        const value = String(stat.value).trim().replace(/(\d)$/, "$1%");
+        card.append(textNode("span", localizedStone(stat)), textNode("strong", value));
+        grid.append(card);
+      }
+      group.append(textNode("h5", copy.generalStats), grid);
+      section.append(group);
+    }
     return section;
   }
 
@@ -2249,10 +2266,10 @@
         const rawValue = String(stone?.value ?? "").replace(/,/g, "");
         const match = rawValue.match(/[+-]?\d+(?:\.\d+)?/);
         if (!name || !match) continue;
-        const combined = isFrontBackStone(stone);
+        const combined = frontBackStatId(stone);
         const percent = /[%％]/.test(rawValue);
         const unit = percent || combined ? "%" : "";
-        const id = combined ? "AmplifyFrontBackAttack" : stone.id;
+        const id = combined || stone.id;
         const key = `${id || name}|${unit}`;
         const current = totals.get(key) || { id, name, sourceName: String(stone.name || name), unit, value: 0, count: 0 };
         current.value += Number(match[0]) / (combined && !percent ? 100 : 1);
@@ -2389,7 +2406,7 @@
 
   function equipmentSnapshotStone(stone, index) {
     const name = localizedStone(stone) || "—";
-    const rawValue = String(stone?.value || "").replace(/,/g, "").trim();
+    const rawValue = String(stone?.value ?? "").replace(/,/g, "").trim();
     const match = rawValue.match(/[+-]?\d+(?:\.\d+)?/);
     const priority = stoneEffectPriority(stone);
     let valueText = rawValue;
@@ -2397,7 +2414,7 @@
     if (match) {
       const numericValue = Number(match[0]);
       percentValue = /[%％]/.test(rawValue) ? numericValue : numericValue / 100;
-      if (priority === 0 && !/[%％]/.test(rawValue)) {
+      if ((priority === 0 || frontBackStatId(stone)) && !/[%％]/.test(rawValue)) {
         const converted = Number.isInteger(percentValue)
           ? String(percentValue)
           : percentValue.toFixed(2).replace(/\.?0+$/, "");
@@ -2686,12 +2703,13 @@
         ...(Array.isArray(detail.subStats) ? detail.subStats : []),
       ];
       for (const stat of stats) {
-        const name = localizeOfficialText(stat?.name);
+        const combined = frontBackStatId(stat);
+        const name = combined ? localizedStone(stat) : localizeOfficialText(stat?.name);
         const base = snapshotNumericValue(stat?.value);
         const extra = snapshotNumericValue(stat?.extra);
         const unit = `${stat?.value ?? ""}${stat?.extra ?? ""}`.includes("%") ? "%" : "";
         if (!name || (!base && !extra)) continue;
-        const key = `${stat?.id || name}|${unit}`;
+        const key = `${combined || stat?.id || name}|${unit}`;
         const current = totals.get(key) || { name, unit, base: 0, extra: 0, count: 0 };
         current.base += base;
         current.extra += extra;
@@ -2854,7 +2872,7 @@
       const stoneCopy = node("span");
       stoneCopy.append(textNode("b", stoneName || "—"));
       if (stone.value != null) {
-        const combined = stone.kind === "magic" && stone.id === "AmplifyFrontBackAttack" && currentOfficialRegion() !== "ww";
+        const combined = stone.kind === "magic" && frontBackStatId(stone);
         stoneCopy.append(textNode("em", combined ? equipmentSnapshotStone(stone, 0).valueText : String(stone.value)));
       }
       tile.append(stoneCopy);
@@ -2896,7 +2914,8 @@
   }
 
   function stoneEffectPriority(stone) {
-    if (isFrontBackStone(stone)) return 0;
+    const combined = frontBackStatId(stone);
+    if (combined) return combined === "AmplifyFrontBackAttack" ? 0 : 4;
     const name = String(stone?.sourceName || stone?.name || "").replace(/\s+/g, " ");
     if (stone?.kind !== "god" && profileTerms?.locale === state.locale
       && profileTerms.stone({ StatId: stone?.id, Name: name }).boost) return 0;
@@ -3384,7 +3403,7 @@
   }
 
   function statParts(stat) {
-    const name = localizeOfficialText(stat?.name);
+    const name = frontBackStatId(stat) ? localizedStone(stat) : localizeOfficialText(stat?.name);
     let value = stat?.value ?? "";
     if (stat?.minValue && String(stat.minValue) !== String(stat.value)) value = `${stat.minValue}~${stat.value}`;
     const extra = String(stat?.extra ?? "").replace(/^\+/, "");
@@ -3709,14 +3728,27 @@
     const name = profileTerms?.locale === state.locale && profileTerms.itemName(item.id ?? item.itemId, item.name);
     return name && name !== item.name ? name : localizeOfficialText(item.name);
   }
-  function isFrontBackStone(stone) {
-    return currentOfficialRegion() !== "ww" && (stone?.id === "AmplifyFrontBackAttack" ||
-      /^(?:전후방\s*피해\s*증폭|前後方傷害增幅|Front\/Back Attack Damage Boost)$/i.test(stone?.name || ""));
+  function frontBackStatId(stat) {
+    if (!stat) return "";
+    let id = String(stat.id || "").trim();
+    if (id !== "AmplifyFrontBackAttack" && id !== "DecreaseFrontBackAttack") id = String(stat.type || "").trim();
+    if (id !== "AmplifyFrontBackAttack" && id !== "DecreaseFrontBackAttack") {
+      const name = String(stat.name || "").replace(/\s+/g, "");
+      if (/^(?:전후방피해증폭|前後方傷害增幅|Front\/BackAttackDamageBoost)$/i.test(name)) id = "AmplifyFrontBackAttack";
+      else if (/^(?:전후방피해내성|前後方傷害耐性|Front\/BackAttackDamageTolerance)$/i.test(name)) id = "DecreaseFrontBackAttack";
+      else return "";
+    }
+    return currentOfficialRegion() === "ww" ? "" : id;
   }
   function localizedStone(stone) {
-    if (isFrontBackStone(stone)) {
-      return profileTerms?.locale === state.locale && profileTerms.stone({ StatId: "AmplifyFrontBackAttack" }).name ||
-        ({ ko: "전후방 피해 증폭", "zh-TW": "前後方傷害增幅" }[state.locale] || "Front/Back Attack Damage Boost");
+    const combined = frontBackStatId(stone);
+    if (combined) {
+      const boost = combined === "AmplifyFrontBackAttack";
+      const name = profileTerms?.locale === state.locale && profileTerms.stone({ StatId: combined }).name;
+      if (name) return name;
+      if (state.locale === "ko") return boost ? "전후방 피해 증폭" : "전후방 피해 내성";
+      if (state.locale === "zh-TW") return boost ? "前後方傷害增幅" : "前後方傷害耐性";
+      return boost ? "Front/Back Attack Damage Boost" : "Front/Back Attack Damage Tolerance";
     }
     const label = profileTerms?.locale === state.locale && profileTerms.stone({ StatId: stone?.id, Name: stone?.name }).name;
     return label && label !== stone?.name ? label : localizeOfficialText(stone?.name);

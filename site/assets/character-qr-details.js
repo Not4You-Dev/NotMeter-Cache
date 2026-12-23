@@ -109,6 +109,17 @@
     return strip;
   }
 
+  function domesticOption(data, locale, region, entry, family, slot) {
+    if (region !== "KR" && region !== "TW" || family < 2 || family > 6 ||
+        entry?.Active !== true || !Number.isInteger(entry.Stat) || entry.Stat <= 592 || data.Locales[locale].Stats[entry.Stat] ||
+        !Number.isInteger(entry.Grade) || entry.Grade < (family === 6 ? 1 : 4) || entry.Grade > 5 ||
+        !Number.isInteger(entry.Value)) return;
+    return data.DomesticOptions?.find(candidate => {
+      const [min, max] = candidate.Ranges[entry.Grade - 1];
+      return candidate.Slots.includes(slot + 1) && entry.Value >= min && entry.Value <= max;
+    });
+  }
+
   function renderInsight(root, data, snapshot, lang) {
     const [locale, , , , locked, unlocked] = phrases(lang);
     const t = data.Locales[locale];
@@ -140,12 +151,7 @@
       for (let i = 0; i < 9; i++) {
         const entry = effects[i];
         const active = entry?.Active && entry.Stat > 0;
-        const option = active && !t.Stats[entry.Stat] && entry.Stat > 592 &&
-          ["KR", "TW"].includes(snapshot.Profile.Key.Region) && entry.Grade >= (family === 6 ? 1 : 4) && entry.Grade <= 5 &&
-          data.DomesticOptions?.find(candidate => {
-            const [min, max] = candidate.Ranges[entry.Grade - 1];
-            return candidate.Slots.includes(i + 1) && entry.Value >= min && entry.Value <= max;
-          });
+        const option = domesticOption(data, locale, snapshot.Profile.Key.Region, entry, family, i);
         const value = !active ? "—" : option || data.Percent.includes(entry.Stat) ? percentage.format(entry.Value / 100) + "%" : entry.Value;
         const pair = row(active ? t.Stats[entry.Stat] || option?.Names?.[locale] || "—" : "—", value);
         pair.dataset.grade = grade(active && entry.Grade);
@@ -484,9 +490,39 @@
     return diagram;
   }
 
+  function directionalRows(data, snapshot, locale) {
+    const region = snapshot.Profile.Key.Region;
+    const insight = snapshot.Insight;
+    if (region !== "KR" && region !== "TW" || !insight?.Families) return [];
+    const idsByStat = new Map();
+    for (let family = 2; family <= 6; family++) {
+      const panels = insight.Families[family]?.Panels;
+      if (!panels) continue;
+      for (const page of list(insight.Pages)) {
+        list(panels[page]).forEach((entry, slot) => {
+          const option = domesticOption(data.insight, locale, region, entry, family, slot);
+          if (!option || !["AmplifyFrontBackAttack", "DecreaseFrontBackAttack"].includes(option.Stat)) return;
+          if (!idsByStat.has(option.Stat)) idsByStat.set(option.Stat, new Set());
+          idsByStat.get(option.Stat).add(entry.Stat);
+        });
+      }
+    }
+    const rows = [];
+    for (const option of list(data.insight.DomesticOptions)) {
+      const ids = idsByStat.get(option.Stat);
+      if (ids?.size !== 1) continue;
+      const [id] = ids;
+      if (Array.from(idsByStat.values()).some(other => other !== ids && other.has(id))) continue;
+      if (data.sheet.Labels[locale].Stats[id] || !Number.isFinite(snapshot.Sheet.Values[id])) continue;
+      rows.push({ Id: id, Name: option.Names[locale], Percent: true });
+    }
+    return rows;
+  }
+
   async function renderStats(root, data, snapshot, lang, format) {
     const memory = state(snapshot);
-    const t = data.sheet.Labels[phrases(lang)[0]];
+    const locale = phrases(lang)[0];
+    const t = data.sheet.Labels[locale];
     const { Buffs, Values, Complete } = snapshot.Sheet;
     const global = snapshot.Profile.Key.Region === "WW";
     const fighter = snapshot.Profile.Key.Job === "권성" || Object.hasOwn(Values, 575);
@@ -494,6 +530,7 @@
       key: group.Key,
       rows: group.Rows.filter(r => (!r.RegionalOnly || !global) && (!r.FighterOnly || fighter))
     }));
+    groups.find(group => group.key === "Attack")?.rows.push(...directionalRows(data, snapshot, locale));
     const strip = el("div", "buffs");
     const tabs = el("div", "segments");
     const bar = el("div", "stat-bar");
@@ -519,7 +556,8 @@
     const partial = !Complete || groups.some(g => g.rows.some(r => !Number.isFinite(Values[r.Id])));
     if (!count || partial) root.append(el("p", "note", count ? t.Partial : t.Missing));
     const statValue = (id, percent) => format(Values[id], percent);
-    const statRow = stat => row(t.Stats[stat.Id], statValue(stat.Id, stat.Percent));
+    const statRow = stat => stat.Name ? row(stat.Name, statValue(stat.Id, false) + "%")
+      : row(t.Stats[stat.Id], statValue(stat.Id, stat.Percent));
     const summary = el("section", "rows");
     summary.setAttribute("aria-label", t.BookMark);
     summary.append(...groups[2].rows.map(statRow));
