@@ -203,6 +203,14 @@
     const key = identity(options);
     let prefetchStarted = false;
     let boardId = selections.get(key), serial = 0, nodeNames = {}, iconData = null, data = null, chosen = null, filter = 'all', searchQuery = '';
+    let refreshOnOpen = false;
+    activeBoardView.refresh = () => {
+      if (!section.isConnected) return;
+      for (const id of cache.keys()) if (id.startsWith(key + ':')) cache.delete(id);
+      const board = boards.find(b => b.id === boardId);
+      if (!serial || !board) refreshOnOpen = true;
+      else if (!panel.hasAttribute('aria-busy')) void select(board, true);
+    };
     const boardName = b => catalog?.boards?.[b.id % 10] || options.translate(b.name);
     const translate = text => {
       if (Object.hasOwn(nodeNames, text)) return nodeNames[text];
@@ -451,6 +459,7 @@
       resize.observe(viewport);
     }
     async function select(b, refresh = false) {
+      if (refreshOnOpen) { refresh = true; refreshOnOpen = false; }
       if (!refresh && boardId === b.id && (data?.boardId === b.id || panel.hasAttribute('aria-busy'))) return;
       dismissTooltip?.();
       boardId = b.id; selections.set(key, boardId);
@@ -548,5 +557,6 @@
   }
   globalThis.NotMeterDaevanion = Object.freeze({create, validate, summarize, skillIcon, startIcon, assetIcon, boardCamera,
     title: (locale, region) => globalThis.NotMeterDaevanionCatalog?.[region === 'ww' ? 'ww' : 'kr']?.[locale]?.title || 'Daevanion',
+    refresh: () => activeBoardView?.refresh?.(),
     close: () => { dismissTooltip?.(); disposeViewport?.(); activeObserver?.disconnect(); activeObserver = null; activeBoardView = null; }});
 })();

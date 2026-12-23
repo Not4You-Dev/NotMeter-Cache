@@ -1082,6 +1082,10 @@
       await termsReady;
       if (requestId !== state.profileRequest) return false;
       state.profileRefreshPending = Boolean(refreshOfficial && data?.complete === false);
+      if (refreshOfficial && state.activeLoadout) {
+        state.activeLoadout = null;
+        state.profileRenderSignature = "";
+      }
       writeProfileSessionPayload(sessionKey, data);
       applyProfilePayload(data, params, serverId, characterId);
       if (data?.complete === false) void pollProfile(params, region, serverId, characterId, requestId);
@@ -1128,7 +1132,7 @@
       state.profileDetailsUnavailable = true;
       if (state.profile?.complete === false) {
         for (const pending of elements["character-profile-content"].querySelectorAll(".equipment-pending")) {
-          pending.textContent = currentCopy().refreshFailed;
+          pending.setAttribute("aria-busy", "false");
         }
       }
       const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
@@ -1438,6 +1442,7 @@
     refreshButton.type = "button";
     refreshButton.addEventListener("click", async () => {
       const previousFetchedAt = state.profile?.fetchedAt || "";
+      globalThis.NotMeterDaevanion?.refresh?.();
       refreshButton.disabled = true;
       refreshButton.textContent = copy.refreshingProfile;
       refreshStatus.textContent = copy.refreshingProfile;
@@ -2115,7 +2120,7 @@
       list.dataset.equipmentPanel = key;
       list.setAttribute("role", "tabpanel");
       list.hidden = !selected;
-      for (const item of groupItems) list.append(renderEquipmentCard(item, details, loadoutData));
+      for (const item of groupItems) list.append(renderEquipmentCard(item, details));
       button.addEventListener("click", () => {
         state.activeEquipmentTab = key;
         for (const tab of tabs.querySelectorAll(".equipment-tab")) {
@@ -2799,37 +2804,21 @@
     return Number(hasSoulEngraving) + Number(hasStone);
   }
 
-  function equipmentCardDetail(item, details, data) {
-    const slot = String(item.slotPos);
-    const detail = details[slot];
-    if (detail && Number(detail.id) === Number(item.id)) return { detail };
-    const profile = data?.info?.profile;
-    if (data?.complete !== false || !profile?.characterId || !profile.serverId || !item.id) return {};
-    const currentType = normalizeLoadoutType(data.currentLoadoutType);
-    const snapshots = Object.values(data.loadouts || {}).filter(saved => {
-      const age = Date.now() - Date.parse(saved?.capturedAt);
-      return age >= 0 && age <= 7 * 86400_000 && saved.profile?.serverId === profile.serverId &&
-        saved.profile?.characterId === profile.characterId && (!currentType || saved.type === currentType);
-    }).sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt));
-    for (const saved of snapshots) {
-      const items = saved.equipment?.equipment?.equipmentList;
-      const previous = Array.isArray(items) && items.find(candidate => candidate?.slotPos === item.slotPos);
-      const archived = saved.itemDetails?.[slot];
-      if (previous?.id === item.id && archived?.id === item.id &&
-          previous.enchantLevel === item.enchantLevel && previous.exceedLevel === item.exceedLevel &&
-          archived.enchantLevel === item.enchantLevel) {
-        return { detail: archived, capturedAt: saved.capturedAt };
-      }
-    }
-    return {};
+  function equipmentCardDetail(item, details) {
+    const detail = details[String(item.slotPos)];
+    if (!detail || Number(detail.id) !== Number(item.id)) return;
+    if (detail.enchantLevel != null && item.enchantLevel != null && Number(detail.enchantLevel) !== Number(item.enchantLevel)) return;
+    if (detail.exceedLevel != null && item.exceedLevel != null && Number(detail.exceedLevel) !== Number(item.exceedLevel)) return;
+    return detail;
   }
 
-  function pendingEquipmentText() {
-    return state.profileDetailsUnavailable ? currentCopy().refreshFailed : currentCopy().loadingDetails;
+  function markPendingEquipment(card) {
+    card.classList.add("equipment-pending");
+    card.setAttribute("aria-busy", String(!state.profileDetailsUnavailable));
   }
 
-  function renderEquipmentCard(item, details, loadoutData) {
-    const { detail, capturedAt } = equipmentCardDetail(item, details, loadoutData);
+  function renderEquipmentCard(item, details) {
+    const detail = equipmentCardDetail(item, details);
     const copy = currentCopy();
     const card = node("article", `equipment-card equipment-grade-${item.grade || "Common"}`);
     const identity = node("div", "equipment-identity");
@@ -2852,11 +2841,11 @@
       textNode("strong", itemName || "—"),
     );
     itemCopy.append(title);
-    if (capturedAt) itemCopy.append(textNode("small", copy.loadoutCapturedAt.replace("{value}", formatDateTime(capturedAt)), "equipment-last-known"));
+
     identity.append(icon, itemCopy);
     card.append(identity);
     if (!detail) {
-      itemCopy.append(textNode("small", pendingEquipmentText(), "equipment-pending"));
+      markPendingEquipment(card);
       return card;
     }
     const basicOptions = node("div", "equipment-identity-options");
@@ -3000,11 +2989,11 @@
       const itemName = localizedItem(item);
       card.append(createImage(item.icon, itemName));
       const body = node("div");
-      const { detail, capturedAt } = equipmentCardDetail(item, details, state.profile);
+      const detail = equipmentCardDetail(item, details);
       body.append(textNode("strong", `+${number(item.enchantLevel)} ${itemName || "—"}`));
-      if (capturedAt) body.append(textNode("small", copy.loadoutCapturedAt.replace("{value}", formatDateTime(capturedAt)), "equipment-last-known"));
+
       if (!detail) {
-        body.append(textNode("small", pendingEquipmentText(), "equipment-pending"));
+        markPendingEquipment(card);
         card.append(body);
         grid.append(card);
         continue;
