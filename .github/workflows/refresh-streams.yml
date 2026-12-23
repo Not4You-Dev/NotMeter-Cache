@@ -27,6 +27,8 @@ jobs:
           script: |
             const result = await github.rest.repos.getContent({ ...context.repo, path: "streams.json", ref: "live-streams" });
             const data = JSON.parse(Buffer.from(result.data.content, "base64"));
+            const previous = require("node:path").join(process.env.RUNNER_TEMP, "previous-streams.json");
+            require("node:fs").writeFileSync(previous, JSON.stringify(data));
             const age = Date.now() - Date.parse(data.updatedAt);
             const manual = context.eventName === "workflow_dispatch";
             const changed = context.payload.head_commit?.modified?.some(name => name.startsWith(".github/"));
@@ -45,7 +47,7 @@ jobs:
           node-version: '22'
       - name: Collect verified live channels
         if: steps.age.outputs.needed == 'true'
-        run: node .github/live/collect.mjs streams.json
+        run: node .github/live/collect.mjs streams.json "$RUNNER_TEMP/previous-streams.json"
       - name: Publish live snapshot
         if: steps.age.outputs.needed == 'true'
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
