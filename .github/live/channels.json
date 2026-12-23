@@ -279,6 +279,13 @@
       "handle": "nivek00",
       "name": "NiVek00",
       "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/a8cbaf98-050f-48ce-9606-5e2ca3773b73-profile_image-300x300.png"
+    },
+    {
+      "platform": "twitch",
+      "id": "41556524",
+      "handle": "thewhelps",
+      "name": "TheWhelps",
+      "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/94123fc7-d607-403d-8bb3-50f6a1d0a803-profile_image-300x300.png"
     }
   ],
   "Global": []
