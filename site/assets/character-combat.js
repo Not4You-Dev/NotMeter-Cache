@@ -316,7 +316,7 @@
         remember(result, code, flags);
         if (global) {
           const api = root.NotMeterGlobalRanking;
-          if (api?.traitSkillId && raw >= 19000000 && raw < 20000000) {
+          if (api?.traitSkillId && raw >= 11000000 && raw < 20000000) {
             const source = api.traitSkillId(raw, code);
             if (source !== code) remember(effects, source, flags);
           }

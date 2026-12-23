@@ -33,7 +33,7 @@
   const ttl = 5 * 60_000;
   let requestStarts = Promise.resolve(), nextRequestAt = 0;
   const warmedImages = new Set();
-  let activeObserver = null, dismissTooltip = null, disposeViewport = null;
+  let activeObserver = null, dismissTooltip = null, disposeViewport = null, activeBoardView = null;
   const element = (tag, cls, text) => {
     const value = document.createElement(tag); value.className = cls || '';
     if (text !== undefined) value.textContent = text;
@@ -80,14 +80,17 @@
     return start.then(result => result.response);
   }
   async function load(options, boardId, refresh, shouldStart) {
-    const key = `${identity(options)}:${options.locale}:${boardId}`;
+    const board = options.boards?.find(b => b.id === boardId);
+    const key = `${identity(options)}:${options.locale}:${boardId}:${board?.openNodeCount}:${board?.totalNodeCount}`;
     const saved = cache.get(key);
     if (!refresh && saved && Date.now() - saved.savedAt < ttl) return saved.data;
     if (pending.has(key)) return pending.get(key);
     const query = new URLSearchParams({region: options.region, globalRegion: options.globalRegion || '',
       serverId: options.profile.serverId, characterId: options.profile.characterId, boardId, lang: options.locale});
     if (refresh) query.set('refresh', '1');
-    const task = scheduleRequest(() => options.request(`/daevanion?${query}`, {timeoutMs: 20_000, cache: 'no-store'}), shouldStart)
+    const prefetch = Boolean(shouldStart);
+    if (prefetch) query.set('prefetch', '1');
+    const task = scheduleRequest(() => options.request(`/daevanion?${query}`, {timeoutMs: 20_000, cache: 'no-store', prefetch}), shouldStart)
       .then(data => {
         validate(data, options, boardId);
         cache.set(key, {data, savedAt: Date.now()});
@@ -97,16 +100,22 @@
     pending.set(key, task); return task;
   }
   async function prefetchBoards(options, boards, currentId, isCurrent) {
-    const requests = boards.filter(b => Number(b.open) === 1 && b.id !== currentId)
-      .map(b => load(options, b.id, false, isCurrent));
-    const results = await Promise.allSettled(requests);
+    const queue = boards.filter(b => Number(b.open) === 1 && b.id !== currentId);
+    const results = [];
+    let failures = 0;
+    async function preload() {
+      while (queue.length && isCurrent() && failures < 2) {
+        try { results.push(await load(options, queue.shift().id, false, isCurrent)); }
+        catch { failures++; }
+      }
+    }
+    await Promise.all([preload(), preload()]);
     if (!isCurrent()) return;
     const images = await icons(options.region);
     for (const result of results) {
-      if (result.status !== 'fulfilled') continue;
-      for (const n of result.value.nodes) {
+      for (const n of result.nodes) {
         const frame = assetIcon(images.frames[n.type === 'Start' ? 'Start' : n.grade]?.[n.open ? 0 : 1]);
-        for (const src of [frame, skillIcon(images, n), startIcon(images, n, result.value.boardId)].filter(Boolean)) {
+        for (const src of [frame, skillIcon(images, n), startIcon(images, n, result.boardId)].filter(Boolean)) {
           if (warmedImages.has(src)) continue;
           warmedImages.add(src);
           const image = new Image(); image.decoding = 'async';
@@ -171,12 +180,16 @@
     return [...groups.values()];
   }
   function create(options) {
+    const signature = JSON.stringify([identity(options), options.locale, options.boards, options.skills?.map(s => [s.name, s.icon])]);
+    if (options.profile?.characterId && activeBoardView?.section.isConnected && activeBoardView.signature === signature &&
+        Date.now() - activeBoardView.createdAt < ttl) return activeBoardView.section;
     dismissTooltip?.();
     disposeViewport?.();
     activeObserver?.disconnect(); activeObserver = null;
     const locale = words[options.locale] ? options.locale : 'en', w = words[locale], sw = searchWords[locale];
     const catalog = globalThis.NotMeterDaevanionCatalog?.[options.region === 'ww' ? 'ww' : 'kr']?.[locale];
     const section = element('section', 'character-section character-daevanion'); section.id = 'character-daevanion';
+    activeBoardView = {signature, section, createdAt: Date.now()};
     const heading = element('div', 'character-section-head');
     const headingText = element('div'); headingText.append(element('h4', '', catalog?.title || 'Daevanion'), element('p', '', w[0]));
     heading.append(headingText); section.append(heading);
@@ -460,13 +473,13 @@
       try {
         const localized = {...options, locale};
         const requested = load(localized, b.id, refresh);
+        const [payload, dictionary, images] = await Promise.all([requested, names(options.region, locale), icons(options.region)]);
+        if (version !== serial || !section.isConnected) return;
+        data = payload; chosen = null; nodeNames = dictionary; iconData = images; draw();
         if (!prefetchStarted) {
           prefetchStarted = true;
           void prefetchBoards(localized, boards, b.id, () => section.isConnected).catch(() => {});
         }
-        const [payload, dictionary, images] = await Promise.all([requested, names(options.region, locale), icons(options.region)]);
-        if (version !== serial || !section.isConnected) return;
-        data = payload; chosen = null; nodeNames = dictionary; iconData = images; draw();
       } catch {
         if (version !== serial || !section.isConnected) return;
         disposeViewport?.(); data = null; chosen = null;
@@ -535,5 +548,5 @@
   }
   globalThis.NotMeterDaevanion = Object.freeze({create, validate, summarize, skillIcon, startIcon, assetIcon, boardCamera,
     title: (locale, region) => globalThis.NotMeterDaevanionCatalog?.[region === 'ww' ? 'ww' : 'kr']?.[locale]?.title || 'Daevanion',
-    close: () => { dismissTooltip?.(); disposeViewport?.(); activeObserver?.disconnect(); activeObserver = null; }});
+    close: () => { dismissTooltip?.(); disposeViewport?.(); activeObserver?.disconnect(); activeObserver = null; activeBoardView = null; }});
 })();

@@ -147,24 +147,19 @@
     if (row.characterId) params.set("characterId", row.characterId);
     return `./?${params}`;
   }
+  const extraRowGroups = ["additionalRows", "trainingDummyRows", "expandedServerRows", "hardDungeonRows",
+    "hardDungeonRowsV2", "hardDungeonRowsV3", "sanctuaryRows", "seasonRows", "seasonRowsV2", "seasonRowsV3"];
   function validate(data) {
     const bosses = new Set(catalog.dungeons.flatMap(d => d.bosses.map(b => b.key))), groups = new Map(), seen = new Map();
     const retired = new Set([...(catalog.retiredBossKeys || []), ...unavailableBosses]);
     const maxRows = bosses.size * catalog.jobs.length * 50 * 2;
     const week = globalThis.NotMeterWeeklyReset.globalWindow(Number(data?.generatedAt) * 1000);
     if (data?.schema !== "notmeter-global-ranking-regional-v2" || data.version !== 2 || data.weekPolicy !== "ww-tue2330-america-los-angeles-v1" || data.serviceRegion !== "WW" || data.limit !== 50 ||
-        !Array.isArray(data.rows) || (data.additionalRows !== undefined && !Array.isArray(data.additionalRows)) ||
-        (data.trainingDummyRows !== undefined && !Array.isArray(data.trainingDummyRows)) ||
-        (data.hardDungeonRows !== undefined && !Array.isArray(data.hardDungeonRows)) ||
-        (data.hardDungeonRowsV2 !== undefined && !Array.isArray(data.hardDungeonRowsV2)) ||
-        (data.hardDungeonRowsV3 !== undefined && !Array.isArray(data.hardDungeonRowsV3)) ||
-        (data.seasonRowsV2 !== undefined && !Array.isArray(data.seasonRowsV2)) ||
-        (data.seasonRows !== undefined && !Array.isArray(data.seasonRows)) ||
-        (data.sanctuaryRows !== undefined && !Array.isArray(data.sanctuaryRows)) ||
-        (data.expandedServerRows !== undefined && !Array.isArray(data.expandedServerRows)) ||
-        data.rows.length + (data.additionalRows?.length || 0) + (data.trainingDummyRows?.length || 0) + (data.expandedServerRows?.length || 0) + (data.hardDungeonRows?.length || 0) + (data.hardDungeonRowsV2?.length || 0) + (data.hardDungeonRowsV3?.length || 0) + (data.sanctuaryRows?.length || 0) + (data.seasonRows?.length || 0) + (data.seasonRowsV2?.length || 0) > maxRows + retired.size * catalog.jobs.length * 50 * 2 || !Number.isFinite(data.generatedAt) || data.generatedAt > Date.now() / 1000 + 300 ||
+        !Array.isArray(data.rows) || extraRowGroups.some(key => data[key] !== undefined && !Array.isArray(data[key])) ||
+        extraRowGroups.reduce((n, key) => n + (data[key]?.length || 0), data.rows.length) > maxRows + retired.size * catalog.jobs.length * 50 * 2 ||
+        !Number.isFinite(data.generatedAt) || data.generatedAt > Date.now() / 1000 + 300 ||
         !Number.isFinite(data.weekStart) || data.weekStart * 1000 !== week.start || data.weekEnd * 1000 !== week.end) throw new Error("Invalid Global cache");
-    const rows = [...data.rows, ...(data.additionalRows || []), ...(data.trainingDummyRows || []), ...(data.expandedServerRows || []), ...(data.hardDungeonRows || []), ...(data.hardDungeonRowsV2 || []), ...(data.hardDungeonRowsV3 || []), ...(data.sanctuaryRows || []), ...(data.seasonRows || []), ...(data.seasonRowsV2 || [])]
+    const rows = data.rows.concat(...extraRowGroups.map(key => data[key] || []))
       .filter(row => !retired.has(row?.bossKey));
     if (rows.length > maxRows) throw new Error("Oversized Global cache");
     const accepted = [];
@@ -199,8 +194,9 @@
         accepted.push(row);
       }
     }
-    const { additionalRows, trainingDummyRows, expandedServerRows, hardDungeonRows, hardDungeonRowsV2, hardDungeonRowsV3, sanctuaryRows, seasonRows, seasonRowsV2, ...base } = data;
-    return { ...base, rows: accepted };
+    const result = { ...data, rows: accepted };
+    for (const key of extraRowGroups) delete result[key];
+    return result;
   }
   let loadTask = null;
   function load(force = false, background = false) {
@@ -245,7 +241,7 @@
   let policyRequest;
   async function loadDetailPolicy() {
     if (detailPolicy) return detailPolicy;
-    if (!policyRequest) policyRequest = fetch("./assets/global-details/presentation.json?v=20261218-ww-traits", {
+    if (!policyRequest) policyRequest = fetch("./assets/global-details/presentation.json?v=20261223-ww-chains", {
       cache: "force-cache", signal: globalThis.AbortSignal?.timeout?.(15000),
     }).then(async response => {
       if (!response.ok) throw new Error("Global detail policy unavailable");
@@ -271,7 +267,7 @@
   function traitSkillId(value, report) {
     const source = traitSource(value);
     const code = Number(value);
-    const meta = code >= 19000000 && code < 20000000 && detailPolicy?.skills[code];
+    const meta = code >= 11000000 && code < 20000000 && detailPolicy?.skills[code];
     const parent = source ? Math.trunc(source / 10000) * 10000 : Number.isInteger(meta?.[3]) ? meta[0] : code;
     if (parent === rampage && (rampageBuff(report) || detailPolicy?.skills[report]?.[0] === rampage)) return parent;
     return report && ![code, meta?.[0], parent].includes(Number(report)) ? Number(report) : parent;
@@ -504,6 +500,17 @@
     if (!boss) return "";
     return label(dungeon?.targets?.find(target => target.code === Number(row.mobCode))?.names || boss?.names);
   }
+  const percentFormats = new Map();
+  function placementPercent(row, locale = state.locale || "en") {
+    if (!row._cp || !row.bossKey?.startsWith("global-dramata-") ||
+        !Number.isFinite(row.topPercent) || row.topPercent <= 0 || row.topPercent > 100) return "";
+    if (!percentFormats.has(locale)) percentFormats.set(locale, new Intl.NumberFormat(locale, {
+      style: "percent", maximumFractionDigits: 2,
+    }));
+    const prefix = ({ko: "상위", "zh-TW": "前", "ja-JP": "上位", "ru-RU": "Топ"})[locale] || "Top";
+    const value = percentFormats.get(locale).format(Math.max(.01, row.topPercent) / 100);
+    return `${prefix} ${row.topPercent < .01 ? "<" : ""}${value}`;
+  }
   async function prepareIdentity(identity) {
     let official = String(identity.characterId || "").trim();
     try { official = decodeURIComponent(official).normalize("NFC"); } catch { official = ""; }
@@ -541,7 +548,7 @@
     return world && server ? `${label(world.names)} – ${label(server.names)}` : "";
   }
   globalThis.NotMeterGlobalRanking = { sync, validate, defaultService, characterLink, copy, active, load, loadDetail, detailName, detailIcon, loadDetailLanguage, shouldDisplayBuff, shouldDisplaySkill, shouldDisplayHealing, normalizeDetailSkill, normalizeDefenseRows, state, t, label, catalog, dungeon, rows, rankedRows, characterRows, prepareIdentity, isCurrentWeek, weeklyResetPending, serverName, targetName,
-    loadDetailPolicy, traitSource, traitSkillId,
+    loadDetailPolicy, traitSource, traitSkillId, placementPercent,
     pageText: () => active() ? { title: `NotMeter · ${t("title")}`, subtitle: t("intro") } : null,
   };
 })();

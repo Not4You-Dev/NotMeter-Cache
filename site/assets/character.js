@@ -1074,6 +1074,7 @@
     const fastSuffix = refreshOfficial ? "" : "&fast=1";
     const requestId = ++state.profileRequest;
     state.profileRefreshPending = false;
+    state.profileDetailsUnavailable = false;
     state.profileLoad = fetchCharacterJson(
       `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}${refreshSuffix}${fastSuffix}`,
       { cache: "no-store" },
@@ -1096,25 +1097,40 @@
 
   async function pollProfile(params, region, serverId, characterId, requestId) {
     const globalRegion = currentGlobalRegion(params);
-    for (let attempt = 0; attempt < 90 && requestId === state.profileRequest; attempt += 1) {
-      await new Promise(resolve => window.setTimeout(resolve, attempt < 6 ? 600 : 1250));
+    const deadline = Date.now() + 110_000;
+    let unchanged = 0;
+    for (let attempt = 0; attempt < 90 && Date.now() < deadline && requestId === state.profileRequest; attempt += 1) {
+      const delay = unchanged >= 4 ? Math.min(6000, unchanged * 700) : attempt < 6 ? 600 : 1250;
+      await new Promise(resolve => window.setTimeout(resolve, delay));
       if (requestId !== state.profileRequest) return;
       try {
         const data = await fetchCharacterJson(
           `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}&fast=1&_=${Date.now()}`,
-          { cache: "no-store" },
+          { cache: "no-store", timeoutMs: 12_000, prefetch: true },
         );
         if (requestId !== state.profileRequest) return;
         if (data?.complete !== false) state.profileRefreshPending = false;
+        if (data?.complete === false && state.profile?.complete === false &&
+            profilePayloadSignature(data, characterId) === profilePayloadSignature(state.profile, characterId)) {
+          unchanged++;
+          continue;
+        }
+        unchanged = 0;
         writeProfileSessionPayload(profileSessionKey(region, serverId, characterId, globalRegion), data);
         applyProfilePayload(data, params, serverId, characterId);
         if (data?.complete !== false) return;
       } catch {
-        // The profile shell remains usable while detailed item options finish loading.
+        unchanged++;
       }
     }
-    if (requestId === state.profileRequest && state.profileRefreshPending) {
+    if (requestId === state.profileRequest) {
       state.profileRefreshPending = false;
+      state.profileDetailsUnavailable = true;
+      if (state.profile?.complete === false) {
+        for (const pending of elements["character-profile-content"].querySelectorAll(".equipment-pending")) {
+          pending.textContent = currentCopy().refreshFailed;
+        }
+      }
       const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
       const status = refresh?.querySelector("span");
       const button = refresh?.querySelector("button");
@@ -1165,7 +1181,6 @@
   }
 
   function renderProfile(data) {
-    globalThis.NotMeterDaevanion?.close();
     const copy = currentCopy();
     const content = elements["character-profile-content"];
     const loadoutView = resolveLoadoutView(data);
@@ -1669,6 +1684,8 @@
           const boss = textNode("strong", row.bossName, "character-ranking-boss");
           const stage = globalThis.NotMeterCharacterCombat.stageLabel(row, state.locale);
           if (stage) boss.append(textNode("small", stage, "character-ranking-metric"));
+          const percent = global && globalThis.NotMeterGlobalRanking?.placementPercent?.(row, state.locale);
+          if (percent) boss.append(textNode("small", percent, "character-ranking-metric"));
           if (!global && row.periodKey === "weekly" && row.rankingUnit !== "s")
             boss.append(textNode("small", row.rankingUnit, "character-ranking-metric"));
           item.append(rank, boss, value, button);
@@ -2098,7 +2115,7 @@
       list.dataset.equipmentPanel = key;
       list.setAttribute("role", "tabpanel");
       list.hidden = !selected;
-      for (const item of groupItems) list.append(renderEquipmentCard(item, details[String(item.slotPos)] || {}));
+      for (const item of groupItems) list.append(renderEquipmentCard(item, details, loadoutData));
       button.addEventListener("click", () => {
         state.activeEquipmentTab = key;
         for (const tab of tabs.querySelectorAll(".equipment-tab")) {
@@ -2130,8 +2147,10 @@
     sectionHead?.append(headActions);
     if (currentOfficialRegion() !== "ww") stickyControls.append(renderCompactLoadoutSelector(loadoutData, selectedLoadoutType));
     stickyControls.append(tabs);
-    section.append(stickyControls, renderSetSummary(items, details),
-      renderSoulSkillSummary(items, details), renderMagicStoneSummary(items, details), panels);
+    if (items.every(item => details[item.slotPos])) {
+      section.append(stickyControls, renderSetSummary(items, details),
+        renderSoulSkillSummary(items, details), renderMagicStoneSummary(items, details), panels);
+    } else section.append(stickyControls, panels);
     return section;
   }
 
@@ -2780,7 +2799,37 @@
     return Number(hasSoulEngraving) + Number(hasStone);
   }
 
-  function renderEquipmentCard(item, detail) {
+  function equipmentCardDetail(item, details, data) {
+    const slot = String(item.slotPos);
+    const detail = details[slot];
+    if (detail && Number(detail.id) === Number(item.id)) return { detail };
+    const profile = data?.info?.profile;
+    if (data?.complete !== false || !profile?.characterId || !profile.serverId || !item.id) return {};
+    const currentType = normalizeLoadoutType(data.currentLoadoutType);
+    const snapshots = Object.values(data.loadouts || {}).filter(saved => {
+      const age = Date.now() - Date.parse(saved?.capturedAt);
+      return age >= 0 && age <= 7 * 86400_000 && saved.profile?.serverId === profile.serverId &&
+        saved.profile?.characterId === profile.characterId && (!currentType || saved.type === currentType);
+    }).sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt));
+    for (const saved of snapshots) {
+      const items = saved.equipment?.equipment?.equipmentList;
+      const previous = Array.isArray(items) && items.find(candidate => candidate?.slotPos === item.slotPos);
+      const archived = saved.itemDetails?.[slot];
+      if (previous?.id === item.id && archived?.id === item.id &&
+          previous.enchantLevel === item.enchantLevel && previous.exceedLevel === item.exceedLevel &&
+          archived.enchantLevel === item.enchantLevel) {
+        return { detail: archived, capturedAt: saved.capturedAt };
+      }
+    }
+    return {};
+  }
+
+  function pendingEquipmentText() {
+    return state.profileDetailsUnavailable ? currentCopy().refreshFailed : currentCopy().loadingDetails;
+  }
+
+  function renderEquipmentCard(item, details, loadoutData) {
+    const { detail, capturedAt } = equipmentCardDetail(item, details, loadoutData);
     const copy = currentCopy();
     const card = node("article", `equipment-card equipment-grade-${item.grade || "Common"}`);
     const identity = node("div", "equipment-identity");
@@ -2802,6 +2851,14 @@
       textNode("span", `+${number(item.enchantLevel)}`, "equipment-enhance-value"),
       textNode("strong", itemName || "—"),
     );
+    itemCopy.append(title);
+    if (capturedAt) itemCopy.append(textNode("small", copy.loadoutCapturedAt.replace("{value}", formatDateTime(capturedAt)), "equipment-last-known"));
+    identity.append(icon, itemCopy);
+    card.append(identity);
+    if (!detail) {
+      itemCopy.append(textNode("small", pendingEquipmentText(), "equipment-pending"));
+      return card;
+    }
     const basicOptions = node("div", "equipment-identity-options");
     basicOptions.append(textNode("h6", copy.basicOptions));
     const basicList = node("ul");
@@ -2809,9 +2866,8 @@
     if (!optionLines.length) basicList.append(textNode("li", copy.emptyOption, "empty-detail"));
     for (const line of optionLines.slice(0, 12)) basicList.append(textNode("li", line));
     basicOptions.append(basicList);
-    itemCopy.append(title, basicOptions);
-    identity.append(icon, itemCopy);
-    card.append(identity,
+    itemCopy.append(basicOptions);
+    card.append(
       renderSoulEngravingColumn(copy.soulEngraving, detail),
       renderStoneColumn(copy.manastones, detail),
     );
@@ -2944,8 +3000,15 @@
       const itemName = localizedItem(item);
       card.append(createImage(item.icon, itemName));
       const body = node("div");
-      const detail = details[String(item.slotPos)] || {};
+      const { detail, capturedAt } = equipmentCardDetail(item, details, state.profile);
       body.append(textNode("strong", `+${number(item.enchantLevel)} ${itemName || "—"}`));
+      if (capturedAt) body.append(textNode("small", copy.loadoutCapturedAt.replace("{value}", formatDateTime(capturedAt)), "equipment-last-known"));
+      if (!detail) {
+        body.append(textNode("small", pendingEquipmentText(), "equipment-pending"));
+        card.append(body);
+        grid.append(card);
+        continue;
+      }
       const options = node("ul", "arcana-option-list");
       for (const line of basicItemOptions(detail)) options.append(textNode("li", line));
       for (const skill of Array.isArray(detail.subSkills) ? detail.subSkills : []) {
@@ -2959,7 +3022,9 @@
       grid.append(card);
     }
     if (!items.length) grid.append(textNode("div", copy.none, "character-search-empty"));
-    section.append(renderSetSummary(items, details), renderArcanaSkillSummary(items, details), grid);
+    if (items.every(item => details[item.slotPos])) {
+      section.append(renderSetSummary(items, details), renderArcanaSkillSummary(items, details), grid);
+    } else section.append(grid);
     return section;
   }
 
@@ -3209,7 +3274,7 @@
     host.replaceChildren();
     const skillId = Number(host.dataset.skillId);
     const traits = currentCharacterTraits();
-    const global = currentOfficialRegion() === "ww" && skillId >= 19000000 && skillId < 20000000
+    const global = currentOfficialRegion() === "ww" && skillId >= 11000000 && skillId < 20000000
       ? globalThis.NotMeterGlobalRanking : null;
     const parent = global?.traitSkillId?.(skillId) || skillId;
     let selectionId = skillId;
@@ -3290,12 +3355,16 @@
   function ensureSkillTraitDescriptions(skills) {
     const api = globalThis.NotMeterSkillTraits;
     const region = currentOfficialRegion(), locale = state.locale;
-    const brawler = region === "ww" && (skills || state.profile?.equipment?.skill?.skillList || [])
-      .some(skill => Number(skill.id) >= 19000000 && Number(skill.id) < 20000000);
-    const key = api.key(region, locale) + (brawler ? "-brawler" : "");
+    const ids = region === "ww" ? (skills || state.profile?.equipment?.skill?.skillList || [])
+      .filter(skill => String(skill.category).toLowerCase() !== "passive")
+      .map(skill => Number(skill.id)).filter(id => id >= 11000000 && id < 20000000) : [];
+    const key = api.key(region, locale) + ids.slice().sort().join("-");
     if (state.traitDescriptions?.key === key) return;
     const request = state.traitDescriptions = { key, status: "loading" };
-    void Promise.all([api.load(region, locale), brawler && globalThis.NotMeterGlobalRanking?.loadDetailPolicy?.()])
+    void api.load(region, locale).then(catalog => {
+      if (ids.some(id => id >= 19000000 || !catalog.skills[id] && !catalog.automatic?.[id]))
+        return globalThis.NotMeterGlobalRanking?.loadDetailPolicy?.();
+    })
       .then(() => { request.status = "ready"; })
       .catch(() => { request.status = "error"; }).finally(() => {
         if (state.traitDescriptions === request) refreshCharacterTraits();

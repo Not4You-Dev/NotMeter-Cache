@@ -192,6 +192,132 @@ globalThis.NotMeterGlobalRankingCatalog = {
       ]
     },
     {
+      "key": "global-dramata-normal",
+      "mapId": 600042,
+      "kind": "expeditionNormal",
+      "names": {
+        "ko": "죽은 드라마타의 둥지",
+        "en": "Dying Dramata's Nest",
+        "de-DE": "Nest des Toten Dramatha",
+        "es-ES": "Nido del Dramata Muerto",
+        "fr-FR": "Nid du Dramata Mort",
+        "ja-JP": "死んだドラマタの巣",
+        "pt-BR": "Ninho de Dramata Morto",
+        "ru-RU": "Гнездо мертвой драматы",
+        "zh-TW": "死亡德拉瑪塔巢穴"
+      },
+      "bosses": [
+        {
+          "code": 2310508,
+          "key": "global-dramata-normal:2310508",
+          "names": {
+            "ko": "부화의 나야트만",
+            "en": "Broodkeeper Nayatman",
+            "de-DE": "Brutpflegerin Nayatman",
+            "es-ES": "Incubador Nayatman",
+            "fr-FR": "Nayatman d'éclosion",
+            "ja-JP": "孵化のナヤトマン",
+            "pt-BR": "Nayatman da Eclosão",
+            "ru-RU": "Наятман инкубации",
+            "zh-TW": "孵化那亞特曼"
+          }
+        },
+        {
+          "code": 2310507,
+          "key": "global-dramata-normal:2310507",
+          "names": {
+            "ko": "관리자 나지움",
+            "en": "Manager Nasium",
+            "de-DE": "Verwalter Nasium",
+            "es-ES": "Administrador Nasium",
+            "fr-FR": "Administrateur Nasium",
+            "ja-JP": "管理者ナジウン",
+            "pt-BR": "Gestor Nasium",
+            "ru-RU": "Управляющий Назиум",
+            "zh-TW": "管理者納吉溫"
+          }
+        },
+        {
+          "code": 2310509,
+          "key": "global-dramata-normal:2310509",
+          "names": {
+            "ko": "부패한 두르바티",
+            "en": "Decaying Durvati",
+            "de-DE": "Korrumpierte Durvati",
+            "es-ES": "Durvati podrido",
+            "fr-FR": "Durvati décomposée",
+            "ja-JP": "腐敗したドゥルバティ",
+            "pt-BR": "Durvati Putrefata",
+            "ru-RU": "Гнилой Дурбати",
+            "zh-TW": "腐敗的杜勒巴提"
+          }
+        }
+      ]
+    },
+    {
+      "key": "global-dramata-hard",
+      "mapId": 610044,
+      "kind": "expeditionHard",
+      "names": {
+        "ko": "죽은 드라마타의 둥지",
+        "en": "Dying Dramata's Nest",
+        "de-DE": "Nest des Toten Dramatha",
+        "es-ES": "Nido del Dramata Muerto",
+        "fr-FR": "Nid du Dramata Mort",
+        "ja-JP": "死んだドラマタの巣",
+        "pt-BR": "Ninho de Dramata Morto",
+        "ru-RU": "Гнездо мертвой драматы",
+        "zh-TW": "死亡德拉瑪塔巢穴"
+      },
+      "bosses": [
+        {
+          "code": 2300154,
+          "key": "global-dramata-hard:2300154",
+          "names": {
+            "ko": "부화의 나야트만",
+            "en": "Broodkeeper Nayatman",
+            "de-DE": "Brutpflegerin Nayatman",
+            "es-ES": "Incubador Nayatman",
+            "fr-FR": "Nayatman d'éclosion",
+            "ja-JP": "孵化のナヤトマン",
+            "pt-BR": "Nayatman da Eclosão",
+            "ru-RU": "Наятман инкубации",
+            "zh-TW": "孵化那亞特曼"
+          }
+        },
+        {
+          "code": 2300153,
+          "key": "global-dramata-hard:2300153",
+          "names": {
+            "ko": "관리자 나지움",
+            "en": "Manager Nasium",
+            "de-DE": "Verwalter Nasium",
+            "es-ES": "Administrador Nasium",
+            "fr-FR": "Administrateur Nasium",
+            "ja-JP": "管理者ナジウン",
+            "pt-BR": "Gestor Nasium",
+            "ru-RU": "Управляющий Назиум",
+            "zh-TW": "管理者納吉溫"
+          }
+        },
+        {
+          "code": 2300155,
+          "key": "global-dramata-hard:2300155",
+          "names": {
+            "ko": "부패한 두르바티",
+            "en": "Decaying Durvati",
+            "de-DE": "Korrumpierte Durvati",
+            "es-ES": "Durvati podrido",
+            "fr-FR": "Durvati décomposée",
+            "ja-JP": "腐敗したドゥルバティ",
+            "pt-BR": "Durvati Putrefata",
+            "ru-RU": "Гнилой Дурбати",
+            "zh-TW": "腐敗的杜勒巴提"
+          }
+        }
+      ]
+    },
+    {
       "key": "global-sunken-temple-1",
       "mapId": 610011,
       "kind": "stage1",

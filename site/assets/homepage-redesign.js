@@ -262,7 +262,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-normal-rewards">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-ww-dramata">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -511,7 +511,10 @@
         : key === "sorrow-snowfield" ? (snapshot?.chapter === "1-2" ? tr("difficultyHard") : label("보통 · 어려움", "Normal · Hard"))
         : parts?.[2] ||
         (key === "nightmare-atheron-10" ? label("각성한 아테론 10단계", "Awakened Atheron · Stage 10") : "");
-      return { key, runScoreDungeon: element.dataset.runScoreDungeon === "true", text: nightmare ? tr("rankerDungeonNightmareTitle") : parts?.[1] || text, diff, active: element.getAttribute("aria-checked") === "true",
+      const active = element.getAttribute("aria-checked") === "true";
+      const selectedDiff = active && key.endsWith("-difficulty")
+        ? source("dungeon-difficulty-buttons").querySelector('[aria-checked="true"]')?.textContent : "";
+      return { key, runScoreDungeon: element.dataset.runScoreDungeon === "true", text: nightmare ? tr("rankerDungeonNightmareTitle") : parts?.[1] || text, diff, selectedDiff, active,
         tag: key.includes("nightmare") ? label("시간순", "By time") : key.includes("dummy") ? label("랭킹 전용", "Rankings only") : "" };
     });
   }
@@ -605,7 +608,7 @@
     const notice = bossRail.querySelector(".note");
     notice.hidden = normalArkanis && !cpError && !snapshot.boss;
     notice.textContent = cpError || (snapshot.boss
-      ? [currentDungeon?.text, currentDungeon?.diff].filter(Boolean).join(" · ")
+      ? [currentDungeon?.text, currentDungeon?.selectedDiff || currentDungeon?.diff].filter(Boolean).join(" · ")
       : label("‘전체 보스’ 순번은 랭커 혜택 기준이 아닙니다", "All-boss ranks do not count toward ranker benefits"));
   }
 
@@ -888,7 +891,7 @@
     const meta = (record, duration) => [snapshot.stageBased && record.trialStage > 0 ? esc(api.trialStageLabel(record.trialStage)) : "",
       esc(record.server), Number(record.cp) > 0
       ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "",
-      esc(duration)].filter(Boolean).join(" · ");
+      esc(duration), record.placementPercent ? `<span class="t20-percent">${esc(record.placementPercent)}</span>` : ""].filter(Boolean).join(" · ");
     const measure = record => byScore ? integer(record.rankScore) : snapshot.timeBased ? record.durationText : compact(record.value);
     const orderControl = snapshot.scoreEligible ? seg("top20-order", byScore ? "score" : "damage", [
       ["damage", esc(labels[3].replace("DPS", metric))], ["score", esc(labels[0])]
@@ -916,7 +919,7 @@
       <div class="t20-ctx${merged ? " all" : ""}"><span class="t20-ctx-l">${esc(label("기준 보스", "Boss scope"))}</span>
         <b>${snapshot.boss ? `<i class="t20-bdot" style="background:${bossColor(snapshot.boss)}"></i>` : ""}${esc(merged
           ? (locale === "ko" ? "전체 보스 " + bosses.length + "개 통합" : label("전체 보스", "All bosses")) : currentBoss)}</b>
-        <small>${[dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.key?.startsWith("arcanis-") ? tr(snapshot.dungeon.startsWith("arcanis-hard") ? "difficultyHard" : "difficultyNormal") : dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
+        <small>${[dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.key?.startsWith("arcanis-") ? tr(snapshot.dungeon.startsWith("arcanis-hard") ? "difficultyHard" : "difficultyNormal") : dungeon?.selectedDiff || dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
         ${merged && top ? `<div class="t20-mix"><span class="t20-mixbar">${counts.filter(boss => boss.count).map(boss => `<i style="flex:${boss.count};background:${bossColor(boss.index)}"></i>`).join("")}</span>
           <div class="t20-mixleg">${counts.map(boss => button("only-boss", boss.index, "<i></i>" + esc(boss.name) + '<span class="mono">' + boss.count + '</span>',
             onlyBoss === boss.index, `style="--c:${bossColor(boss.index)}" ${boss.count ? "" : "disabled"}`)).join("")}</div></div>` : ""}

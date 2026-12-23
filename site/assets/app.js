@@ -294,6 +294,7 @@
   const GLOBAL_DIFFICULTY_GROUPS = [
     { key: "global-sunken-temple-stages", keys: ["global-sunken-temple-1", "global-sunken-temple-2", "global-sunken-temple-3"], kind: "stage3" },
     { key: "global-cradle-difficulty", keys: ["global-cradle-normal", "global-cradle-hard"], kind: "expedition" },
+    { key: "global-dramata-difficulty", keys: ["global-dramata-normal", "global-dramata-hard"], kind: "expedition" },
     { key: "global-rudra-difficulty", keys: ["global-rudra-normal", "global-rudra-hard"], kind: "raid" },
   ];
   const SNOWFIELD_BOSS_NAMES = ["귀환자 트리톤", "델트라스 (2페이즈)"];
@@ -6133,6 +6134,14 @@
     renderDungeonDifficultyButtons();
   }
 
+  function globalDifficultyName(key) {
+    const { catalog, label } = globalThis.NotMeterGlobalRanking;
+    const hard = key.endsWith("-hard");
+    return label(GLOBAL_DIFFICULTY_GROUPS.some(group => group.kind === "expedition" && group.keys.includes(key))
+      ? hard ? catalog.hardDifficultyNames : catalog.normalDifficultyNames
+      : catalog.raidDifficultyNames[hard ? "hard" : "normal"]);
+  }
+
   function renderDungeonDifficultyButtons() {
     const control = elements["dungeon-difficulty"];
     const list = elements["dungeon-difficulty-buttons"];
@@ -6156,7 +6165,7 @@
         button.tabIndex = selected ? 0 : -1;
         button.textContent = global && key.startsWith("global-sunken-temple-") ? trialStageLabel(key.slice(-1))
           : trial ? trialStageLabel(key === FIRE_TEMPLE_STATISTICS_KEYS[0] ? "16" : "24") : global
-          ? globalThis.NotMeterGlobalRanking.label(globalThis.NotMeterGlobalRanking.catalog.raidDifficultyNames[key.endsWith("-hard") ? "hard" : "normal"])
+          ? globalDifficultyName(key)
           : t(/-hard(?:-solo)?$/.test(key) ? "difficultyHard" : "difficultyNormal");
         fragment.append(button);
       }
@@ -8328,6 +8337,7 @@
         : Number(player.B ?? player.bossIndex ?? state.bossIndex);
       return {
         rank: player.rank, rankScore: player.rankScore, trialStage: usesStageRanking() ? rankingTrialStage(player) : 0,
+        placementPercent: global?.placementPercent(player),
         name: nameHidden ? "" : rankingPlayerName(player),
         server: global ? global.serverName(player) : serverLabel(Number(player.serverId)),
         nameHidden, nameLength: player.nameLength, chapterNameStatus: player.chapterNameStatus,
@@ -9690,7 +9700,7 @@
     const catalog = globalThis.NotMeterSkillTraits;
     const source = skill && isGlobalCombatDetail() && catalog
       ? globalThis.NotMeterGlobalRanking.traitSkillId(skill.rawSkillCode || skill.skillCode, skill.skillCode) : 0;
-    if (source >= 19000000 && source < 20000000) {
+    if (source >= 11000000 && source < 20000000) {
       const locale = state.locale;
       catalog.load("ww", locale).then(() => {
         const options = catalog.options(source, "ww", locale);
@@ -11133,7 +11143,11 @@
       const game = globalThis.NotMeterGlobalRanking;
       return `${game.label(dungeon.names)} (${game.t("stage2").split("·")[0].trim()} · ${trialStageLabel("1")} · ${trialStageLabel("2")} · ${trialStageLabel("3")})`;
     }
-    if (dungeon?.names) return `${globalThis.NotMeterGlobalRanking.label(dungeon.names)} (${globalThis.NotMeterGlobalRanking.t(dungeon.kind)})`;
+    if (dungeon?.names) {
+      const group = GLOBAL_DIFFICULTY_GROUPS.find(item => item.key === dungeon.key && item.kind === "expedition");
+      const scope = group ? group.keys.map(globalDifficultyName).join(" · ") : globalThis.NotMeterGlobalRanking.t(dungeon.kind);
+      return `${globalThis.NotMeterGlobalRanking.label(dungeon.names)} (${scope})`;
+    }
     if (dungeon && SUPPORTED_LOCALES.indexOf(locale) > 2) return globalThis.NotMeterI18n.game(dungeon.displayName || DUNGEON_NAMES_EN[dungeon.key] || dungeon.key, locale);
     if (!dungeon) {
       return "";

@@ -60,18 +60,64 @@
       throw new Error("Expanded Global CP checksum mismatch");
     return result;
   }
+  const secondaryRoots = new WeakMap();
   async function verified(root, reference, generatedAt, signal, webInventory = false) {
     if (!reference || !(safePath(reference.path) || webInventory && ["data/global-cp/web-aggregate-views.json", "data/global-cp/web-aggregate-views-v4.json"].includes(reference.path)) || !Number.isSafeInteger(reference.size) || reference.size <= 0 ||
         reference.size > 67108864 || !/^[a-f0-9]{64}$/.test(reference.sha256)) throw new Error("Invalid Global CP reference");
-    if (reference.secondaryRevision !== undefined) {
-      if (!/^[a-f0-9]{40}$/.test(reference.secondaryRevision)) throw new Error("Invalid secondary ranking revision");
-      root = base + "-2/" + reference.secondaryRevision;
-    }
-    const bytes = await read(`${root}/${reference.path}`, reference.size, signal);
+    const bytes = await read(`${secondaryRoots.get(reference) || root}/${reference.path}`, reference.size, signal);
     if (bytes.length !== reference.size || await hash(bytes) !== reference.sha256) throw new Error("Global CP checksum mismatch");
     const body = parse(await decode(bytes, reference));
     if (body.generatedAt !== generatedAt) throw new Error("Mixed Global CP generation");
     return body;
+  }
+  function mergeInventory(list, additions) {
+    if (additions === undefined) return list;
+    if (!Array.isArray(list) || !Array.isArray(additions)) throw new Error("Invalid Global CP extension");
+    return list.concat(additions);
+  }
+  function connectInventory(manifest, index, inventory, compressed) {
+    const extended = (secondary, group, rows) => {
+      const prefix = secondary ? "additionalEvent" : "additional";
+      const files = manifest[prefix + "Files"], boards = index[prefix + "Boards"], views = index[prefix + "Views"];
+      if (files === undefined && boards === undefined && views === undefined) return;
+      if (!compressed || !Array.isArray(files) || !Array.isArray(boards) || !Array.isArray(views))
+        throw new Error("Incomplete Global CP extension");
+      const remaining = new Set(files.map(file => file.path));
+      for (const ref of [...boards, ...views]) {
+        if (!remaining.delete(ref.path) || !ref.bossKey.startsWith("global-dramata-"))
+          throw new Error("Invalid Global CP extension reference");
+      }
+      if (remaining.size) throw new Error("Unlisted Global CP extension reference");
+      index[group] = mergeInventory(index[group], boards);
+      index[rows] = mergeInventory(index[rows] === undefined ? [] : index[rows], views);
+    };
+    extended(false, "boards", "aggregateViews");
+    extended(true, "eventBoards", "eventViews");
+    if (manifest.eventFiles === undefined && manifest.secondaryRevision === undefined && index.secondaryRevision === undefined &&
+        index.eventBoards === undefined && index.eventViews === undefined && index.eventIdentityShards === undefined) return;
+    if (!compressed || !Array.isArray(manifest.eventFiles) || !/^[a-f0-9]{40}$/.test(manifest.secondaryRevision) ||
+        index.secondaryRevision !== undefined && index.secondaryRevision !== manifest.secondaryRevision ||
+        !Array.isArray(index.eventBoards) || !Array.isArray(index.eventIdentityShards) ||
+        index.eventViews !== undefined && !Array.isArray(index.eventViews)) throw new Error("Invalid secondary ranking inventory");
+    const pending = new Set();
+    let bytes = 0;
+    for (const file of mergeInventory(manifest.eventFiles, manifest.additionalEventFiles)) {
+      if (inventory.has(file.path) || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > 67108864 ||
+          (bytes += file.size) > 1000000000) throw new Error("Invalid secondary ranking file");
+      inventory.set(file.path, file);
+      pending.add(file.path);
+    }
+    const secondary = base + "-2/" + manifest.secondaryRevision;
+    for (const [folder, refs] of [["boards", index.eventBoards], ["views", index.eventViews || []], ["identities2", index.eventIdentityShards]]) {
+      for (const ref of refs) {
+        if (!pending.delete(ref.path) || !ref.path.startsWith("data/global-cp/v5/" + folder + "/"))
+          throw new Error("Invalid secondary ranking reference");
+        secondaryRoots.set(ref, secondary);
+      }
+    }
+    if (pending.size) throw new Error("Unlisted secondary ranking reference");
+    index.boards = index.boards.concat(index.eventBoards);
+    index.aggregateViews = (index.aggregateViews || []).concat(index.eventViews || []);
   }
   let indexTask = null, lastIndexAttempt = 0;
   function load(force = false) {
@@ -111,43 +157,29 @@
             state.bundle.manifestSha256 === pointer.manifestSha256) return state.bundle;
         const root = `${base}/${pointer.revision}`;
         const manifest = await verified(root, { path: pointer.manifestPath, size: pointer.manifestSize, sha256: pointer.manifestSha256 }, pointer.generatedAt);
-        if (manifest.eventFiles !== undefined && !Array.isArray(manifest.eventFiles)) throw new Error("Invalid Global CP event files");
-        const secondaryPaths = new Set((manifest.eventFiles || []).map(f => f.path));
-        if (secondaryPaths.size && (!/^[a-f0-9]{40}$/.test(manifest.secondaryRevision || "") ||
-            manifest.eventFiles.reduce((s, f) => s + f.size, 0) > 1000000000)) throw new Error("Invalid secondary ranking inventory");
-        const primarySize = (manifest.files || []).reduce((s, f) => s + f.size, pointer.manifestSize);
-        if (manifest.eventFiles !== undefined) manifest.files = manifest.files.concat(manifest.eventFiles);
+        const compressed = pointer.schema === "notmeter-global-cp-compressed-latest-v1";
+        if (compressed) manifest.files = mergeInventory(manifest.files, manifest.additionalFiles);
         if (manifest.schema !== "notmeter-global-cp-manifest-v1" || !Array.isArray(manifest.files) ||
             new Set(manifest.files.map(f => f.path)).size !== manifest.files.length ||
             manifest.files.some(f => !Number.isSafeInteger(f.size) || f.size <= 0 || f.size > 67108864) ||
-            primarySize > 1000000000) throw new Error("Invalid Global CP manifest");
+            manifest.files.reduce((sum, f) => sum + f.size, pointer.manifestSize) > 1000000000) throw new Error("Invalid Global CP manifest");
         const inventory = new Map(manifest.files.map(f => [f.path, f]));
         const index = await verified(root, inventory.get(pointer.indexPath), pointer.generatedAt);
-        if (pointer.schema === "notmeter-global-cp-compressed-latest-v1" &&
-            (index.transport !== "gzip-shards-v1" || index.identityPrefixLength !== 3)) throw new Error("Invalid compressed Global CP index");
+        if (compressed && (index.transport !== "gzip-shards-v1" || index.identityPrefixLength !== 3)) throw new Error("Invalid compressed Global CP index");
         if (index.schema !== "notmeter-global-cp-ranking-v1" || index.version !== 1 || index.serviceRegion !== "WW" ||
             index.cpMinimum !== 150000 || index.cpMaximumExclusive !== 1000000 || index.cpStep !== 25000 ||
             index.limit !== 20 || index.weeklyRewardLimit !== 5 || index.weekPolicy !== "ww-tue2330-america-los-angeles-v1" ||
             index.weekStart * 1000 !== week.start || index.weekEnd * 1000 !== week.end ||
             !Array.isArray(index.boards) || !Array.isArray(index.detailShards) || !Array.isArray(index.identityShards))
           throw new Error("Invalid Global CP index");
-        if (index.eventBoards !== undefined && !Array.isArray(index.eventBoards) ||
-            index.eventViews !== undefined && !Array.isArray(index.eventViews)) throw new Error("Invalid Global CP event index");
-        if (index.eventBoards !== undefined) index.boards = index.boards.concat(index.eventBoards);
-        if (index.eventViews !== undefined) index.aggregateViews = index.aggregateViews.concat(index.eventViews);
-        if (index.eventIdentityShards !== undefined) {
-          if (!Array.isArray(index.eventIdentityShards)) throw new Error("Invalid secondary identities");
-          index.identityShards = index.eventIdentityShards.concat(index.identityShards);
-        }
         const seen = new Set();
         if (index.aggregateViews !== undefined && !Array.isArray(index.aggregateViews)) throw new Error("Invalid Global CP views");
-        for (const ref of [...index.boards, ...(index.aggregateViews || []), ...index.detailShards, ...index.identityShards]) {
+        connectInventory(manifest, index, inventory, compressed);
+        for (const ref of [...index.boards, ...(index.aggregateViews || []), ...index.detailShards, ...index.identityShards, ...(index.eventIdentityShards || [])]) {
           const authoritative = inventory.get(ref.path);
           if (!authoritative || !safePath(ref.path) || authoritative.sha256 !== ref.sha256 || authoritative.size !== ref.size ||
               authoritative.decodedSize !== ref.decodedSize || authoritative.decodedSha256 !== ref.decodedSha256 || seen.has(ref.path))
             throw new Error("Invalid Global CP inventory");
-          if (secondaryPaths.has(ref.path)) ref.secondaryRevision = manifest.secondaryRevision;
-          else delete ref.secondaryRevision;
           seen.add(ref.path);
         }
         if (index.webAggregateViews !== undefined) {
@@ -187,7 +219,8 @@
         const retiredBoards = new Set(index.boards.filter(b => hiddenBoss(b.bossKey)).map(b => b.id));
         index.boards = index.boards.filter(b => !hiddenBoss(b.bossKey));
         index.aggregateViews = (index.aggregateViews || []).filter(b => !hiddenBoss(b.bossKey));
-        state.bundle = { root, index, retiredBoards, revision: pointer.revision, manifestSha256: pointer.manifestSha256 }; state.error = false;
+        const boardById = new Map(index.boards.map(board => [board.id, board]));
+        state.bundle = { root, index, boardById, retiredBoards, revision: pointer.revision, manifestSha256: pointer.manifestSha256 }; state.error = false;
         if (force) { state.attempted = ""; state.lastAttempt = 0; }
         notify();
       } catch (error) { if (error.status !== 404 || state.bundle) state.error = true; }
@@ -359,23 +392,38 @@
     const task = (async () => {
       const entries = [], matchedKeys = new Set();
       const officialKey = official ? await hash(new TextEncoder().encode(["id", String(server), official, identity.job].join("\n"))) : "";
-      for (const [kind, value] of [["id", official], ["name", name]]) {
-        if (!value) continue;
-        const key = await hash(new TextEncoder().encode([kind, String(server), value, identity.job].join("\n")));
-        const ref = bundle.index.identityShards.find(s => s.path === `data/global-cp/v5/identities2/${key.slice(0, 3)}.json.gz` || s.path === `data/global-cp/v5/identities/${key.slice(0, 3)}.json.gz` || s.path === `data/global-cp/identities-expanded-v4/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities-expanded-v3/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities-expanded-v2/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities-expanded/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities/${key.slice(0, 2)}.json`);
-        if (!ref) continue;
-        const shard = await verified(bundle.root, ref, bundle.index.generatedAt);
-        if (shard.schema !== "notmeter-global-cp-identities-v1" || !shard.characters || !Array.isArray(shard.characters[key] || []))
-          throw new Error("Invalid Global CP character shard");
-        entries.push(...(shard.characters[key] || []));
-        if (entries.length) matchedKeys.add(key);
-        if (entries.length) break;
-      }
+      await Promise.all((bundle.index.eventIdentityShards ? [false, true] : [false]).map(async secondary => {
+        for (const [kind, value] of [["id", official], ["name", name]]) {
+          if (!value) continue;
+          const key = await hash(new TextEncoder().encode([kind, String(server), value, identity.job].join("\n")));
+          const ref = secondary ? bundle.index.eventIdentityShards.find(s => s.path === `data/global-cp/v5/identities2/${key.slice(0, 3)}.json.gz`)
+            : bundle.index.identityShards.find(s => s.path === `data/global-cp/v5/identities/${key.slice(0, 3)}.json.gz` || s.path === `data/global-cp/identities-expanded-v4/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities-expanded-v3/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities-expanded-v2/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities-expanded/${key.slice(0, 2)}.json` || s.path === `data/global-cp/identities/${key.slice(0, 2)}.json`);
+          if (!ref) continue;
+          const shard = await verified(bundle.root, ref, bundle.index.generatedAt);
+          if (shard.schema !== "notmeter-global-cp-identities-v1" || !shard.characters ||
+              !Array.isArray(shard.characters[key] ?? []) ||
+              shard.additionalCharacters !== undefined && (!shard.additionalCharacters ||
+                typeof shard.additionalCharacters !== "object" || Array.isArray(shard.additionalCharacters)))
+            throw new Error("Invalid Global CP character shard");
+          const additions = bundle.index.transport === "gzip-shards-v1" ? shard.additionalCharacters?.[key] : undefined;
+          const placements = mergeInventory(shard.characters[key] ?? [], additions);
+          const initialCount = entries.length;
+          for (const entry of placements) {
+            if (bundle.retiredBoards.has(entry.board)) continue;
+            const board = bundle.boardById.get(entry.board);
+            if (!board || !secondary && secondaryRoots.has(board)) throw new Error("Invalid Global CP character board");
+            if (secondary === secondaryRoots.has(board)) entries.push(entry);
+          }
+          if (entries.length > initialCount) {
+            matchedKeys.add(key);
+            break;
+          }
+        }
+      }));
       const references = new Map(), seen = new Set();
       for (const entry of entries) {
-        if (bundle.retiredBoards.has(entry.board)) continue;
-        const ref = bundle.index.boards.find(b => b.id === entry.board && b.job === identity.job);
-        if (!ref || !Number.isInteger(entry.rank) || entry.rank < 0 || entry.rank > Math.min(20, ref.participants) ||
+        const ref = bundle.boardById.get(entry.board);
+        if (ref.job !== identity.job || !Number.isInteger(entry.rank) || entry.rank < 0 || entry.rank > Math.min(20, ref.participants) ||
             !Number.isInteger(entry.combatPower) || entry.combatPower < ref.cpMinimum || entry.combatPower >= ref.cpMinimum + 25000 ||
             !Number.isFinite(entry.dps) || entry.dps <= 0 || !Number.isFinite(entry.topPercent) ||
             entry.topPercent < 100 / ref.participants - 1e-9 || entry.topPercent > 100 ||
