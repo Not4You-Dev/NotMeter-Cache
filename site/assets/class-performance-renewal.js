@@ -31,67 +31,67 @@
       captions: ["집계 지역","최소 CP","비교 기준","파티 구성"],
       exclude: "직업 제외", metrics: ["중앙값","상위 25%","상위 10%"],
       rules: [["검증된 처치만","훈련용 허수아비 제외"],["파티 CP 차이 ≤ 100K","본인 피해 기여도 10% 초과"],["보스별 두 번째 DPS","상위 3회 중 대표 기록 1건"],["직업 중앙값 100","같은 보스·10K CP별 보정"]],
-      rank: "순위", job: "직업", score: "보정 점수", delta: "기준 대비", interval: "변동 범위", characters: "캐릭터", records: "대표 기록", confidence: "신뢰도", place: "{n}위",
+      rank: "순위", job: "직업", score: "보정 점수", delta: "기준 대비", interval: "변동 범위", characters: "캐릭터", confidence: "신뢰도", place: "{n}위",
     },
     "en": {
       captions: ["Region","Minimum CP","Compare by","Party makeup"],
       exclude: "Exclude classes", metrics: ["Median","Top 25%","Top 10%"],
       rules: [["Verified kills only","Training dummies excluded"],["Party CP gap ≤ 100K","Personal damage share > 10%"],["2nd-best DPS per boss","One result from the top 3"],["Class median = 100","Adjusted by boss and 10K CP band"]],
-      rank: "Rank", job: "Class", score: "Adjusted score", delta: "vs. median", interval: "Range", characters: "Characters", records: "Records", confidence: "Confidence", place: "#{n}",
+      rank: "Rank", job: "Class", score: "Adjusted score", delta: "vs. median", interval: "Range", characters: "Characters", confidence: "Confidence", place: "#{n}",
     },
     "zh-TW": {
       captions: ["統計地區","最低 CP","比較基準","隊伍組成"],
       exclude: "排除職業", metrics: ["中位數","前 25%","前 10%"],
       rules: [["僅計已驗證的擊殺","排除訓練用稻草人"],["隊伍 CP 差距 ≤ 100K","個人傷害占比超過 10%"],["各首領次高 DPS","取前 3 次中的 1 筆代表紀錄"],["職業中位數為 100","依相同首領及每 10K CP 區間校正"]],
-      rank: "排名", job: "職業", score: "校正分數", delta: "與中位數之差", interval: "波動範圍", characters: "角色數", records: "代表紀錄", confidence: "可信度", place: "第 {n} 名",
+      rank: "排名", job: "職業", score: "校正分數", delta: "與中位數之差", interval: "波動範圍", characters: "角色數", confidence: "可信度", place: "第 {n} 名",
     },
     "ja-JP": {
       captions: ["集計地域","最低CP","比較基準","パーティー構成"],
       exclude: "クラス除外", metrics: ["中央値","上位25%","上位10%"],
       rules: [["検証済みの討伐のみ","訓練用カカシを除外"],["パーティー内CP差 ≤ 100K","本人のダメージ貢献率が10%超"],["ボス別に2番目に高いDPS","上位3回から代表記録を1件採用"],["クラス間の中央値は100","同じボスで10K CP帯ごとに補正"]],
-      rank: "順位", job: "クラス", score: "補正スコア", delta: "中央値比", interval: "変動幅", characters: "キャラ数", records: "代表記録", confidence: "信頼度", place: "{n}位",
+      rank: "順位", job: "クラス", score: "補正スコア", delta: "中央値比", interval: "変動幅", characters: "キャラ数", confidence: "信頼度", place: "{n}位",
     },
     "th-TH": {
       captions: ["ภูมิภาค","CP ขั้นต่ำ","เกณฑ์เปรียบเทียบ","สมาชิกปาร์ตี้"],
       exclude: "ยกเว้นอาชีพ", metrics: ["มัธยฐาน","สูงสุด 25%","สูงสุด 10%"],
       rules: [["นับเฉพาะการสังหารที่ยืนยันแล้ว","ไม่รวมหุ่นฝึกซ้อม"],["ส่วนต่าง CP ในปาร์ตี้ ≤ 100K","สัดส่วนความเสียหายส่วนตัวเกิน 10%"],["DPS อันดับ 2 ของแต่ละบอส","เลือก 1 สถิติจาก 3 ครั้งที่ดีที่สุด"],["มัธยฐานทุกอาชีพเท่ากับ 100","ปรับตามบอสและช่วง CP ละ 10K"]],
-      rank: "อันดับ", job: "อาชีพ", score: "คะแนนปรับแล้ว", delta: "เทียบมัธยฐาน", interval: "ช่วงคะแนน", characters: "ตัวละคร", records: "สถิติที่เลือก", confidence: "ความเชื่อมั่น", place: "อันดับ {n}",
+      rank: "อันดับ", job: "อาชีพ", score: "คะแนนปรับแล้ว", delta: "เทียบมัธยฐาน", interval: "ช่วงคะแนน", characters: "ตัวละคร", confidence: "ความเชื่อมั่น", place: "อันดับ {n}",
     },
     "fr-FR": {
       captions: ["Région","CP min.","Critère","Composition du groupe"],
       exclude: "Exclure des classes", metrics: ["Médiane","Top 25 %","Top 10 %"],
       rules: [["Victoires vérifiées","Mannequins d’entraînement exclus"],["Écart de CP du groupe ≤ 100K","Part des dégâts infligés > 10 %"],["2ᵉ meilleur DPS par boss","Un résultat sur les 3 meilleurs"],["Médiane des classes à 100","Par boss et tranche de 10K CP"]],
-      rank: "Rang", job: "Classe", score: "Score ajusté", delta: "Écart à la médiane", interval: "Plage", characters: "Personnages", records: "Résultats", confidence: "Fiabilité", place: "Rang {n}",
+      rank: "Rang", job: "Classe", score: "Score ajusté", delta: "Écart à la médiane", interval: "Plage", characters: "Personnages", confidence: "Fiabilité", place: "Rang {n}",
     },
     "de-DE": {
       captions: ["Region","Mindest-CP","Vergleichswert","Gruppenaufbau"],
       exclude: "Klassen ausschließen", metrics: ["Median","Obere 25 %","Obere 10 %"],
       rules: [["Nur bestätigte Siege","Ohne Trainingspuppen"],["CP-Abstand in der Gruppe ≤ 100K","Eigener Schadensanteil > 10 %"],["Zweitbester DPS je Boss","Ein Wert aus den besten 3 Kämpfen"],["Klassenmedian bei 100","Je Boss und 10K-CP-Bereich"]],
-      rank: "Rang", job: "Klasse", score: "Bereinigter Wert", delta: "Zum Median", interval: "Spanne", characters: "Charaktere", records: "Wertungen", confidence: "Stabilität", place: "Rang {n}",
+      rank: "Rang", job: "Klasse", score: "Bereinigter Wert", delta: "Zum Median", interval: "Spanne", characters: "Charaktere", confidence: "Stabilität", place: "Rang {n}",
     },
     "es-ES": {
       captions: ["Región","CP mín.","Comparar por","Composición del grupo"],
       exclude: "Excluir clases", metrics: ["Mediana","25 % superior","10 % superior"],
       rules: [["Solo bajas verificadas","Sin muñecos de entrenamiento"],["Diferencia de CP del grupo ≤ 100K","Aporte de daño individual > 10 %"],["2.º mejor DPS por jefe","Un registro de los 3 mejores"],["Mediana de clases de 100","Por jefe y tramo de 10K CP"]],
-      rank: "Puesto", job: "Clase", score: "Puntos ajustados", delta: "Dif. con mediana", interval: "Rango", characters: "Personajes", records: "Registros", confidence: "Fiabilidad", place: "Puesto {n}",
+      rank: "Puesto", job: "Clase", score: "Puntos ajustados", delta: "Dif. con mediana", interval: "Rango", characters: "Personajes", confidence: "Fiabilidad", place: "Puesto {n}",
     },
     "pt-BR": {
       captions: ["Região","CP mín.","Comparar por","Composição do grupo"],
       exclude: "Excluir classes", metrics: ["Mediana","Top 25%","Top 10%"],
       rules: [["Só vitórias verificadas","Sem bonecos de treinamento"],["Diferença de CP do grupo ≤ 100K","Contribuição de dano pessoal > 10%"],["2º melhor DPS por chefe","Um registro dos 3 melhores"],["Mediana das classes em 100","Por chefe e faixa de 10K CP"]],
-      rank: "Posição", job: "Classe", score: "Pontos ajustados", delta: "vs. mediana", interval: "Variação", characters: "Personagens", records: "Registros", confidence: "Confiança", place: "{n}º lugar",
+      rank: "Posição", job: "Classe", score: "Pontos ajustados", delta: "vs. mediana", interval: "Variação", characters: "Personagens", confidence: "Confiança", place: "{n}º lugar",
     },
     "vi": {
       captions: ["Khu vực","CP tối thiểu","Tiêu chí so sánh","Thành phần nhóm"],
       exclude: "Loại trừ lớp", metrics: ["Trung vị","Top 25%","Top 10%"],
       rules: [["Chỉ tính lượt hạ boss đã xác minh","Loại trừ hình nộm luyện tập"],["Chênh lệch CP nhóm ≤ 100K","Tỷ lệ sát thương cá nhân > 10%"],["DPS cao thứ 2 mỗi boss","Chọn 1 trong 3 lần tốt nhất"],["Trung vị các lớp là 100","Theo boss và từng khoảng 10K CP"]],
-      rank: "Hạng", job: "Lớp", score: "Điểm hiệu chỉnh", delta: "So với trung vị", interval: "Khoảng điểm", characters: "Nhân vật", records: "Bản ghi", confidence: "Độ tin cậy", place: "Hạng {n}",
+      rank: "Hạng", job: "Lớp", score: "Điểm hiệu chỉnh", delta: "So với trung vị", interval: "Khoảng điểm", characters: "Nhân vật", confidence: "Độ tin cậy", place: "Hạng {n}",
     },
     "ru-RU": {
       captions: ["Регион","Мин. CP","Критерий","Состав группы"],
       exclude: "Исключить классы", metrics: ["Медиана","Топ 25%","Топ 10%"],
       rules: [["Только проверенные победы","Без тренировочных манекенов"],["Разница CP в группе ≤ 100K","Личная доля урона > 10%"],["Второй по величине DPS на боссе","Один бой из трёх лучших"],["Медиана классов равна 100","По боссам с шагом в 10K CP"]],
-      rank: "Место", job: "Класс", score: "Балл с поправкой", delta: "К медиане", interval: "Диапазон", characters: "Персонажи", records: "Записи", confidence: "Надёжность", place: "{n}-е место",
+      rank: "Место", job: "Класс", score: "Балл с поправкой", delta: "К медиане", interval: "Диапазон", characters: "Персонажи", confidence: "Надёжность", place: "{n}-е место",
     },
   };
   const icons = {
@@ -247,12 +247,11 @@
     identity.append(jobIcon(row.jobName, 34), element("b", "", model.jobName(row.jobName)));
     const score = element("span", "pr-score");
     score.append(element("b", "mono", scoreText(item, metric)));
-    const count = model.service === "Global" ? row.sampleCount : row.uniqueCharacters;
     const arrow = element("span", "gu-arrow");
     arrow.innerHTML = icons.chevron;
     button.append(element("span", "pr-rank rank mono" + (rank && rank <= 3 ? " top" : ""), rank || "—"),
       identity, scoreTrack(item, metric, scale), score, delta(item, metric), element("span", "mono", interval(item, metric)),
-      element("span", "mono", count?.toLocaleString(model.locale) ?? "—"), grade(item), arrow);
+      element("span", "mono", row.uniqueCharacters?.toLocaleString(model.locale) ?? "—"), grade(item), arrow);
     if (!rank) {
       const reason = insufficient ? model.exclusionReasons(row, contents).join(" · ") || model.t("classPerformanceInsufficient")
         : `${model.t("classPerformancePartial")} · ${row.contentCoverage}/${contents}`;
@@ -286,7 +285,7 @@
       !rank && !insufficient && t("classPerformancePartial"),
       !insufficient && `${metricName(metric)} ${copy.interval} · ${interval(item, metric)}`,
       t("classPerformanceCoverage", {value: row.contentCoverage, total}),
-      model.service !== "Global" && row.uniqueCharacters != null && t("classPerformanceCharacters", {value:row.uniqueCharacters.toLocaleString(locale)}),
+      row.uniqueCharacters != null && t("classPerformanceCharacters", {value:row.uniqueCharacters.toLocaleString(locale)}),
       row.sampleCount != null && t("classPerformanceSamples", {value:row.sampleCount.toLocaleString(locale)}),
     ];
     query(".detail-info").replaceChildren(...details.filter(Boolean).map(text => element("p","",text)));
@@ -528,7 +527,7 @@
       button.setAttribute("aria-label", metricName(button.dataset.metric) + " " + ui.metrics[i]);
       button.title = t(`classPerformance${metricName(button.dataset.metric)}Text`);
     });
-    const columns = [ui.rank, ui.job, metricName(metric), ui.delta, ui.interval, global ? ui.records : ui.characters, ui.confidence];
+    const columns = [ui.rank, ui.job, metricName(metric), ui.delta, ui.interval, global && ko ? "캐릭터 수" : ui.characters, ui.confidence];
     root.querySelectorAll(".gu-head > span:not(:last-child), .gu-head button span").forEach((span, i) => span.textContent = columns[i]);
     query(".gu-score-name").append(element("span", "", " " + ui.score));
     renderChart(metric, model.selectedSnapshot?.totalContentCount || 0, ui);
