@@ -58,7 +58,9 @@
     return age >= -90000 && age < maxAge && Array.isArray(data?.streams);
   }
 
-  function available(data, region) {
+  const channelKey = row => row.platform + ":" + row.id;
+
+  function available(data, region, order) {
     if (!region || !fresh(data)) return [];
     const seen = new Set();
     return data.streams.filter(row => {
@@ -66,16 +68,18 @@
       if (row.platform === "youtube") {
         if (row.region !== region || !/^UC[\w-]{22}$/.test(row.id) || !/^[\w-]{11}$/.test(row.video)) return false;
       } else if (row.platform !== "twitch" || !/^\d+$/.test(row.id) || !/^\w{1,25}$/.test(row.handle)) return false;
-      const key = row.platform + ":" + row.id;
+      const key = channelKey(row);
       if (seen.has(key)) return false;
       seen.add(key);
+      if (!order.has(key)) order.set(key, Math.random());
       return true;
-    });
+    }).sort((a, b) => order.get(channelKey(a)) - order.get(channelKey(b)));
   }
 
   function create(root, notice) {
     let region, locale, copy, timer, controller, data, drawn, active, panel, leaveTimer, lastFetch = 0;
     const groups = new Map();
+    const order = new Map();
     const inquiry = link("stream-dm", discord);
     notice.append(inquiry);
 
@@ -90,7 +94,7 @@
       if (restore) trigger.focus({ preventScroll: true });
     }
 
-    function open(button, keyboard) {
+    function open(button, keyboard, position) {
       close();
       const platform = button.dataset.platform;
       const group = groups.get(platform);
@@ -128,16 +132,25 @@
       }
       panel.append(head, list, link("stream-dm", discord, copy.dm));
       root.append(panel);
-      if (keyboard) list.firstElementChild?.focus({ preventScroll: true });
+      if (position?.top) list.scrollTop = position.top;
+      if (keyboard) {
+        const target = position?.href && Array.from(list.children).find(item => item.href === position.href);
+        (target || list.firstElementChild)?.focus({ preventScroll: true });
+      }
     }
 
     function render() {
-      const rows = available(data, region);
+      const rows = available(data, region, order);
       const key = JSON.stringify([region, locale, rows]);
       if (key === drawn) return;
       drawn = key;
       const previous = active?.dataset.platform;
-      const focused = root.contains(root.getRootNode().activeElement);
+      const focused = root.getRootNode().activeElement;
+      const position = panel && {
+        top: panel.querySelector(".stream-list").scrollTop,
+        href: focused?.closest(".stream-link")?.href,
+      };
+      const keyboard = root.contains(focused);
       close();
       root.replaceChildren();
       groups.clear();
@@ -166,7 +179,7 @@
         root.append(button);
       }
       root.hidden = !groups.size;
-      if (previous && groups.has(previous)) open(root.querySelector('[data-platform="' + previous + '"]'), focused);
+      if (previous && groups.has(previous)) open(root.querySelector('[data-platform="' + previous + '"]'), keyboard, position);
     }
 
     async function refresh() {
