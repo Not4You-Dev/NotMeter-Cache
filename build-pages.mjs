@@ -526,15 +526,19 @@ async function prepareDerivedGeneration(prepared) {
     const bytes = await readAsset(combatReference.path, combatReference.size);
     validateBytes(bytes, combatReference);
     globalCombat = JSON.parse(bytes);
-    if (globalCombat.schema !== 'notmeter-global-combat-reference-v1' ||
-        globalCombat.repository !== 'NotMeter-Global-Combat' || !/^[a-f0-9]{40}$/.test(globalCombat.revision) ||
-        !Number.isSafeInteger(globalCombat.generatedAt) || globalCombat.generatedAt <= 0 ||
-        globalCombat.path !== 'data/global-combat-manifest.json' || !/^[a-f0-9]{64}$/.test(globalCombat.sha256) ||
-        !Number.isSafeInteger(globalCombat.size) || globalCombat.size <= 0 || globalCombat.size > 1048576)
-      throw Error('Invalid Global combat reference');
+    validateGlobalCombatReference(globalCombat);
     preloaded.set(combatReference.path, bytes);
   }
   return { ...prepared, preloaded, derived, generatedAt: main.generatedAt, globalCombat };
+}
+
+export function validateGlobalCombatReference(globalCombat) {
+  if (globalCombat.schema !== 'notmeter-global-combat-reference-v1' ||
+      !['NotMeter-Global-Combat', 'NotMeter-Global-Combat-2'].includes(globalCombat.repository) || !/^[a-f0-9]{40}$/.test(globalCombat.revision) ||
+      !Number.isSafeInteger(globalCombat.generatedAt) || globalCombat.generatedAt <= 0 ||
+      globalCombat.path !== 'data/global-combat-manifest.json' || !/^[a-f0-9]{64}$/.test(globalCombat.sha256) ||
+      !Number.isSafeInteger(globalCombat.size) || globalCombat.size <= 0 || globalCombat.size > 1048576)
+    throw Error('Invalid Global combat reference');
 }
 
 export function validateGlobalCombatDescriptor(relative, bytes, reference) {
