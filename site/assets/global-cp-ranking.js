@@ -511,11 +511,11 @@
       throw new Error("Invalid Global combat reference generation");
     if (shard.external === undefined) return shard;
     const ref = shard.external;
-    if (!ref || ref.repository !== "NotMeter-Global-Combat" || !/^[a-f0-9]{40}$/.test(ref.revision) ||
+    if (!ref || !["NotMeter-Global-Combat", "NotMeter-Global-Combat-2"].includes(ref.repository) || !/^[a-f0-9]{40}$/.test(ref.revision) ||
         ref.path !== `${path}.gz` ||
         !Number.isSafeInteger(ref.size) || ref.size <= 0 || ref.size > 67108864 || !/^[a-f0-9]{64}$/.test(ref.sha256) ||
         !shard.details || Object.keys(shard.details).length) throw new Error("Invalid external Global combat reference");
-    const body = await readCombatBody(ref.revision, ref);
+    const body = await readCombatBody(ref.repository, ref.revision, ref);
     if (body.schema !== schema || Number(body.generatedAt) !== Number(generatedAt) ||
         body.external !== undefined || !body.details || typeof body.details !== "object" || Array.isArray(body.details))
       throw new Error("Mixed Global combat generation");
@@ -529,7 +529,7 @@
         new Set(shared.tokens).size !== shared.tokens.length ||
         shared.tokens.some(t => typeof t !== "string" || !/^[a-f0-9]{64}$/.test(t) || !t.startsWith(prefix) || Object.hasOwn(body.details, t)))
       throw new Error("Invalid shared Global combat reference");
-    const cp = await readCombatBody(ref.revision, shared);
+    const cp = await readCombatBody(ref.repository, ref.revision, shared);
     if (cp.schema !== "notmeter-global-cp-details-v1" || cp.generatedAt !== body.generatedAt ||
         cp.external !== undefined || cp.sharedCp !== undefined || !cp.details || typeof cp.details !== "object" || Array.isArray(cp.details))
       throw new Error("Mixed shared Global combat generation");
@@ -541,8 +541,8 @@
     delete body.sharedCp;
     return body;
   }
-  async function readCombatBody(revision, ref) {
-    const bytes = await read(`https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Global-Combat/${revision}/${ref.path}`, ref.size);
+  async function readCombatBody(repository, revision, ref) {
+    const bytes = await read(`https://raw.githubusercontent.com/Not4You-Dev/${repository}/${revision}/${ref.path}`, ref.size);
     if (bytes.length !== ref.size || await hash(bytes) !== ref.sha256) throw new Error("Global combat checksum mismatch");
     const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
     const chunks = []; let size = 0;
