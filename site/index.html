@@ -322,7 +322,7 @@
   <script src="./assets/setup-guide-arcana.js?v=20261222-arcana-options" defer></script>
   <script src="./assets/setup-guide-skills.js?v=20261222-guide-book" defer></script>
   <script src="./assets/setup-guide-book.js?v=20261223-guide-stone-names" defer></script>
-  <script src="./assets/combat-dps-tab.js?v=20261225-dps" defer></script>
+  <script src="./assets/combat-dps-tab.js?v=20261225-dps-entry" defer></script>
   <script src="./assets/app.js?v=20261225-dps" defer></script>
   <link rel="stylesheet" href="./assets/tutorial-promo.css?v=20261006-4">
   <script src="./assets/theme-purchased-icons.js?v=20260907-7" defer></script>
@@ -365,7 +365,7 @@
   <link rel="stylesheet" href="./assets/setup-guide-arcana.css?v=20261222-arcana-options">
   <link rel="stylesheet" href="./assets/setup-guide-skills.css?v=20261222-guide-book">
   <link rel="stylesheet" href="./assets/combat-dps.css?v=20261225-dps">
-  <link rel="stylesheet" href="./assets/combat-dps-tab.css?v=20261225-detail-layer">
+  <link rel="stylesheet" href="./assets/combat-dps-tab.css?v=20261225-dps-entry">
 </head>
 <body id="notmeter-site">
 
@@ -1967,24 +1967,36 @@
     <section class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
       <header class="detail-header">
         <div class="detail-heading">
-          <h2 id="detail-title" data-i18n="combatDetails">전투 상세 정보</h2>
-          <div id="detail-view-tabs" role="group" aria-labelledby="detail-title" hidden>
-            <button type="button" id="detail-default-tab" aria-pressed="true" aria-controls="detail-skill-rows">전투 상세 정보</button>
-            <button type="button" id="detail-dps-tab" aria-pressed="false" aria-controls="detail-dps-pane">DPS 분석</button>
+          <div id="detail-view-tabs">
+            <h2 id="detail-title">전투 상세 정보</h2>
+            <button type="button" id="detail-default-tab" aria-controls="detail-skill-rows" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+              <span>전투 상세</span>
+            </button>
+            <button type="button" id="detail-dps-tab" aria-controls="detail-dps-pane" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l4-5 4 3 7-8"/></svg>
+              <span>DPS 분석</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
           </div>
           <div class="detail-identity">
             <span id="detail-job-icon"></span>
             <strong class="detail-character-line" id="detail-character"></strong>
             <span class="detail-header-cp" id="detail-cp-row"><img src="./assets/combat-power.png" alt="CP"><strong id="detail-cp">—</strong></span>
-            <span class="detail-boss-separator" aria-hidden="true">/</span>
-            <span id="detail-boss-name"></span>
+            <span class="detail-boss-target">
+              <span class="detail-boss-separator" aria-hidden="true">/</span>
+              <span id="detail-boss-name"></span>
+            </span>
           </div>
         </div>
         <div class="detail-header-actions">
-          <button id="detail-compare-toggle" type="button" aria-controls="detail-comparison" aria-expanded="false" hidden>내 기록과 비교</button>
-          <button id="detail-settings-toggle" type="button" aria-controls="detail-settings-options" aria-expanded="false">
-            <span data-i18n="visibleItems">표시 항목</span> <span id="detail-visible-count">15/15</span><span class="detail-settings-symbol" aria-hidden="true">+</span>
-          </button>
+          <div class="detail-header-tools">
+            <button id="detail-compare-toggle" type="button" aria-controls="detail-comparison" aria-expanded="false" hidden>내 기록과 비교</button>
+            <button id="detail-settings-toggle" type="button" aria-controls="detail-settings-options" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+              <span data-i18n="visibleItems">표시 항목</span> <span id="detail-visible-count">15/15</span><span class="detail-settings-symbol" aria-hidden="true">+</span>
+            </button>
+          </div>
           <button class="detail-close" id="detail-close" type="button" aria-label="닫기" data-i18n-aria-label="closeAria">×</button>
         </div>
         <div class="detail-record-time" id="detail-record-time-row" hidden>
@@ -1992,7 +2004,7 @@
           <time id="detail-record-time"></time>
         </div>
       </header>
-      <section id="detail-dps-pane" aria-labelledby="detail-dps-tab" hidden></section>
+      <section id="detail-dps-pane" aria-labelledby="detail-title" hidden></section>
       <nav class="detail-party-tabs" id="detail-party-tabs" aria-label="파티원" data-i18n-aria-label="partyTabsAria" hidden></nav>
       <div class="detail-settings-options" id="detail-settings-options" hidden></div>
       <section id="detail-comparison" class="detail-comparison" aria-label="허수아비 1분 비교" hidden></section>

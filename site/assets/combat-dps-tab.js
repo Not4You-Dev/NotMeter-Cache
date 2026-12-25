@@ -92,6 +92,16 @@
   };
   let current, abort, dispose, active = false;
   const get = id => document.getElementById(id);
+  function updateNavigation() {
+    const basic = get("detail-default-tab"), dps = get("detail-dps-tab");
+    basic.hidden = !current || !active;
+    dps.hidden = !current || active;
+    if (!current) return;
+    const analysis = names[current.locale === "th-TH" ? "th" : current.locale] || names.en;
+    get("detail-title").textContent = active ? analysis : current.title;
+    basic.querySelector("span").textContent = current.title;
+    dps.querySelector("span").textContent = analysis;
+  }
   function activate(show) {
     abort?.abort();
     dispose?.();
@@ -102,8 +112,7 @@
     const panel = pane.closest(".detail-panel");
     panel.classList.toggle("dps-active", active);
     panel.scrollTop = 0;
-    get("detail-default-tab").setAttribute("aria-pressed", String(!show));
-    get("detail-dps-tab").setAttribute("aria-pressed", String(show));
+    updateNavigation();
     pane.hidden = !show;
     if (show) {
       pane.scrollTop = 0;
@@ -127,7 +136,7 @@
         onDetail(index) {
           activate(false);
           context.select(index);
-          get("detail-default-tab").focus({ preventScroll: true });
+          get("detail-dps-tab").focus({ preventScroll: true });
         }
       });
     } catch {
@@ -137,30 +146,32 @@
     }
   }
   function close() {
-    if (current) activate(false);
+    if (!current) return;
     current = null;
+    activate(false);
     const basic = get("detail-default-tab"), dps = get("detail-dps-tab");
-    if (basic && dps) basic.onclick = dps.onclick = null;
+    basic.onclick = dps.onclick = null;
   }
   function sync(context) {
-    const tabs = get("detail-view-tabs");
-    if (!tabs) return;
+    if (!get("detail-view-tabs")) return;
     const keep = active && current?.record === context?.record;
     const refresh = keep && current.locale !== context.locale;
     if (!keep) close();
     current = context;
-    tabs.hidden = !context;
-    get("detail-title").hidden = Boolean(context);
     if (!context) return;
+    updateNavigation();
     const basic = get("detail-default-tab"), dps = get("detail-dps-tab");
-    basic.textContent = context.title;
-    dps.textContent = names[context.locale === "th-TH" ? "th" : context.locale] || names.en;
     basic.onclick = () => {
       if (!active) return;
       activate(false);
       context.fit();
+      dps.focus({ preventScroll: true });
     };
-    dps.onclick = () => { if (!active) activate(true); };
+    dps.onclick = () => {
+      if (active) return;
+      activate(true);
+      basic.focus({ preventScroll: true });
+    };
     if (refresh) activate(true);
   }
   globalThis.NotMeterDpsTab = Object.freeze({ sync, close, decode, timelines });
