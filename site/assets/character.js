@@ -96,6 +96,7 @@
       updatedAt: "최근 갱신", refreshProfile: "정보 새로고침", refreshingProfile: "갱신 중",
       refreshComplete: "최신 정보로 갱신했습니다.", refreshCooldown: "최근 갱신 후 5분부터 다시 갱신할 수 있습니다.",
       refreshFailed: "공식 정보 갱신에 실패해 기존 정보를 유지합니다.",
+      refreshPartial: "기본 정보는 갱신했지만 일부 장비 옵션을 불러오지 못했습니다.",
       server: "서버", job: "직업", race: "종족", level: "레벨", title: "타이틀",
       coreStats: "주요 스탯", divineStats: "주신 스탯", generalStats: "일반·전투 스탯",
       generalStatsNote: "장착 장비의 공식 옵션·영혼 각인·마석을 합산한 값입니다.",
@@ -183,6 +184,7 @@
       updatedAt: "Last updated", refreshProfile: "Refresh profile", refreshingProfile: "Refreshing",
       refreshComplete: "Profile refreshed.", refreshCooldown: "You can refresh again five minutes after the last update.",
       refreshFailed: "Refresh failed. The cached profile is still displayed.",
+      refreshPartial: "Profile updated. Some gear details are unavailable.",
       server: "Server", job: "Class", race: "Race", level: "Level", title: "Title",
       coreStats: "Core stats", divineStats: "Divine stats", generalStats: "Combat stats",
       generalStatsNote: "Totals from official equipped item options, Soul Bind effects, and manastones.",
@@ -267,6 +269,7 @@
       updatedAt: "最近更新", refreshProfile: "更新資料", refreshingProfile: "更新中",
       refreshComplete: "已更新為最新資料。", refreshCooldown: "最近更新五分鐘後可再次更新。",
       refreshFailed: "官方資料更新失敗，將繼續顯示快取資料。",
+      refreshPartial: "基本資料已更新，部分裝備屬性暫時無法載入。",
       legion: "軍團", none: "無", server: "伺服器", job: "職業", race: "種族", level: "等級",
       title: "稱號", coreStats: "主要屬性", divineStats: "主神屬性", generalStats: "一般·戰鬥屬性",
       generalStatsNote: "合計官方已裝備道具的選項、靈魂刻印與魔石。", equipmentNote: "同列比較基本選項、靈魂刻印與已鑲嵌魔石。",
@@ -314,6 +317,18 @@
   });
 
   globalThis.NotMeterI18n?.extend(COPY, "character");
+
+  const refreshPartialCopy = {
+    "ja-JP": "基本情報を更新しました。一部の装備オプションを取得できませんでした。",
+    "de-DE": "Profil aktualisiert. Einige Ausrüstungsdetails fehlen.",
+    "fr-FR": "Profil mis à jour. Certains détails d’équipement sont indisponibles.",
+    "es-ES": "Perfil actualizado. Faltan algunos detalles del equipo.",
+    "pt-BR": "Perfil atualizado. Faltam alguns detalhes do equipamento.",
+    vi: "Đã cập nhật hồ sơ. Chưa tải được một số thuộc tính trang bị.",
+    "ru-RU": "Профиль обновлён. Некоторые свойства снаряжения недоступны.",
+  };
+  for (const [locale, message] of Object.entries(refreshPartialCopy))
+    if (COPY[locale]) COPY[locale].refreshPartial = message;
 
   const snapshotActions = {
     "ko": ["이미지 복사", "닫기", "자동 복사가 차단되었습니다. 이미지를 직접 복사하거나 PNG로 저장하세요.", "PNG 저장"],
@@ -489,7 +504,7 @@
   const state = {
     locale: readLocale(), searchRegion: readSearchRegion(readLocale()), searchResults: [], searchRace: "all", searchComplete: true,
     searchRequest: 0, searchTask: null, searchKey: "", profile: null, profileLoad: null, profileRequest: 0,
-    profileKey: "", profileRenderSignature: "",
+    profileKey: "", profileRenderSignature: "", profileRefreshPending: false,
     globalRegion: readGlobalRegion(), globalServerId: "", globalServers: [], globalServersLoaded: "", globalServersLoading: "", globalServersError: false, globalServersRequest: 0,
     globalServerQuery: "", globalServerRace: "all",
     rankingKey: "", rankingStatus: "idle", rankingRows: [], rankingAvailability: null, rankingLoad: null, rankingPeriod: "weekly",
@@ -1073,29 +1088,45 @@
     const refreshSuffix = refreshOfficial ? "&refresh=1" : "";
     const fastSuffix = refreshOfficial ? "" : "&fast=1";
     const requestId = ++state.profileRequest;
-    state.profileRefreshPending = false;
+    const previousFetchedAt = retained ? state.profile?.fetchedAt : null;
+    state.profileRefreshPending = refreshOfficial;
     state.profileDetailsUnavailable = false;
-    state.profileLoad = fetchCharacterJson(
-      `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}${refreshSuffix}${fastSuffix}`,
-      { cache: "no-store" },
-    ).then(async data => {
+    const path = `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}${refreshSuffix}${fastSuffix}`;
+    async function requestProfile() {
+      const data = await fetchCharacterJson(path, { cache: "no-store" });
       await termsReady;
       if (requestId !== state.profileRequest) return false;
-      state.profileRefreshPending = Boolean(refreshOfficial && data?.complete === false);
       if (refreshOfficial && state.activeLoadout) {
         state.activeLoadout = null;
         state.profileRenderSignature = "";
       }
       writeProfileSessionPayload(sessionKey, data);
       applyProfilePayload(data, params, serverId, characterId);
-      if (data?.complete === false) void pollProfile(params, region, serverId, characterId, requestId);
+      if (data?.complete === false) {
+        const completion = pollProfile(params, region, serverId, characterId, requestId);
+        if (refreshOfficial) return completion;
+      }
       return true;
+    }
+    state.profileLoad = requestProfile().then(async loaded => {
+      const stale = Date.now() - Date.parse(previousFetchedAt) >= 5 * 60_000;
+      if (!loaded || !refreshOfficial || requestId !== state.profileRequest ||
+          state.profile?.fetchedAt !== previousFetchedAt || !stale) return loaded;
+      state.profileRefreshPending = true;
+      await new Promise(resolve => window.setTimeout(resolve, 3000));
+      if (requestId !== state.profileRequest) return false;
+      const retried = await requestProfile();
+      return retried && state.profile?.fetchedAt !== previousFetchedAt;
     }).catch(error => {
       if (requestId !== state.profileRequest) return false;
       if (state.profileKey === currentProfileKey(params, serverId, characterId)) showProfileState("content");
       else showProfileState("error", error?.message || currentCopy().loadError);
       return false;
-    }).finally(() => { if (requestId === state.profileRequest) state.profileLoad = null; });
+    }).finally(() => {
+      if (requestId !== state.profileRequest) return;
+      state.profileRefreshPending = false;
+      state.profileLoad = null;
+    });
     return state.profileLoad;
   }
 
@@ -1113,16 +1144,19 @@
           { cache: "no-store", timeoutMs: 12_000, prefetch: true },
         );
         if (requestId !== state.profileRequest) return;
-        if (data?.complete !== false) state.profileRefreshPending = false;
-        if (data?.complete === false && state.profile?.complete === false &&
-            profilePayloadSignature(data, characterId) === profilePayloadSignature(state.profile, characterId)) {
+        if (Date.parse(data?.fetchedAt) < Date.parse(state.profile?.fetchedAt) ||
+            (data?.complete === false && state.profile?.complete === false &&
+             profilePayloadSignature(data, characterId) === profilePayloadSignature(state.profile, characterId))) {
           unchanged++;
           continue;
         }
         unchanged = 0;
         writeProfileSessionPayload(profileSessionKey(region, serverId, characterId, globalRegion), data);
         applyProfilePayload(data, params, serverId, characterId);
-        if (data?.complete !== false) return;
+        if (data?.complete !== false) {
+          state.profileRefreshPending = false;
+          return true;
+        }
       } catch {
         unchanged++;
       }
@@ -1141,11 +1175,12 @@
       if (status) status.textContent = currentCopy().refreshFailed;
       if (button) button.disabled = false;
     }
+    return false;
   }
 
   function applyProfilePayload(data, params, serverId, characterId) {
     const key = currentProfileKey(params, serverId, characterId);
-    if (state.profileKey === key && state.profile?.complete !== false && data?.complete === false) {
+    if (state.profileKey === key && keepProfile(state.profile, data)) {
       showProfileState("content");
       return;
     }
@@ -1440,6 +1475,11 @@
       : copy.loadingDetails);
     const refreshButton = textNode("button", copy.refreshProfile, "character-profile-refresh-button");
     refreshButton.type = "button";
+    if (state.profileRefreshPending) {
+      refreshButton.disabled = true;
+      refreshButton.textContent = copy.refreshingProfile;
+      refreshStatus.textContent = profileComplete ? copy.refreshingProfile : copy.loadingDetails;
+    }
     refreshButton.addEventListener("click", async () => {
       const previousFetchedAt = state.profile?.fetchedAt || "";
       globalThis.NotMeterDaevanion?.refresh?.();
@@ -1448,7 +1488,10 @@
       refreshStatus.textContent = copy.refreshingProfile;
       // Shared settings do not need to wait for the official profile request.
       void globalThis.NotMeterCharacterSettings?.refresh();
-      const succeeded = await loadProfile(true, true);
+      const loading = loadProfile(true, true);
+      const requestId = state.profileRequest;
+      const succeeded = await loading;
+      if (requestId !== state.profileRequest) return;
       const visibleRefresh = elements["character-profile-content"]
         ?.querySelector(".character-profile-refresh");
       const visibleStatus = visibleRefresh?.querySelector("span");
@@ -1458,7 +1501,8 @@
         visibleButton.textContent = copy.refreshProfile;
       }
       if (!succeeded) {
-        if (visibleStatus) visibleStatus.textContent = copy.refreshFailed;
+        if (visibleStatus) visibleStatus.textContent = state.profile?.complete === false &&
+          state.profile.fetchedAt !== previousFetchedAt ? copy.refreshPartial : copy.refreshFailed;
         return;
       }
       const refreshedAt = state.profile?.fetchedAt || "";
@@ -3659,9 +3703,17 @@
     }
   }
 
+  function keepProfile(existing, payload) {
+    if (!existing) return false;
+    const previous = Date.parse(existing.fetchedAt);
+    const incoming = Date.parse(payload?.fetchedAt);
+    if (incoming < previous) return true;
+    return existing?.complete !== false && payload?.complete === false && !(incoming > previous);
+  }
+
   function writeProfileSessionPayload(key, payload) {
     const existing = readSessionPayload(key, PROFILE_SESSION_TTL_MS);
-    if (existing?.complete !== false && payload?.complete === false) return;
+    if (keepProfile(existing, payload)) return;
     writeSessionPayload(key, payload);
     try {
       const parsed = JSON.parse(sessionStorage.getItem(PROFILE_SESSION_INDEX_KEY) || "[]");

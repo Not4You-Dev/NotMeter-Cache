@@ -794,8 +794,10 @@ body.character-view .ranking-panel { display: none !important; }
   gap: 8px;
   margin-top: 9px;
 }
-.character-profile-refresh > span { color: #7899a8; font-size: 9px; white-space: nowrap; }
+.character-profile-refresh > span { color: #7899a8; font-size: 9px; white-space: normal; overflow-wrap: anywhere; }
 .character-profile-refresh-button {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 28px;
   padding: 4px 9px;
   border: 1px solid #287183;
