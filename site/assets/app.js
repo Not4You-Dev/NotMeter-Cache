@@ -11,7 +11,7 @@
   });
 
   function ironWallDetail(detail) {
-    const labels = {"ko": ["철벽", "확인된 보스 직접 공격 중 철벽이 발동한 횟수와 비율입니다. 철벽으로 피해가 0이 된 공격도 포함합니다. 지속 피해·회피·회복은 제외하며 스킬의 고유 발동 확률이 아닙니다."], "en": ["Endurance", "Endurance reduces the damage of a hit by half. This shows how often it activated out of the direct boss hits this character received. Hits that dealt 0 damage are included. Damage over time, evaded attacks and healing are excluded."], "zh-TW": ["鐵壁", "確認的鐵壁觸發次數／受到的首領直接攻擊次數及實測比例。包含鐵壁使傷害降為0的攻擊；不含持續傷害、閃避及治療，並非技能固有觸發機率。"], "th": ["Endurance", "Endurance ลดความเสียหายของการโจมตีครั้งนั้นลงครึ่งหนึ่ง แสดงจำนวนครั้งที่เกิดผลและสัดส่วนต่อจำนวนครั้งที่ตัวละครถูกบอสโจมตีโดยตรง รวมการโจมตีที่สร้างความเสียหาย 0 ไม่นับความเสียหายต่อเนื่อง การโจมตีที่หลบได้ และการรักษา"], "ja-JP": ["鉄壁", "確認された鉄壁発動回数／受けたボス直接攻撃回数と実測割合です。鉄壁でダメージが0になった攻撃も含みます。継続ダメージ・回避・回復は除外し、スキル固有の発動確率ではありません。"], "de-DE": ["Eisenwall", "Eisenwall halbiert den Schaden eines Treffers. Angezeigt werden die Auslösungen und ihr Anteil an den erlittenen direkten Bosstreffern. Treffer mit 0 Schaden zählen mit. Schaden über Zeit, ausgewichene Angriffe und Heilung zählen nicht."], "fr-FR": ["Blindage", "Le blindage réduit de moitié les dégâts d’un coup. Cette ligne indique le nombre et la proportion de coups directs du boss reçus qui ont déclenché le blindage, y compris ceux à 0 dégât. Les dégâts périodiques, les attaques esquivées et les soins sont exclus."], "es-ES": ["Tenacidad", "Tenacidad reduce a la mitad el daño de un golpe. Se muestran las activaciones y su proporción entre los golpes directos recibidos del jefe, incluidos los que infligieron 0 de daño. Se excluyen el daño periódico, los ataques esquivados y las curaciones."], "pt-BR": ["Solidez", "Solidez reduz pela metade o dano de um golpe. A linha mostra quantos golpes diretos recebidos do chefe ativaram Solidez e a proporção observada, incluindo golpes com 0 de dano. Dano periódico, ataques evitados e curas ficam de fora."], "ru-RU": ["Непробиваемость", "Характеристика «Непробиваемость» уменьшает урон от удара вдвое. Показаны число срабатываний и их доля среди полученных прямых ударов босса, включая удары с нулевым уроном. Периодический урон, атаки, от которых персонаж уклонился, и лечение исключены."], "vi": ["Endurance", "Endurance giảm một nửa sát thương của đòn đánh. Dòng này hiển thị số lần kích hoạt và tỷ lệ trên tổng số đòn đánh trực tiếp nhân vật nhận từ boss, kể cả đòn gây 0 sát thương. Không tính sát thương theo thời gian, đòn đã né và hồi máu."]};
+    const labels = {"ko": ["철벽 발동", "확인된 보스 직접 공격 중 철벽이 발동한 횟수와 비율입니다. 철벽으로 피해가 0이 된 공격도 포함합니다. 지속 피해·회피·회복은 제외하며 스킬의 고유 발동 확률이 아닙니다."], "en": ["Endurance (Proportion)", "Endurance reduces the damage of a hit by half. This shows how often it activated out of the direct boss hits this character received. Hits that dealt 0 damage are included. Damage over time, evaded attacks and healing are excluded."], "zh-TW": ["鐵壁次數(比率)", "確認的鐵壁觸發次數／受到的首領直接攻擊次數及實測比例。包含鐵壁使傷害降為0的攻擊；不含持續傷害、閃避及治療，並非技能固有觸發機率。"], "th": ["Endurance (Proportion)", "Endurance ลดความเสียหายของการโจมตีครั้งนั้นลงครึ่งหนึ่ง แสดงจำนวนครั้งที่เกิดผลและสัดส่วนต่อจำนวนครั้งที่ตัวละครถูกบอสโจมตีโดยตรง รวมการโจมตีที่สร้างความเสียหาย 0 ไม่นับความเสียหายต่อเนื่อง การโจมตีที่หลบได้ และการรักษา"], "ja-JP": ["鉄壁数(比率)", "確認された鉄壁発動回数／受けたボス直接攻撃回数と実測割合です。鉄壁でダメージが0になった攻撃も含みます。継続ダメージ・回避・回復は除外し、スキル固有の発動確率ではありません。"], "de-DE": ["Eisenwall (%)", "Eisenwall halbiert den Schaden eines Treffers. Angezeigt werden die Auslösungen und ihr Anteil an den erlittenen direkten Bosstreffern. Treffer mit 0 Schaden zählen mit. Schaden über Zeit, ausgewichene Angriffe und Heilung zählen nicht."], "fr-FR": ["Nb de blindages (taux)", "Le blindage réduit de moitié les dégâts d’un coup. Cette ligne indique le nombre et la proportion de coups directs du boss reçus qui ont déclenché le blindage, y compris ceux à 0 dégât. Les dégâts périodiques, les attaques esquivées et les soins sont exclus."], "es-ES": ["Tenacidad - n.º de veces (proporción)", "Tenacidad reduce a la mitad el daño de un golpe. Se muestran las activaciones y su proporción entre los golpes directos recibidos del jefe, incluidos los que infligieron 0 de daño. Se excluyen el daño periódico, los ataques esquivados y las curaciones."], "pt-BR": ["Solidez (proporção)", "Solidez reduz pela metade o dano de um golpe. A linha mostra quantos golpes diretos recebidos do chefe ativaram Solidez e a proporção observada, incluindo golpes com 0 de dano. Dano periódico, ataques evitados e curas ficam de fora."], "ru-RU": ["Кол-во срабатываний Железной стены (%)", "Характеристика «Непробиваемость» уменьшает урон от удара вдвое. Показаны число срабатываний и их доля среди полученных прямых ударов босса, включая удары с нулевым уроном. Периодический урон, атаки, от которых персонаж уклонился, и лечение исключены."], "vi": ["Endurance (Proportion)", "Endurance giảm một nửa sát thương của đòn đánh. Dòng này hiển thị số lần kích hoạt và tỷ lệ trên tổng số đòn đánh trực tiếp nhân vật nhận từ boss, kể cả đòn gây 0 sát thương. Không tính sát thương theo thời gian, đòn đã né và hồi máu."]};
     const [fallbackLabel, help] = labels[state.locale] || labels.en;
     const label = globalThis.NotMeterClientTerms?.labels[state.locale]?.enduranceReceived ?? fallbackLabel;
     const count = detail?.ironWallCount;
@@ -240,8 +240,8 @@
     "sorrow-snowfield-normal": "悲嘆雪原（普通）",
     "sorrow-snowfield-hard": "悲嘆雪原（困難）",
     "fire-temple-trial": "試煉：火之神殿（第16階段）",
-    "deus-research-hard": "被蠶食的德烏斯研究基地（困難）",
-    "noiran-legacy-4": "諾伊蘭隱藏的遺產（第4階段）",
+    "deus-research-hard": "受侵蝕的德烏斯研究基地（困難）",
+    "noiran-legacy-4": "諾伊蘭的隱藏遺產（第4階段）",
     "training-dummy-60s": "訓練用稻草人（1分鐘）",
     "bakron-trial": "試煉：巴克隆空中島",
     "musphel-hard": "穆斯費爾聖杯（困難）",
@@ -255,10 +255,10 @@
     "크로메데의 욕망": "克羅梅德欲望",
     "감독관 그롬카스": "監督官格羅卡斯",
     "연구소장 자일러스": "研究所長札伊洛斯",
-    "오만의 아티엘": "傲慢亞提埃爾",
-    "귀환자 트리톤": "回歸者特里頓",
-    "델트라스 (1페이즈)": "泰爾拉斯（第1階段）",
-    "델트라스 (2페이즈)": "泰爾拉斯（第2階段）",
+    "오만의 아티엘": "傲慢的亞提埃爾",
+    "귀환자 트리톤": "歸來者特里同",
+    "델트라스 (1페이즈)": "德爾特拉斯（第1階段）",
+    "델트라스 (2페이즈)": "德爾特拉斯（第2階段）",
     "각성한 아테론 10단계": "覺醒阿特隆 第10階段",
     "훈련용 허수아비 (1분)": "訓練用稻草人（1分鐘）",
     "훈련용 허수아비(1분)": "訓練用稻草人（1分鐘）",
@@ -1423,14 +1423,14 @@
       parry: "Parry",
       avoidance: "Evasion",
       avoidanceBlock: "Evade / Incoming Block",
-      block: "Block",
+      block: "Block (Proportion)",
       blockDescription: "This is not your attacks being blocked. It shows how many boss attacks this character blocked and the percentage of incoming direct attacks blocked.",
       multiHit: "Multi-hit",
       critical: "Critical Hit",
       front: "Front",
       back: "Back",
-      perfect: "Perfect",
-      doubleDamage: "Double",
+      perfect: "Perfect Hits (Proportion)",
+      doubleDamage: "Double Hits (Proportion)",
       periodicDamage: "Periodic",
       healing: "Healing",
       healingCount: "Healing count",
@@ -1577,8 +1577,8 @@
     difficultyHard: "困難",
     dungeonStatisticsPending: "此副本的統計尚未公布，公布後將顯示於此。",
     rankerDungeonSnowfieldTitle: "悲嘆雪原（普通・困難）",
-    rankerDungeonSnowfieldBosses: "回歸者特里頓・泰爾拉斯（第2階段）",
-    rankerDungeonSnowfieldScope: "普通與困難的特里頓及泰爾拉斯第2階段適用排名標記及區間前 5 名暱稱特效。簡單與第1階段不列入。",
+    rankerDungeonSnowfieldBosses: "歸來者特里同・德爾特拉斯（第2階段）",
+    rankerDungeonSnowfieldScope: "普通與困難的特里同及德爾特拉斯第2階段適用排名標記及區間前 5 名暱稱特效。簡單與第1階段不列入。",
     bossCombatTitle: "各首領戰鬥指標",
     bossCombatCritical: "暴擊",
     bossCombatBasis: "全期間 DPS TOP 100",
@@ -3878,10 +3878,8 @@
         const date = koreaDayStart + daysAhead * dayMilliseconds;
         let target = anchor + daysAhead * dayMilliseconds;
         if (date >= Date.UTC(2026, 8, 30)) {
-          const groups = globalThis.NotMeterKoreanAbyssGroupsOn(date);
-          const group = (groups || []).findIndex(ids => ids.includes(Number(serverId)));
-          if (group < 0) return candidate;
-          const minutes = (schedule.weekdays.includes(5) ? 22 * 60 : 21 * 60 + 45) + group * 30;
+          const minutes = globalThis.NotMeterKoreanAbyssMinuteOn(date, serverId, schedule.weekdays.includes(5));
+          if (minutes === null) return candidate;
           target = date + minutes * 60_000;
         }
         if (target > koreaTime && schedule.weekdays.includes(new Date(target).getUTCDay())) {
@@ -8290,7 +8288,7 @@
     const candidates = [];
     const otherLeaders = new Map();
     const compare = (a, b) => b.rankScore - a.rankScore ||
-      a.identityKey.localeCompare(b.identityKey, "en");
+      (globalThis.NotMeterChapterNames?.identityOrder(a, b) ?? a.identityKey.localeCompare(b.identityKey, "en"));
     const valid = player => Number.isSafeInteger(player?.rankScore) && player.rankScore >= 0 &&
       typeof player.identityKey === "string" && player.identityKey.trim();
     function collect(job, players) {
@@ -8635,6 +8633,7 @@
       record: {
         bossName,
         comparisonDurationKnown: Number.isFinite(Number(player.durationSeconds)) && Number(player.durationSeconds) > 0,
+        dpsTimelineToken: detail.dpsTimelineToken,
         durationSeconds: Math.max(0, Number(player.durationSeconds) || 60),
         players: [detail],
       },
@@ -8866,7 +8865,7 @@
             void response.body?.cancel().catch(() => {});
             throw error;
           }
-          const cacheCopy = response.clone();
+          const cacheCopy = expectedDungeonKey === "dps-analysis" ? null : response.clone();
           const detailDocument = await parseRankingCombatDetail(
             response,
             lookupKey,
@@ -9009,6 +9008,7 @@
   }
 
   function closeCombatDetail() {
+    globalThis.NotMeterDpsTab?.close();
     globalThis.NotMeterDummyComparison?.close();
     if (!state.selectedDetail && elements["combat-detail-modal"]?.hidden) {
       return;
@@ -9098,6 +9098,38 @@
     renderDetailRecordTime(record);
     renderDetailIdentity(elements["detail-character"], detail, isRankedPlayer);
     renderDetailPartyTabs(players);
+    globalThis.NotMeterDpsTab?.sync(unavailableReason ? null : {
+      record, selectedIndex: players.indexOf(detail), locale: state.locale,
+      title: t("combatDetails"), loading: t("detailLoading"), unavailable: t("detailUnavailable"),
+      retry: t("retry"),
+      fit: scheduleDetailDpsFit,
+      select(index) {
+        if (record !== state.selectedDetail?.record || !players[index]) return;
+        state.selectedDetail.actorId = players[index].actorId;
+        renderCombatDetail();
+        resetCombatDetailScrollPosition();
+      },
+      async fetchDetail(key, signal) {
+        const timer = new AbortController();
+        const cancel = () => timer.abort();
+        signal.addEventListener("abort", cancel, { once: true });
+        const timeout = setTimeout(cancel, DETAIL_TOTAL_TIMEOUT_MS);
+        try {
+          const response = await withDetailAbort(
+            requestRankingCombatDetail(key, key, "dps-analysis", timer.signal), timer.signal);
+          return response.detailDocument;
+        } finally {
+          clearTimeout(timeout);
+          signal.removeEventListener("abort", cancel);
+        }
+      },
+      identity: (el, participant) => renderDetailIdentity(el, participant, players.length === 1 ||
+        Number(participant.actorId) === Number(state.selectedDetail.rankedActorId ?? player.actorId)),
+      jobIcon: createJobIcon,
+      skillIcon: (el, skill, size) => applyDetailSkillIcon(el, normalizeDetailSkill(skill), size),
+      skillName: skill => detailSkillName(normalizeDetailSkill(skill)),
+      shouldDisplaySkill: skill => shouldDisplayDetailSkill(normalizeDetailSkill(skill)),
+    });
 
     const combatPower = Number(detail.combatPower ?? (isRankedPlayer ? player.combatPower : 0)) || 0;
     elements["detail-cp-row"].hidden = combatPower <= 0;
@@ -9147,9 +9179,7 @@
     globalThis.NotMeterCriticalAnalysis?.sync({
       detail, region: isGlobalCombatDetail() ? "Global" : "KR/TW", locale: state.locale,
       unavailable: Boolean(unavailableReason), visible: isDetailMetricVisible("critical"), formatRate: formatDetailPercent,
-      skillName: skill => (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs.verifiedSkillName(skill, state.locale)) || localizeDetailGameName(
-        (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs?.skillDisplayName?.(skill, state.locale)) || String(skill.skillName || "—"),
-        "skill", skill.rawSkillCode, skill.skillCode),
+      skillName: detailSkillName,
     });
 
     const skills = Array.isArray(detail.skills)
@@ -9168,10 +9198,31 @@
     globalThis.NotMeterAttackUptime?.sync({
       record, detail, locale: state.locale, unavailable: Boolean(unavailableReason), durationSeconds,
       selectPlayer: actorId => { state.selectedDetail.actorId = actorId; renderCombatDetail(); },
-      identity: (el, participant) => renderDetailIdentity(el, participant,
-        players.length === 1 || Number(participant.actorId) === Number(state.selectedDetail.rankedActorId ?? player.actorId)),
+      identity: (el, participant) => {
+        el.className = "attack-uptime-identity";
+        const knownJob = JOB_ORDER.includes(participant.jobName);
+        const mark = knownJob ? createJobIcon(participant.jobName) : document.createElement("span");
+        if (knownJob) {
+          mark.setAttribute("role", "img");
+          mark.setAttribute("aria-label", mark.title);
+        }
+        const name = document.createElement("span");
+        name.className = "attack-uptime-name";
+        renderDetailIdentity(name, participant,
+          players.length === 1 || Number(participant.actorId) === Number(state.selectedDetail.rankedActorId ?? player.actorId));
+        const power = Number(participant.combatPower);
+        const cp = document.createElement("span");
+        cp.className = "attack-uptime-cp";
+        cp.title = power > 0 ? `${formatInteger(power)} CP` : "— CP";
+        const icon = document.createElement("img");
+        icon.src = "./assets/combat-power.png";
+        icon.alt = "CP";
+        cp.append(icon, power > 0 ? formatCombatPower(power) : "—");
+        el.append(mark, name, cp);
+      },
     });
     globalThis.NotMeterGroggyAnalysis?.sync({
+      dungeonKey: state.selectedDetail.dungeonKey, mobCode: player.mobCode,
       record, detail, locale: state.locale, unavailable: Boolean(unavailableReason), icon: applyDetailSkillIcon,
       skillRow: skill => buildDetailSkillRow(skill, buildDetailMetricColumns([skill]).filter(column => column.key !== "specialization"), true),
       skillName: skill => (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs.verifiedSkillName(skill, state.locale)) || localizeDetailGameName(
@@ -9441,6 +9492,12 @@
     add("healingHits", "healingCount", "healing", has("healingHitCount"), positive("healingHitCount", formatInteger), 1, "healing");
     add("drainHealing", "drainHealing", "healing", has("drainHealingAmount"), positive("drainHealingAmount", formatInteger), 1);
     return columns;
+  }
+
+  function detailSkillName(skill) {
+    return (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs.verifiedSkillName(skill, state.locale)) || localizeDetailGameName(
+      (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs?.skillDisplayName?.(skill, state.locale)) || String(skill.skillName || "—"),
+      "skill", skill.rawSkillCode, skill.skillCode);
   }
 
   function normalizeDetailSkill(skill) {
@@ -9771,7 +9828,8 @@
       buff,
       state.locale,
       state.iconAtlases.buff);
-    return recordedName;
+    if (state.iconAtlases.buff?.rawNameCodes?.[String(Math.abs(Number(buff.rawCode)))]) return recordedName;
+    return localizeDetailGameName(recordedName, "buff", buff.rawCode, buff.code);
   }
 
   function loadVisibleMetrics() {
@@ -10876,7 +10934,6 @@
       document.dispatchEvent(new CustomEvent("notmeter:ranking-render", { detail: homepageRankingSnapshot(name, scoreRecords, classView, scoreLeaderProfiles) }));
     }
   }
-
 
   function homepageRankingSnapshot(name, scoreRecords, classView, scoreLeaderProfiles) {
     const global = isGlobalRanking() ? globalThis.NotMeterGlobalRanking : null;

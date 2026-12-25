@@ -1,0 +1,167 @@
+(() => {
+  "use strict";
+
+  const countPairs = [[0,0], [1,1], [0,1], [1,0], [1,2], [1,3], [2,2]];
+  const integer = n => Number.isSafeInteger(n) && n >= 0;
+  function check(condition) {
+    if (!condition) throw new Error("Invalid combat timeline");
+  }
+
+  function decode(encoded, player, duration) {
+    if (encoded == null) return null;
+    check(typeof encoded === "string" && encoded.length > 0 && encoded.length <= 174764 && encoded.length % 4 === 0);
+    const bytes = atob(encoded);
+    check(bytes.length <= 131072 && btoa(bytes) === encoded);
+    let offset = 0;
+    function uint() {
+      let n = 0;
+      for (let factor = 1; factor <= 2 ** 49; factor *= 128) {
+        check(offset < bytes.length);
+        const b = bytes.charCodeAt(offset++);
+        n += (b & 127) * factor;
+        if (b < 128) {
+          check(integer(n) && (factor === 1 || b !== 0));
+          return n;
+        }
+      }
+      throw new Error("Invalid timeline integer");
+    }
+
+    const skills = player.skills;
+    check(duration > 0 && duration <= 86400 && skills.length >= 1 && skills.length <= 192);
+    check(uint() === 1 && uint() === skills.length && integer(player.totalDamage));
+    const last = Math.min(86399, Math.ceil(duration));
+    let meterLeft = player.totalDamage, any = false;
+    const result = skills.map(skill => {
+      const count = uint();
+      check(count <= last + 1 && count * 2 <= bytes.length - offset && integer(skill.totalDamage));
+      let second = -1, damageLeft = skill.totalDamage, uses = 0, hits = 0;
+      const points = [];
+      for (let j = 0; j < count; j++) {
+        const header = uint();
+        second += 1 + Math.floor(header / 16);
+        check(second <= last);
+        const [u, h] = countPairs[header & 7] ?? [uint(), uint()];
+        const d = uint(), meter = header & 8 ? uint() : d;
+        uses += u;
+        hits += h;
+        check(uses <= 2147483647 && hits <= 2147483647 && d <= damageLeft && meter <= d && meter <= meterLeft);
+        damageLeft -= d;
+        meterLeft -= meter;
+        points.push([second, d, u, h, meter]);
+      }
+      check(damageLeft === 0);
+      any ||= count > 0;
+      return points;
+    });
+    check(offset === bytes.length && any && meterLeft === 0);
+    return result;
+  }
+
+  const recent = new Map();
+  async function timelines(record, fetchDetail, signal) {
+    const key = record.dpsTimelineToken;
+    if (!/^[0-9a-f]{64}$/.test(key ?? "")) return null;
+    let lines = recent.get(key);
+    if (!lines) {
+      const doc = await fetchDetail(key, signal);
+      signal.throwIfAborted();
+      check(doc.dungeonKey === "dps-analysis" && doc.selectors?.[key] === 1);
+      lines = doc.record.players.map((p, i) => {
+        check(p.actorId === i + 1 && (p.dpsTimeline == null || typeof p.dpsTimeline === "string"));
+        return p.dpsTimeline ?? null;
+      });
+      check(lines.length === record.players.length && lines.reduce((n, s) => n + (s?.length || 0), 0) <= 1048576);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(lines)));
+      check(Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("") === key);
+      signal.throwIfAborted();
+      recent.set(key, lines);
+      if (recent.size > 8) recent.delete(recent.keys().next().value);
+    }
+    check(lines.length === record.players.length);
+    return lines.map((line, i) => {
+      try { return decode(line, record.players[i], record.durationSeconds); }
+      catch { return null; }
+    });
+  }
+
+  const names = {
+    ko: "DPS 분석", en: "DPS analysis", "zh-TW": "DPS 分析", "ja-JP": "DPS分析",
+    "de-DE": "DPS-Analyse", "fr-FR": "Analyse DPS", "es-ES": "Análisis DPS",
+    "pt-BR": "Análise de DPS", vi: "Phân tích DPS", "ru-RU": "Анализ DPS", th: "วิเคราะห์ DPS"
+  };
+  let current, abort, dispose, active = false;
+  const get = id => document.getElementById(id);
+  function activate(show) {
+    abort?.abort();
+    dispose?.();
+    abort = dispose = null;
+    active = show;
+    const pane = get("detail-dps-pane");
+    pane.replaceChildren();
+    const panel = pane.closest(".detail-panel");
+    panel.classList.toggle("dps-active", active);
+    panel.scrollTop = 0;
+    get("detail-default-tab").setAttribute("aria-pressed", String(!show));
+    get("detail-dps-tab").setAttribute("aria-pressed", String(show));
+    pane.hidden = !show;
+    if (show) {
+      pane.scrollTop = 0;
+      abort = new AbortController();
+      void open(current, pane, abort.signal);
+    }
+  }
+  async function open(context, pane, signal) {
+    pane.textContent = context.loading;
+    pane.setAttribute("aria-busy", "true");
+    try {
+      let failed = false;
+      const [, timeline] = await Promise.all([
+        import("./combat-dps.js?v=20261225-dps"),
+        timelines(context.record, context.fetchDetail, signal).catch(() => { failed = true; return null; })
+      ]);
+      if (signal.aborted) return;
+      pane.replaceChildren();
+      dispose = globalThis.NotMeterCombatDps.mount(pane, { ...context, timeline,
+        onRetry: failed ? () => activate(true) : null,
+        onDetail(index) {
+          activate(false);
+          context.select(index);
+          get("detail-default-tab").focus({ preventScroll: true });
+        }
+      });
+    } catch {
+      if (!signal.aborted) pane.textContent = context.unavailable;
+    } finally {
+      if (!signal.aborted) pane.removeAttribute("aria-busy");
+    }
+  }
+  function close() {
+    if (current) activate(false);
+    current = null;
+    const basic = get("detail-default-tab"), dps = get("detail-dps-tab");
+    if (basic && dps) basic.onclick = dps.onclick = null;
+  }
+  function sync(context) {
+    const tabs = get("detail-view-tabs");
+    if (!tabs) return;
+    const keep = active && current?.record === context?.record;
+    const refresh = keep && current.locale !== context.locale;
+    if (!keep) close();
+    current = context;
+    tabs.hidden = !context;
+    get("detail-title").hidden = Boolean(context);
+    if (!context) return;
+    const basic = get("detail-default-tab"), dps = get("detail-dps-tab");
+    basic.textContent = context.title;
+    dps.textContent = names[context.locale === "th-TH" ? "th" : context.locale] || names.en;
+    basic.onclick = () => {
+      if (!active) return;
+      activate(false);
+      context.fit();
+    };
+    dps.onclick = () => { if (!active) activate(true); };
+    if (refresh) activate(true);
+  }
+  globalThis.NotMeterDpsTab = Object.freeze({ sync, close, decode, timelines });
+})();
