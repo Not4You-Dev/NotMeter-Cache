@@ -620,11 +620,16 @@
       if (readable) name.title = readable;
       return name;
     }
-    function participant(m) {
+    function participant(m, withJob = true) {
       const person = element("span", "person");
-      const job = jobIcon?.(m.player.jobName || "");
+      const job = withJob && jobIcon?.(m.player.jobName || "");
       if (job) person.append(job);
       person.append(identify(m));
+      const cp = options.powerBadge?.(m.player);
+      if (cp) {
+        cp.className = "cdps-cp";
+        person.append(cp);
+      }
       return person;
     }
     function highlight(el, i) {
@@ -658,7 +663,8 @@
       const list = element("div", "legend");
       const actions = element("div", "actions");
       for (const m of members) {
-        const name = identify(m);
+        const person = participant(m, false);
+        const name = person.firstElementChild;
         const value = element("span", "value");
         const toggle = button("toggle", null, () => {
           if (!state.hidden.delete(m.index)) {
@@ -672,7 +678,7 @@
         toggle.disabled = !m.prefix;
         toggle.title = toggle.disabled ? t.noTimeline : format(t.toggleGraph, name.title || name.textContent);
         toggle.setAttribute("aria-label", toggle.title);
-        toggle.append(element("span", "check"), name, value);
+        toggle.append(element("span", "check"), person, value);
         highlight(toggle, m.index);
         legend.push({ toggle, value });
         list.append(toggle);

@@ -238,7 +238,34 @@
 #detail-dps-pane .cdps-roster tbody tr:hover { background-color: color-mix(in srgb, var(--series) 15%, transparent); }
 #detail-dps-pane .cdps-roster tbody td { height: var(--member-height, 36px); }
 #detail-dps-pane .cdps-pick { display: block; width: 100%; text-align: left; }
-.cdps-person { width: 100%; }
+.cdps-person { width: 100%; gap: 5px; }
+.cdps-cp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  color: var(--detail-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.cdps-cp img { width: 12px; height: 12px; object-fit: contain; }
+.cdps-toggle { container: legend-member / inline-size; }
+@container legend-member (max-width: 224px) {
+  .cdps-cp { display: none; }
+}
+.cdps-pick { container: roster-name / inline-size; }
+@container roster-name (max-width: 150px) {
+  .cdps-person:has(.cdps-cp) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 5px;
+    line-height: 1.15;
+  }
+  .cdps-person .job-icon-frame { grid-row: 1 / 3; }
+  .cdps-person :is(.cdps-name, .cdps-cp) { grid-column: 2; }
+}
 #detail-dps-pane .cdps-person :is(.job-icon-frame,.job-icon-frame img) { flex-shrink: 0; width: 16px; height: 16px; object-fit: contain; }
 .cdps-icon { width: 24px; height: 24px; flex: none; border-radius: 4px; }
 .cdps-skills tbody .cdps-person { gap: 6px; }
@@ -279,7 +306,7 @@
   .cdps-segment:last-child { margin-left: 0; }
   .cdps-tag, .cdps-count { display: none; }
   .cdps-stamp { margin-left: auto; }
-  .cdps-selected { max-width: 50%; }
+  .cdps-selected { min-width: min(160px, 100%); max-width: 100%; flex: 1; }
   .cdps-head { gap: 4px; }
   #detail-dps-pane .cdps-root { --minimum-row: 76px; }
   .cdps-roster .cdps-scroll { height: auto; max-height: 416px; }

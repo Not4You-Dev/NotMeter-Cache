@@ -9070,6 +9070,25 @@
     return element.textContent;
   }
 
+  function detailCombatPower(participant, rankedPower) {
+    const power = Number(participant.combatPower ?? rankedPower);
+    if (!Number.isFinite(power) || power <= 0) return null;
+    const label = power >= 1_000_000 && power < 1_000_000_000
+      ? Math.floor(power / 1_000).toLocaleString("en-US") + "M"
+      : formatCombatPower(power);
+    return { label, title: formatInteger(power) + " CP" };
+  }
+
+  function createDetailPowerBadge(power) {
+    const cp = document.createElement("span");
+    cp.title = power?.title || "— CP";
+    const icon = document.createElement("img");
+    icon.src = "./assets/combat-power.png";
+    icon.alt = "CP";
+    cp.append(icon, power?.label || "—");
+    return cp;
+  }
+
   function renderCombatDetail() {
     if (!state.selectedDetail) {
       return;
@@ -9100,8 +9119,11 @@
       ? dungeon?.bossNames?.[bossIndex - 1]
       : dungeon?.bossNames?.[0] || dungeonName(dungeon)));
 
-    const isRankedPlayer = players.length === 1 ||
-      Number(detail.actorId) === Number(state.selectedDetail.rankedActorId ?? player.actorId);
+    const rankedActorId = Number(state.selectedDetail.rankedActorId ?? player.actorId);
+    const isRanked = participant => players.length === 1 || Number(participant.actorId) === rankedActorId;
+    const isRankedPlayer = isRanked(detail);
+    const rankedPower = player.recordCombatPower ?? player.combatPower;
+    const participantPower = participant => detailCombatPower(participant, isRanked(participant) ? rankedPower : null);
     elements["detail-job-icon"].replaceChildren(createJobIcon(detailJob));
     elements["detail-title"].textContent = t("combatDetails");
     elements["detail-boss-name"].textContent = bossName;
@@ -9134,17 +9156,21 @@
           signal.removeEventListener("abort", cancel);
         }
       },
-      identity: (el, participant) => renderDetailIdentity(el, participant, players.length === 1 ||
-        Number(participant.actorId) === Number(state.selectedDetail.rankedActorId ?? player.actorId)),
+      identity: (el, participant) => renderDetailIdentity(el, participant, isRanked(participant)),
+      powerBadge(participant) {
+        const power = participantPower(participant);
+        return power && createDetailPowerBadge(power);
+      },
       jobIcon: createJobIcon,
       skillIcon: (el, skill, size) => applyDetailSkillIcon(el, normalizeDetailSkill(skill), size),
       skillName: skill => detailSkillName(normalizeDetailSkill(skill)),
       shouldDisplaySkill: skill => shouldDisplayDetailSkill(normalizeDetailSkill(skill)),
     });
 
-    const combatPower = Number(detail.combatPower ?? (isRankedPlayer ? player.combatPower : 0)) || 0;
-    elements["detail-cp-row"].hidden = combatPower <= 0;
-    elements["detail-cp"].textContent = formatCombatPower(combatPower);
+    const combatPower = participantPower(detail);
+    elements["detail-cp-row"].hidden = !combatPower;
+    elements["detail-cp"].textContent = combatPower?.label || "";
+    elements["detail-cp-row"].title = combatPower?.title || "";
     elements["detail-total-damage"].textContent = unavailableReason
       ? "—"
       : formatInteger(detail.totalDamage);
@@ -9219,16 +9245,9 @@
         }
         const name = document.createElement("span");
         name.className = "attack-uptime-name";
-        renderDetailIdentity(name, participant,
-          players.length === 1 || Number(participant.actorId) === Number(state.selectedDetail.rankedActorId ?? player.actorId));
-        const power = Number(participant.combatPower);
-        const cp = document.createElement("span");
+        renderDetailIdentity(name, participant, isRanked(participant));
+        const cp = createDetailPowerBadge(participantPower(participant));
         cp.className = "attack-uptime-cp";
-        cp.title = power > 0 ? `${formatInteger(power)} CP` : "— CP";
-        const icon = document.createElement("img");
-        icon.src = "./assets/combat-power.png";
-        icon.alt = "CP";
-        cp.append(icon, power > 0 ? formatCombatPower(power) : "—");
         el.append(mark, name, cp);
       },
     });

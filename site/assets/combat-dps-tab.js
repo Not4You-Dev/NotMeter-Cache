@@ -126,7 +126,7 @@
     try {
       let failed = false;
       const [, timeline] = await Promise.all([
-        import("./combat-dps.js?v=20261225-dps"),
+        import("./combat-dps.js?v=20261225-dps-cp"),
         timelines(context.record, context.fetchDetail, signal).catch(() => { failed = true; return null; })
       ]);
       if (signal.aborted) return;
