@@ -133,7 +133,7 @@
   }
   async function loadScript(name) {
     if (!scriptLoads.has(name)) scriptLoads.set(name, new Promise((resolve, reject) => {
-      const version = name === "field-boss-catalog.js" ? "20261209-field-bosses" : name === "field-boss-global-catalog.js" ? "20261104-schedules" : "20261015-boss-alerts";
+      const version = name === "field-boss-catalog.js" ? "20261226-abyss-clock" : name === "field-boss-global-catalog.js" ? "20261104-schedules" : "20261015-boss-alerts";
       const script = document.createElement("script"); script.src = new URL(name + "?v=" + version, assets).href;
       script.onload = resolve; script.onerror = () => { scriptLoads.delete(name); reject(new Error("Catalog unavailable")); }; document.head.append(script);
     }));

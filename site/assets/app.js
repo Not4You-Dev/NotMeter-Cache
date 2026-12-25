@@ -3878,6 +3878,8 @@
         const date = koreaDayStart + daysAhead * dayMilliseconds;
         let target = anchor + daysAhead * dayMilliseconds;
         if (date >= Date.UTC(2026, 8, 30)) {
+          // A stale catalog must not discard the server's observed timers.
+          if (typeof globalThis.NotMeterKoreanAbyssMinuteOn !== "function") return candidate;
           const minutes = globalThis.NotMeterKoreanAbyssMinuteOn(date, serverId, schedule.weekdays.includes(5));
           if (minutes === null) return candidate;
           target = date + minutes * 60_000;

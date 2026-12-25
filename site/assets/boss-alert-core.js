@@ -70,7 +70,12 @@
         }
         continue;
       }
-      for (let minute = schedule.startMinute; minute < 1440; minute += schedule.intervalMinutes || 1440) {
+      if (schedule.koreanAbyssServer && typeof globalThis.NotMeterKoreanAbyssMinuteOn !== "function") return null;
+      const start = schedule.koreanAbyssServer
+        ? globalThis.NotMeterKoreanAbyssMinuteOn(day, schedule.koreanAbyssServer, schedule.weekdays.includes(5))
+        : schedule.startMinute;
+      if (start === null) return null;
+      for (let minute = start; minute < 1440; minute += schedule.intervalMinutes || 1440) {
         const epoch = wallTimeToUtc(day, minute, zone);
         if (epoch !== null && epoch > now) return epoch;
       }
@@ -99,11 +104,14 @@
     }
     let startMinute = schedule.koreaStartHour * 60 + (schedule.koreaStartMinute || 0);
     if (schedule.weekdays) {
-      const base = schedule.weekdays.includes(5) ? 22 * 60 : 21 * 60 + 45;
-      const groups = globalThis.NotMeterKoreanAbyssGroupsOn(Number(now) + 9 * 3600000);
-      const group = (groups || []).findIndex(ids => ids.includes(entry.serverId));
-      if (entry.service === "KR" && group < 0) return null;
-      startMinute = base + (entry.service === "KR" ? group * 30 : 0);
+      const nahma = schedule.weekdays.includes(5);
+      if (entry.service === "KR") {
+        if (typeof globalThis.NotMeterKoreanAbyssMinuteOn !== "function") return null;
+        startMinute = globalThis.NotMeterKoreanAbyssMinuteOn(Number(now) + 9 * 3600000, entry.serverId, nahma);
+        if (startMinute === null) return null;
+        return { timeZone: "Asia/Seoul", koreanAbyssServer: entry.serverId, startMinute, weekdays: schedule.weekdays };
+      }
+      startMinute = nahma ? 22 * 60 : 21 * 60 + 45;
     }
     return { timeZone: entry.service === "TW" ? "Asia/Taipei" : "Asia/Seoul", startMinute,
       weekdays: schedule.weekdays || [0, 1, 2, 3, 4, 5, 6], intervalMinutes: (schedule.intervalHours || 0) * 60 };

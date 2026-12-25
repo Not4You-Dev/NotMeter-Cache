@@ -127,16 +127,30 @@ globalThis.NotMeterNovember25AbyssServerGroups = [
   [1002,2019,2003,2005,1006,2006,2010,2012,1012,2017,1017,1014,1020,2020],
 ];
 
-globalThis.NotMeterAbyssServerGroups = [
+globalThis.NotMeterDecember9AbyssServerGroups = [
   [1002,1004,1005,2004,1007,2019,1010,2010,1013,2013,1016,2021,1020,2005],
   [2003,2007,1006,2002,1008,2008,2011,2014,1014,2017,1017,2016,2020,2012],
   [1001,2001,1003,2009,2006,2015,1009,1012,1011,1021,1015,2018,1018,1019],
 ];
 
+globalThis.NotMeterAbyssServerGroups = [
+  [1001,1019,1003,2019,1006,2018,2009,2004,1011,1009,1014,1021,1017,2010],
+  [1002,1004,2005,2006,1007,2002,1010,2017,2012,2016,1015,2015,1018,2001],
+  [2003,2021,1005,2020,1008,2008,2011,2013,1012,1013,1016,2007,1020,2014],
+];
+
 globalThis.NotMeterKoreanAbyssGroupsOn = localDate =>
-  localDate >= Date.UTC(2026, 11, 9) ? globalThis.NotMeterAbyssServerGroups :
+  localDate >= Date.UTC(2026, 11, 23) ? globalThis.NotMeterAbyssServerGroups :
+  localDate >= Date.UTC(2026, 11, 9) ? globalThis.NotMeterDecember9AbyssServerGroups :
   localDate >= Date.UTC(2026, 10, 25) ? globalThis.NotMeterNovember25AbyssServerGroups :
   localDate >= Date.UTC(2026, 10, 11) ? globalThis.NotMeterNovember11AbyssServerGroups : globalThis.NotMeterOctoberAbyssServerGroups;
+
+globalThis.NotMeterKoreanAbyssMinuteOn = (localDate, serverId, nahma) => {
+  const group = globalThis.NotMeterKoreanAbyssGroupsOn(localDate).findIndex(ids => ids.includes(Number(serverId)));
+  if (group < 0) return null;
+  if (nahma && localDate >= Date.UTC(2026, 11, 23)) return 21 * 60 + 20 + group * 20;
+  return (nahma ? 22 * 60 : 21 * 60 + 45) + group * 30;
+};
 
 globalThis.NotMeterAbyssChapterTwo = {
   active(region, now) {
