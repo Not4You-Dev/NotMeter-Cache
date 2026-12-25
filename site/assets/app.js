@@ -8640,9 +8640,7 @@
     };
     renderCombatDetail();
     resetCombatDetailScrollPosition();
-    elements["combat-detail-modal"].hidden = false;
-    document.body.classList.add("detail-open");
-    elements["detail-close"].focus({ preventScroll: true });
+    showCombatDetailPanel();
   }
 
   function openUnavailableCombatDetail(player, reason, loading = false, context = {}) {
@@ -8677,10 +8675,20 @@
     };
     renderCombatDetail();
     resetCombatDetailScrollPosition();
-    elements["combat-detail-modal"].hidden = false;
+    showCombatDetailPanel();
+    return state.selectedDetail;
+  }
+
+  function showCombatDetailPanel() {
+    const modal = elements["combat-detail-modal"];
+    modal.hidden = false;
+    if (modal.showPopover && !modal.matches(":popover-open")) {
+      modal.setAttribute("popover", "manual");
+      try { modal.showPopover(); }
+      catch { modal.removeAttribute("popover"); }
+    }
     document.body.classList.add("detail-open");
     elements["detail-close"].focus({ preventScroll: true });
-    return state.selectedDetail;
   }
 
   async function openRemoteCombatDetail(player, lookupKey, row, detailContext) {
@@ -9019,7 +9027,10 @@
     detailSummaryFrame = 0;
     elements["combat-detail-modal"]?.removeAttribute("aria-busy");
     if (elements["combat-detail-modal"]) {
-      elements["combat-detail-modal"].hidden = true;
+      const modal = elements["combat-detail-modal"];
+      if (modal.hidePopover && modal.matches(":popover-open")) modal.hidePopover();
+      modal.hidden = true;
+      modal.removeAttribute("popover");
     }
     document.body.classList.remove("detail-open");
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });

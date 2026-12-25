@@ -1,4 +1,11 @@
-#combat-detail-modal:has(.dps-active) { z-index: 181; }
+#combat-detail-modal { z-index: 181; }
+#combat-detail-modal[popover] {
+  margin: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  color: inherit;
+}
 #combat-detail-modal #detail-view-tabs {
   display: flex;
   gap: 4px;
