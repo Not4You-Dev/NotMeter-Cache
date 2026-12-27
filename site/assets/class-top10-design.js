@@ -63,13 +63,12 @@
     return Math.max(0, limit + 1 - rank) * step;
   }
 
-  const globalTopDungeons = new Set([
-    "global-cradle-hard", "global-fire-temple-hard", "global-rudra-hard", "global-bakron-hard",
-    "global-sunken-temple-3", "global-nightmare-kaisinel-10", "global-training-dummy-60s",
-  ]);
-
   function countsForTopTen(service, dungeonKey) {
-    if (service === "Global") return globalTopDungeons.has(dungeonKey);
+    if (service === "Global") {
+      if (!globalThis.NotMeterGlobalRanking?.catalog.dungeons.some(d => d.key === dungeonKey)) return false;
+      return dungeonKey.endsWith("-hard") || dungeonKey === "global-sunken-temple-3" ||
+        dungeonKey === "global-nightmare-kaisinel-10" || dungeonKey === "global-training-dummy-60s";
+    }
     // Normal stays in the dungeon rankings. The portrait publisher also runs this module without app.js.
     return dungeonKey !== "arcanis-normal" && dungeonKey !== "arcanis-normal-solo" &&
       !globalThis.NotMeterPublicRankingCache?.isRetiredDungeon(dungeonKey);
