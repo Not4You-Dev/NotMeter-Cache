@@ -356,6 +356,13 @@
       "handle": "papi_aion",
       "name": "papi_aion",
       "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/f14a6cf8-f653-46cb-ae1e-fdee8b6dfd7b-profile_image-300x300.png"
+    },
+    {
+      "platform": "twitch",
+      "id": "126974677",
+      "handle": "amadien",
+      "name": "amadien",
+      "avatar": "https://static-cdn.jtvnw.net/jtv_user_pictures/abdc1b3c-b351-43da-bde2-43c89a59a27f-profile_image-300x300.png"
     }
   ],
   "Global": []
