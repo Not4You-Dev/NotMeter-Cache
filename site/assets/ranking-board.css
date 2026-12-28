@@ -108,6 +108,52 @@
   background: linear-gradient(90deg,color-mix(in srgb,var(--tint) 28%,transparent),var(--tint));
   clip-path: polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%);
 }
+.nm-main .has-delta .dist-legend .delta-summary { display: inline-flex; margin-right: auto; color: var(--ice); }
+@media (min-width: 725px) {
+  .nm-main .has-delta:lang(ko) { --cols: 4.2% 92px minmax(0,1fr) repeat(5,max(66px,9.6%)) 2.6%; }
+}
+@media (min-width: 913px) and (max-width: 1060px) {
+  .nm-main .has-delta:lang(ko) { --cols: 4% 78px minmax(0,1fr) repeat(5,max(60px,10.5%)) 2%; }
+}
+.nm-main .has-delta .c-plot:not(.axis-label) {
+  display: grid; grid-template-columns: minmax(0,1fr) 60px;
+  align-items: center; min-width: 0; container: delta / inline-size;
+}
+.has-delta .delta-label, .has-delta .delta-value { text-align: right; white-space: nowrap; }
+.delta-axis {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto) minmax(0,1fr);
+  align-items: center; gap: 4px; font-size: 10.5px; min-width: 0;
+}
+.delta-axis .mono { letter-spacing: -.05em; }
+.delta-axis .mono:last-child { text-align: right; }
+.delta-axis b { font: 650 12px var(--sans); text-align: center; max-width: calc(100cqi - 140px); overflow: hidden; text-overflow: ellipsis; color: var(--ice); }
+.delta-track { height: 100%; position: relative; }
+.delta-track::before, .delta-track::after, .delta-fill { position: absolute; }
+.delta-track::before { content: ""; inset: 50% 0 auto; height: 1px; background: var(--line-2); }
+.delta-track::after { content: ""; left: 50%; inset-block: -1px; width: 1px; background: color-mix(in srgb,var(--ice) 42%,transparent); }
+.delta-higher { color: #53d4c1; }
+.delta-lower { color: #f58e7e; }
+.delta-base, .delta-equal { color: var(--ice); }
+.delta-fill {
+  z-index: 1; left: 50%; top: 50%; transform: translateY(-50%); background: currentColor;
+  border-radius: 0 2px 2px 0; height: 12px; min-width: 1px;
+}
+.delta-lower .delta-fill { left: auto; right: 50%; border-radius: 2px 0 0 2px; }
+.delta-base .delta-fill, .delta-equal .delta-fill {
+  min-width: 8px; height: 8px; transform: translate(-50%,-50%) rotate(45deg); border-radius: 2px;
+}
+.delta-equal .delta-fill { background: var(--board-bg); border: 1px solid currentColor; }
+.delta-value { font-size: 12.5px; font-weight: 650; letter-spacing: -.045em; }
+@container delta (max-width: 191px) {
+  .delta-value { font-size: 11.5px; }
+  .delta-axis { font-size: 10px; }
+  .delta-axis b { font-size: 11px; }
+}
+@container delta (max-width: 168px) {
+  .delta-axis { display: block; text-align: center; }
+  .delta-axis b { display: block; max-width: none; }
+  .delta-axis .mono { display: none; }
+}
 .nm-main .view-chart .c-plot { margin-inline: 9px 20px; }
 .nm-main .by-stage .dist-row .c-num { font-size: 12.5px; line-height: 1.25; }
 .nm-main .by-stage .dist-row .c-num > span { font-family: var(--sans); letter-spacing: -.02em; }
@@ -186,6 +232,7 @@
   margin: 0; padding: 0; flex: 1 0 auto; height: calc(var(--list-size) * var(--entry-height)); min-height: 0;
   overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--fg-3) transparent;
 }
+.t20-list[tabindex] { overscroll-behavior-y: contain; }
 .t20-list:hover { scrollbar-color: var(--quiet) transparent; }
 .t20-list:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 .t20-list:empty { display: none; }
@@ -422,7 +469,15 @@
   .nm-main .dist-legend .board-notice { display: inline-flex; }
 }
 @media (max-width: 724px) {
-  .nm-main .view-table .dist-head .c-plot::after { content: var(--comparison); color: var(--quiet); font-size: 11px; }
+  .nm-main .view-table:not(.has-delta) .dist-head .c-plot::after { content: var(--comparison); color: var(--quiet); font-size: 11px; }
+}
+@media (max-width: 724px), (min-width: 913px) and (max-width: 1060px) {
+  .nm-main .has-delta .c-plot:not(.axis-label) { grid-template-columns: minmax(0,1fr) 52px; margin-inline: 0 4px; }
+}
+@media (max-width: 440px) {
+  .nm-main .nm-dist.has-delta { --cols: 17px 76px minmax(0,1fr) 54px 10px; }
+  .nm-main .has-delta .c-num.secondary { display: none; }
+  .has-delta .delta-value { font-size: 11.5px; }
 }
 @media (max-width: 912px) {
   .nm-main .nm-dist .dist-legend span.board-notice { display: flex; }

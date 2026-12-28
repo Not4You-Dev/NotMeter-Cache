@@ -281,7 +281,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-boss-scroll">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-job-delta">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -856,6 +856,46 @@
     }).join("");
   }
 
+  const deltaLabels = {
+    ko: ["차이", "기준"], en: ["Gap", "Base"], zh: ["差距", "基準"], ja: ["差", "基準"],
+    de: ["Diff.", "Basis"], fr: ["Écart", "Réf."], es: ["Dif.", "Base"], pt: ["Dif.", "Base"],
+    ru: ["Разн.", "База"], th: ["ผลต่าง", "ฐาน"], vi: ["Chênh", "Mốc"],
+  };
+
+  function jobComparison(rows, key) {
+    if (view !== "table" || snapshot.stageBased || snapshot.timeBased || snapshot.summaryUnavailable) return null;
+    const reference = rows.find(row => row.job === selectedJob);
+    const base = reference?.[key];
+    if (!Number.isFinite(base) || base <= 0) return null;
+    const [gap, anchor] = deltaLabels[locale.split("-")[0]] || deltaLabels.en;
+    const caption = esc(reference.label + " · " + distLabels()[distKeys.indexOf(key)] + " " + integer(base));
+    const difference = row => Number.isFinite(row[key]) ? row[key] - base : null;
+    const largest = Math.max(...rows.map(row => Math.abs(difference(row) ?? 0)));
+    const scale = Math.max(1, Math.ceil(10 * largest / base)) * 10;
+    const axis = `<span class="delta-axis" title="${caption}">
+      <span class="mono">−${scale}%</span><b>${esc(reference.label)}</b><span class="mono">+${scale}%</span>
+      </span><span class="delta-label">${gap}</span>`;
+    function plot(row) {
+      const diff = difference(row);
+      if (diff === null) return '<span class="c-plot">—</span>';
+      const percent = 100 * diff / base;
+      const magnitude = Math.abs(percent).toFixed(1);
+      const sign = magnitude === "0.0" ? "" : percent > 0 ? "+" : "−";
+      const tone = row === reference ? "base" : !sign ? "equal" : percent > 0 ? "higher" : "lower";
+      const text = row === reference ? anchor : sign + magnitude + "%";
+      const unit = key === "n" ? "" : snapshot.metric === "ndps" ? " nDPS" : " DPS";
+      const amount = diff ? " · " + (diff > 0 ? "+" : "−") + integer(Math.abs(diff)) + unit : "";
+      return `<span class="c-plot delta-${tone}" title="${caption} · ${text}${esc(amount)}">
+        <span class="delta-track" aria-hidden="true"><i class="delta-fill" style="width:${Math.abs(percent) / scale * 50}%"></i></span>
+        <span class="delta-value${row === reference ? "" : " mono"}">${text}</span></span>`;
+    }
+    const higher = rows.filter(row => difference(row) > 0).length;
+    const lower = rows.filter(row => difference(row) < 0).length;
+    const summary = locale === "ko"
+      ? `<span class="delta-summary">${esc(reference.label)} 기준 · 높은 직업 ${higher}개, 낮은 직업 ${lower}개</span>` : "";
+    return { axis, plot, reference, summary };
+  }
+
   function renderDistribution(currentBoss) {
     const distribution = cpNoMatch === null ? snapshot.rows : [];
     const rows = distribution.filter(row => row.n > 0);
@@ -869,7 +909,11 @@
     const period = source("period-filter").selectedOptions[0]?.textContent;
     const total = rows.reduce((sum, row) => sum + row.n, 0);
     const count = total ? integer(total) + (locale === "ko" ? "명" : " " + label("캐릭터", "Characters")) : "";
-    distributionHeader(snapshot.stageBased ? words()[3] : locale === "ko" ? "직업별 " + metric + " 분포" : metric + " · " + words()[3],
+    const comparison = jobComparison(rows, sort);
+    const title = comparison && locale === "ko"
+      ? comparison.reference.label + " 대비 " + (sort === "n" ? "캐릭터 수" : metric) + " 차이"
+      : snapshot.stageBased ? words()[3] : locale === "ko" ? "직업별 " + metric + " 분포" : metric + " · " + words()[3];
+    distributionHeader(title,
       [currentBoss, count, period], snapshot.stageBased);
     setMarkup($(".rank-top"), filterIcon("up") + esc($(".nm-card-head h2").textContent));
     const limit = snapshot.stageBased ? (snapshot.timeBased ? 10 : 24) : Math.max(1, ...rows.map(row => row.max || 0)) * 1.04;
@@ -891,7 +935,7 @@
       return `<span>${esc(api.trialStageLabel(stage.stage))}</span>${detail}`;
     };
     const dist = $(".nm-dist");
-    dist.className = "nm-dist view-" + view + (snapshot.stageBased ? " by-stage" : "");
+    dist.className = "nm-dist view-" + view + (snapshot.stageBased ? " by-stage" : comparison ? " has-delta" : "");
     const coverage = snapshot.historyAvailableFrom;
     const coverageText = {
       ko: "보존된 실제 기록으로 집계했습니다. {date} 이전 일부 기록이 없어 이 기간 전체를 나타내지는 않습니다.",
@@ -917,7 +961,7 @@
       ${distColumns(distKeys.map(key => key === "n" ? integer(0) : "—"))}</button>` : "";
     const html = `${periodNotice}${coverageNotice}<div class="dist-head"><span class="c-rank">#</span><span class="c-cls">${esc(tr("job"))}</span><span class="c-plot">
       ${view === "chart" ? '<span class="axis">' + ticks.map(tick => `<span class="tick mono" style="left:${x(tick)}">${tick ? snapshot.stageBased ? esc(api.trialStageLabel(tick)) : compact(tick) : "0"}</span>`).join("") + '</span>' :
-        '<span class="axis-label">' + esc(snapshot.stageBased ? stageLabel : distLabels()[distKeys.indexOf(sort)] + (locale === "ko" ? " 비교" : "")) + '</span>'}</span>
+        comparison?.axis ?? '<span class="axis-label">' + esc(snapshot.stageBased ? stageLabel : distLabels()[distKeys.indexOf(sort)] + (locale === "ko" ? " 비교" : "")) + '</span>'}</span>
       ${distColumns(distLabels().map(esc), true)}</div>
       ${pendingJobs.length ? `<div class="nm-message" role="status">${esc(cpSummaryPending[locale] || cpSummaryPending[locale.split("-")[0]] || cpSummaryPending.en)}</div>` + pendingJobs.map(row =>
         `<button class="dist-row${row.job === selectedJob ? " on" : ""}" type="button" data-action="job" data-value="${esc(row.job)}"
@@ -927,12 +971,13 @@
       rows.map((row, index) => `<button class="dist-row${row.job === selectedJob ? " on" : ""}" type="button" data-action="job" data-value="${esc(row.job)}"
         aria-pressed="${row.job === selectedJob}" style="--tint:${hue(row.job)};--d:${index * 35}ms">
         <span class="c-rank mono">${index + 1}</span><span class="c-cls"><img src="${esc(row.icon)}" alt=""><b>${esc(row.label)}</b></span>
-        <span class="c-plot"><span>${ticks.map(tick => plot("grid", tick)).join("")}</span>${plot("range", value(row, "min"), value(row, "max"))}${plot("iqr", value(row, "med"), value(row, "p10"))}
-          ${plot("p25", value(row, "p25"))}${plot("med", value(row, "med"))}${plot("mx", value(row, "max"))}<i class="tbar" style="width:${snapshot.stageBased ? value(row, "p10") / limit * 100 : (row[sort] || 0) / peak * 100}%"></i></span>
+        ${comparison ? comparison.plot(row) : `<span class="c-plot"><span>${ticks.map(tick => plot("grid", tick)).join("")}</span>${plot("range", value(row, "min"), value(row, "max"))}${plot("iqr", value(row, "med"), value(row, "p10"))}
+          ${plot("p25", value(row, "p25"))}${plot("med", value(row, "med"))}${plot("mx", value(row, "max"))}<i class="tbar" style="width:${snapshot.stageBased ? value(row, "p10") / limit * 100 : (row[sort] || 0) / peak * 100}%"></i></span>`}
         ${distColumns(distKeys.map(key => key === "n" ? integer(row.n) : number(row, key)), false, row)}</button>`).join("") || notice()}
       ${unrankedRow}
       <div class="dist-legend">${[["range", label("최저 – 최고", "Lowest – highest")], ["iqr", label("중앙값 – 상위 10%", "Median – top 10%")],
         ["p25", tr("top25")], ["mx", tr("max")]].map(([key, text]) => `<span><i class="lg-${key}"></i>${esc(text)}</span>`).join("")}
+        ${comparison?.summary ?? ""}
         <span class="lg-note" title="${esc(snapshot.service === "Global" ? "" : tr("sampleBasisDescription"))}">${esc(snapshot.retainedSample
           ? label("공개된 글로벌 상위 기록 기준", "Distribution of retained global top records")
           : snapshot.service === "Global" ? label("캐릭터별 최고 기록 기준", "Personal best per character")
@@ -969,7 +1014,7 @@
       for (const [index, cell] of [...row.children].entries()) {
         const nextCell = next.children[index];
         if (cell.isEqualNode(nextCell)) continue;
-        if (!cell.classList.contains("c-plot") || !cell.firstElementChild || cell.children.length !== nextCell.children.length) {
+        if (comparison || !cell.classList.contains("c-plot") || !cell.firstElementChild || cell.children.length !== nextCell.children.length) {
           cell.replaceWith(nextCell.cloneNode(true));
           continue;
         }
@@ -1797,8 +1842,8 @@
     period(value) { clickLegacy("period-filter-buttons", "rankingPeriod", value); },
     metric(value) { source("ranking-metric-" + value).click(); },
     view(value) { view = value; renderRanking(); },
-    job(value) {
-      if (matchMedia("(max-width: 912px)").matches) {
+    job(value, control, event) {
+      if (matchMedia("(max-width: 912px)").matches && !event.target.closest(".has-delta .c-plot")) {
         requestAnimationFrame(() => $(".nm-top20").scrollIntoView({ block: "start" }));
       }
       if (selectedJob === value && snapshot.job === value) return;
