@@ -115,11 +115,7 @@
 .character-tabs .character-section-head h4 { color: var(--cg-text); font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
 .character-tabs .character-section-head p { color: var(--cg-muted); font-size: 12px; font-weight: 500; }
 .character-tabs .character-section-count { color: var(--cg-muted); font-size: 11px; }
-.character-tabs .character-section-nav { background: var(--cg-base); border-color: var(--cg-line); border-radius: 7px 7px 0 0; box-shadow: none; }
-.character-tabs .character-section-nav a { color: var(--cg-secondary); border-radius: 6px; font-weight: 600; }
-.character-tabs .character-section-nav a:hover { background: var(--cg-tile); color: var(--cg-text); }
-.character-tabs .character-section-nav a[aria-selected="true"] { background: var(--cg-selected); border-color: var(--cg-selected-line); color: var(--cg-text); }
-.character-tabs .character-section-nav a[aria-selected="true"]::after { background: var(--cg-accent); }
+.character-tabs .character-section-nav { background: #10161f; border-color: #303a47; box-shadow: none; }
 .character-tabs :is(button, a, input, [tabindex]):focus-visible { outline-color: var(--cg-accent) !important; }
 
 .character-tabs .equipment-sticky-controls { background: var(--cg-base); border-radius: 0; box-shadow: none; backdrop-filter: none; }

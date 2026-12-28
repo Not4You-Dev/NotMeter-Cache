@@ -1242,7 +1242,7 @@
     const equipment = renderEquipment(regularEquipment, itemDetails, data, loadoutView.type);
     const tabs = [
       { key: "equipment", label: copy.equipment, content: equipment },
-      { key: "skills", label: copy.skills, content: renderSkills(visibleData?.equipment?.skill?.skillList || []),
+      { key: "skills", label: copy.skills, content: renderSkills(visibleData?.equipment?.skill?.skillList || [], profile, loadoutView.type, allEquipment, itemDetails),
         activate() {
           state.traitsRequestedKey = state.rankingKey;
           if (!state.traits.load && state.rankingStatus === "ready") startCharacterTraitsLoad(state.rankingKey);
@@ -1267,7 +1267,6 @@
     content.append(
       hero, rankings,
       globalThis.NotMeterCharacterTabs?.create(tabs, copy.heading) || renderSectionFallback(tabs),
-      textNode("p", copy.officialNote, "character-data-note"),
     );
     if (restoreSlot && equipment.offsetWidth) {
       const trigger = Array.from(equipment.querySelectorAll(".equipment-list:not([hidden]) .equipment-identity"))
@@ -2394,35 +2393,49 @@
     return section;
   }
 
+  const gearSummaryLabels = {
+    ko: ["영혼 각인 스킬", "장착 마석", "접기", "피해 증폭", "공격", "방어", "생명력 · 정신력", "기타", "전체 {n}개 · 장착 개수 기준", "해당 스킬이 붙은 장비", "전체 마석 중 비중", "관련 옵션"],
+    en: ["Soul Bind skills", "Manastones", "Collapse", "Damage Boost", "Attack", "Defense", "HP · MP", "Other", "{n} socketed stones · by count", "Items with this skill", "Share of all stones", "Related effects"],
+    "zh-TW": ["靈魂刻印技能", "鑲嵌魔石", "收合", "傷害增幅", "攻擊", "防禦", "生命力 · 精神力", "其他", "共 {n} 個 · 依鑲嵌數量", "擁有此技能的裝備", "占所有魔石的比例", "相關效果"],
+    "ja-JP": ["魂の刻印スキル", "装着魔石", "閉じる", "ダメージ増幅", "攻撃", "防御", "HP · MP", "その他", "合計 {n}個 · 装着数基準", "このスキルが付いた装備", "全魔石に占める割合", "関連効果"],
+    "de-DE": ["Seelenbindung", "Manasteine", "Einklappen", "Schadensbonus", "Angriff", "Verteidigung", "LP · MP", "Sonstige", "{n} eingesetzte Steine · nach Anzahl", "Ausrüstung mit dieser Fertigkeit", "Anteil aller Steine", "Verwandte Effekte"],
+    "fr-FR": ["Lien d’âme", "Pierres de mana", "Réduire", "Bonus de dégâts", "Attaque", "Défense", "PV · PM", "Autres", "{n} pierres serties · par nombre", "Objets avec cette compétence", "Part des pierres", "Effets associés"],
+    "es-ES": ["Vínculo de alma", "Piedras de maná", "Contraer", "Aumento de daño", "Ataque", "Defensa", "PV · PM", "Otros", "{n} piedras equipadas · por cantidad", "Equipo con esta habilidad", "Proporción de las piedras", "Efectos relacionados"],
+    "pt-BR": ["Vínculo de alma", "Pedras de mana", "Recolher", "Aumento de dano", "Ataque", "Defesa", "PV · PM", "Outros", "{n} pedras equipadas · por quantidade", "Itens com esta habilidade", "Proporção das pedras", "Efeitos relacionados"],
+    "ru-RU": ["Привязка души", "Маг. камни", "Свернуть", "Усиление урона", "Атака", "Защита", "HP · MP", "Прочее", "Камней в снаряжении — {n} · по количеству", "Предметы с этим умением", "Доля всех камней", "Связанные эффекты"],
+    vi: ["Khắc hồn", "Đá ma thuật", "Thu gọn", "Tăng sát thương", "Tấn công", "Phòng thủ", "HP · MP", "Khác", "{n} đá đã gắn · theo số lượng", "Trang bị có kỹ năng này", "Tỷ lệ trên tổng số đá", "Hiệu ứng liên quan"],
+  };
+
+  function gearSummaryCopy() {
+    const [skills, stones, collapse, boost, attack, defense, resource, other, total, skillShare, stoneShare, related] =
+      gearSummaryLabels[state.locale] || gearSummaryLabels.en;
+    return { skills, stones, collapse, boost, attack, defense, resource, other, total, skillShare, stoneShare, related };
+  }
+
   function renderEquipmentSummaries(items, details) {
     const copy = currentCopy();
+    const labels = gearSummaryCopy();
     const area = node("div", "gear-summaries");
     const controls = node("div", "gear-totals");
-    const skills = renderSoulSkillSummary(items, details);
-    const stones = renderMagicStoneSummary(items, details);
     const panels = [
-      ["skills", copy.soulSkillTotal, skills.rows, skills.summary],
-      ["stones", copy.stoneTotal, stones.rows, stones.summary],
+      ["skills", renderSoulSkillSummary(items, details)],
+      ["stones", renderMagicStoneSummary(items, details)],
     ];
-    const compactLabels = {
-      ko: ["영혼 각인 스킬", "장착 마석"], en: ["Soul Bind skills", "Manastones"],
-      "zh-TW": ["靈魂刻印技能", "鑲嵌魔石"],
-    };
     area.append(controls);
-    for (const [kind, label, rows, panel] of panels) {
+    for (const [kind, { rows, summary }] of panels) {
       const skill = kind === "skills";
       const button = node("button", "gear-total");
       button.type = "button";
       button.dataset.gearSummary = kind;
       button.setAttribute("aria-expanded", "false");
-      panel.id = "gear-total-" + kind;
-      panel.hidden = true;
-      button.setAttribute("aria-controls", panel.id);
+      summary.id = "gear-total-" + kind;
+      summary.hidden = true;
+      button.setAttribute("aria-controls", summary.id);
       const head = node("span", "gear-total-head");
       const count = skill ? rows.length : rows.reduce((sum, row) => sum + row.count, 0);
       const unit = state.locale === "ko" ? (skill ? "종" : "개") : "";
-      head.append(textNode("strong", compactLabels[state.locale]?.[skill ? 0 : 1] || label),
-        textNode("small", count + unit), textNode("span", copy.searchAll), node("i", "gear-chevron"));
+      const action = textNode("span", copy.searchAll);
+      head.append(textNode("strong", labels[kind]), textNode("small", count + unit), action, node("i", "gear-chevron"));
       const preview = node("span", "gear-total-preview");
       for (const row of rows.slice(0, skill ? 4 : 3)) {
         const part = node("span");
@@ -2434,14 +2447,18 @@
       }
       button.append(head, preview);
       button.addEventListener("click", () => {
-        const show = panel.hidden;
-        for (const [key, , , entry] of panels) {
-          entry.hidden = !show || key !== kind;
-          controls.querySelector('[data-gear-summary="' + key + '"]').setAttribute("aria-expanded", String(!entry.hidden));
+        const show = summary.hidden;
+        for (const [key, entry] of panels) {
+          const open = show && key === kind;
+          entry.summary.hidden = !open;
+          const control = controls.querySelector('[data-gear-summary="' + key + '"]');
+          control.setAttribute("aria-expanded", String(open));
+          control.querySelector(".gear-total-head > span").textContent = open ? labels.collapse : copy.searchAll;
+          control.querySelector(".gear-total-preview").hidden = show;
         }
       });
       controls.append(button);
-      area.append(panel);
+      area.append(summary);
     }
     return area;
   }
@@ -2450,20 +2467,94 @@
     const copy = currentCopy();
     const rows = collectSoulSkillTotals(items, details);
     const summary = node("section", "equipment-soul-skill-summary");
-    const heading = node("div", "equipment-summary-heading");
-    heading.append(textNode("strong", copy.soulSkillTotal), textNode("span", copy.soulSkillTotalNote));
-    const grid = node("div", "equipment-soul-skill-grid");
-    for (const row of rows) {
-      const item = node("div", "equipment-soul-skill-item");
+    summary.setAttribute("aria-label", copy.soulSkillTotal);
+    const featured = node("div", "gear-soul-featured");
+    const rest = node("div", "gear-soul-rest");
+    for (const [index, row] of rows.entries()) {
+      const item = node("button", "equipment-soul-skill-item");
+      item.type = "button";
+      item.setAttribute("aria-haspopup", "dialog");
+      const name = textNode("strong", row.name);
+      const count = textNode("small", copy.equippedItems.replace("{value}", row.count));
+      const value = textNode("b", copy.soulSkillLevel.replace("{value}", row.level));
       item.append(createImage(row.icon, ""));
-      const identity = node("span");
-      identity.append(textNode("strong", row.name), textNode("small", copy.equippedItems.replace("{value}", row.count)));
-      item.append(identity, textNode("b", copy.soulSkillLevel.replace("{value}", row.level)));
-      grid.append(item);
+      if (index < 4) {
+        const identity = node("span");
+        identity.append(name, value, count);
+        item.append(identity);
+        featured.append(item);
+      } else {
+        item.append(name, count, value);
+        rest.append(item);
+      }
+      item.addEventListener("click", () => openGearEffect(item, row, rows, items.length, true));
     }
-    if (!rows.length) grid.append(textNode("span", copy.emptyOption, "empty-detail"));
-    summary.append(heading, grid);
+    if (rows.length) summary.append(featured);
+    else summary.append(textNode("span", copy.emptyOption, "empty-detail"));
+    if (rest.childElementCount) summary.append(rest);
     return { rows, summary };
+  }
+
+  function openGearEffect(trigger, selected, rows, total, skill) {
+    const copy = currentCopy();
+    const labels = gearSummaryCopy();
+    const dialog = node("dialog", "gear-effect-detail");
+    dialog.setAttribute("aria-label", skill ? copy.soulSkillTotal : copy.stoneTotal);
+    const header = node("div", "gear-inspector-header");
+    const close = node("button", "gear-close");
+    close.type = "button";
+    close.setAttribute("aria-label", copy.snapshotClose);
+    close.autofocus = true;
+    close.addEventListener("click", () => dialog.close());
+    header.append(textNode("h3", dialog.getAttribute("aria-label")), close);
+    const body = node("div", "gear-effect-body");
+    dialog.append(header, body);
+    const skills = skill ? resolveLoadoutView(state.profile).data?.equipment?.skill?.skillList : null;
+    const categories = new Map((Array.isArray(skills) ? skills : []).map(entry =>
+      [localizeOfficialText(entry.name, entry.id), entry.category]));
+    const group = row => skill ? categories.get(row.name) : row.isAmplification;
+    const value = row => skill ? copy.soulSkillLevel.replace("{value}", row.level) : row.valueText;
+    function display(row) {
+      const title = node("div", "gear-effect-title");
+      if (skill) title.append(createImage(row.icon, ""));
+      else title.append(createImage("./assets/character-stone.png", ""));
+      title.append(textNode("h4", row.name), textNode("b", value(row)));
+      const ratio = node("div", "gear-effect-ratio");
+      ratio.append(textNode("span", skill ? labels.skillShare : labels.stoneShare),
+        textNode("strong", row.count + " / " + total), textNode("b", gearPercent(row.count, total)));
+      const meter = node("div", "gear-effect-meter");
+      const fill = node("i");
+      fill.style.width = Math.min(100, row.count * 100 / total) + "%";
+      meter.append(fill);
+      body.dataset.group = skill ? "attack" : gearStoneGroup(row);
+      body.replaceChildren(title, ratio, meter);
+      if (!skill && row.isAmplification && row.unit !== "%")
+        body.append(textNode("p", "+" + row.value + " ÷ 100 = " + row.valueText));
+      const related = rows.filter(candidate => candidate !== row && group(candidate) === group(row));
+      if (related.length) body.append(textNode("h5", labels.related));
+      for (const candidate of related) {
+        const item = node("button", "gear-effect-option");
+        item.type = "button";
+        if (skill) item.append(createImage(candidate.icon, ""));
+        item.append(textNode("strong", candidate.name),
+          textNode("small", skill ? copy.equippedItems.replace("{value}", candidate.count) : candidate.detailText),
+          textNode("b", value(candidate)), node("i", "gear-chevron"));
+        item.addEventListener("click", () => {
+          display(candidate);
+          close.focus({ preventScroll: true });
+          dialog.scrollTop = 0;
+        });
+        body.append(item);
+      }
+    }
+    display(selected);
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    });
+    trigger.closest("#character-equipment").append(dialog);
+    dialog.showModal();
   }
 
   function renderSetSummary(items, details) {
@@ -2528,24 +2619,68 @@
     return summary;
   }
 
+  function gearPercent(count, total) {
+    return (count * 100 / total).toLocaleString(state.locale, { maximumFractionDigits: 1 }) + "%";
+  }
+
+  function gearStoneGroup(row) {
+    if (row.isAmplification) return "boost";
+    const term = profileTerms?.locale === state.locale &&
+      profileTerms.stone({ StatId: row.id, Name: row.sourceName });
+    const id = term?.id || row.id;
+    if (/^(?:HPMax|MPMax)$/i.test(id) || /^(?:생명력|정신력|HP|MP|生命力|精神力)$/i.test(row.sourceName)) return "resource";
+    if (term?.defense || /Resist|Defense|Decrease|Block|Evasion|Tolerance/i.test(id) ||
+        /저항|내성|방어|막기|회피|Resist|Defense|Block|Evasion|Tolerance|防禦|抵抗|格擋|迴避|耐性/i.test(row.sourceName)) return "defense";
+    if (/Damage|Attack|Critical|Accuracy|HardHit|Perfect/i.test(id) ||
+        /공격|치명타|명중|Attack|Critical|Accuracy|攻擊|暴擊|命中/i.test(row.sourceName)) return "attack";
+    return "other";
+  }
+
   function renderMagicStoneSummary(items, details) {
     const copy = currentCopy();
-    const summary = node("section", "equipment-stone-summary");
-    const heading = node("div", "equipment-summary-heading");
-    heading.append(textNode("strong", copy.stoneTotal), textNode("span", copy.stoneTotalNote));
+    const labels = gearSummaryCopy();
     const rows = collectMagicStoneTotals(items, details);
-    const grid = node("div", "equipment-stone-summary-grid");
-    for (const row of rows) {
-      const item = node("div", `equipment-stone-summary-item${row.isAmplification ? " amplification" : ""}`);
-      item.append(
-        textNode("span", row.name),
-        textNode("strong", row.valueText),
-        textNode("small", row.detailText),
-      );
-      grid.append(item);
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
+    const summary = node("section", "equipment-stone-summary");
+    const heading = node("div", "gear-stone-heading");
+    heading.append(textNode("strong", state.locale === "ko" ? "장착 마석 합계" : copy.stoneTotal),
+      textNode("span", labels.total.replace("{n}", total)));
+    summary.append(heading);
+    if (!total) {
+      summary.append(textNode("span", copy.emptyOption, "empty-detail"));
+      return { rows, summary };
     }
-    if (!rows.length) grid.append(textNode("span", copy.emptyOption, "empty-detail"));
-    summary.append(heading, grid);
+    const groups = { boost: [], attack: [], defense: [], resource: [], other: [] };
+    for (const row of rows) groups[gearStoneGroup(row)].push(row);
+    const bar = node("div", "gear-stone-distribution");
+    bar.setAttribute("aria-hidden", "true");
+    const grid = node("div", "gear-stone-groups");
+    for (const [key, options] of Object.entries(groups)) {
+      if (!options.length) continue;
+      const count = options.reduce((sum, row) => sum + row.count, 0);
+      const segment = node("i");
+      segment.dataset.group = key;
+      segment.style.flexGrow = count;
+      bar.append(segment);
+      const column = node("section", "gear-stone-group");
+      column.dataset.group = key;
+      const title = node("h4");
+      title.append(textNode("strong", labels[key]), textNode("b", count + (state.locale === "ko" ? "개" : "")),
+        textNode("small", gearPercent(count, total)));
+      column.append(title);
+      for (const row of options) {
+        const item = node("button", "equipment-stone-summary-item" + (row.isAmplification ? " amplification" : ""));
+        item.type = "button";
+        item.setAttribute("aria-haspopup", "dialog");
+        const identity = node("span");
+        identity.append(textNode("strong", row.name), textNode("small", row.detailText));
+        item.append(identity, textNode("b", row.valueText));
+        item.addEventListener("click", () => openGearEffect(item, row, rows, total, false));
+        column.append(item);
+      }
+      grid.append(column);
+    }
+    summary.append(bar, grid);
     return { rows, summary };
   }
 
@@ -3709,16 +3844,22 @@
       selectionId = traits.flags.has(parent) ? parent :
         Array.from(traits.flags.keys()).find(code => global.traitSkillId(code) === parent) ?? skillId;
     }
-    const flags = traits.status === "ready"
-      ? traits.flags.get(selectionId) || (traits.kind === "submitted" ? [false, false, false, false, false] : null) : null;
+    const automatic = host.dataset.stigmaLevel !== undefined;
+    const options = automatic ? catalog.automaticOptions(skillId, currentOfficialRegion(), state.locale)
+      : catalog.options(skillId, currentOfficialRegion(), state.locale);
+    const flags = automatic
+      ? options.length ? Array.from({ length: 5 }, (_, i) =>
+        options.some(option => option.number === i + 1 && option.level <= Number(host.dataset.stigmaLevel))) : null
+      : traits.status === "ready" ? traits.flags.get(selectionId) : null;
     const known = Array.isArray(flags) && flags.length === 5;
-    const pending = traits.status === "loading" || (traits.loadingHistory && !traits.flags.has(selectionId));
+    const pending = automatic ? state.traitDescriptions?.status === "loading"
+      : traits.status === "loading" || (traits.loadingHistory && !traits.flags.has(selectionId));
+    host.dataset.selection = !known ? "unknown" : flags.some(Boolean) ? "selected" : "none";
     const header = node("div", "character-trait-heading");
-    header.append(textNode("small", copy.label), textNode("small", known
-      ? `${text.selected} ${flags.filter(Boolean).length} / 5` : pending ? "…" : copy.unknown,
+    header.append(textNode("small", host.dataset.traitLabel || copy.label), textNode("small", known
+      ? `${automatic ? "" : text.selected + " "}${flags.filter(Boolean).length} / ${automatic ? options.length : 5}` : pending ? "…" : copy.unknown,
       known ? "character-traits-selected-count" : "character-traits-unknown"));
     host.append(header);
-    const options = catalog.options(skillId, currentOfficialRegion(), state.locale);
     if (options.length) {
       const list = node("ol", "character-trait-options");
       list.setAttribute("aria-label", copy.label);
@@ -3732,6 +3873,7 @@
         const body = textNode("p", description, "character-trait-description");
         if (option.language) body.append(textNode("small", text.english, "character-trait-language"));
         item.append(badge, body);
+        if (option.level != null) item.append(textNode("small", "Lv." + option.level, "skill-trait-level"));
         if (active) {
           const check = document.createElementNS("http://www.w3.org/2000/svg", "svg");
           check.setAttribute("viewBox", "0 0 16 16");
@@ -3751,7 +3893,7 @@
       }
       host.append(textNode("p", state.traitDescriptions?.status === "loading" ? text.loading : text.missing, "character-trait-description-state"));
     }
-    const source = traits.sources?.get(selectionId);
+    const source = !automatic && !host.dataset.detail && traits.sources?.get(selectionId);
     if (source && source !== traits.row) {
       const record = characterCombatButton(source);
       record.className = "character-trait-history";
@@ -3773,6 +3915,8 @@
     }
     renderTraitDescriptionStatus();
     document.querySelectorAll("#character-skills .character-skill-traits").forEach(renderSkillTraits);
+    const ledger = document.getElementById("character-skills");
+    if (ledger) updateSkillLedger(ledger);
     const selection = currentCharacterTraits();
     document.querySelectorAll("#character-skills [data-skill-level-id]").forEach(label => {
       label.textContent = `Lv.${globalThis.NotMeterCharacterBuilds.level(selection, label.dataset.skillLevelId, label.dataset.skillCategory, label.dataset.officialLevel)}`;
@@ -3814,20 +3958,51 @@
     host.append(textNode("p", copy.error), retry);
   }
 
-  function renderSkills(rawSkills) {
+  function renderSkills(rawSkills, profile = {}, loadoutType = "", equipment = [], details = {}) {
     const copy = currentCopy();
+    const labels = skillLedgerLabels();
     const skills = Array.isArray(rawSkills) ? rawSkills.slice() : [];
     ensureSkillTraitDescriptions(skills);
-    skills.sort((a, b) => Number(b.skillLevel) - Number(a.skillLevel) || String(a.name).localeCompare(String(b.name)));
-    const section = createSection("character-skills", "SKILL LIBRARY", copy.skills,
-      globalThis.NotMeterSkillTraits.copy(state.locale).description, formatCopy("itemCount", { value: skills.length }));
-    appendCharacterSnapshotAction(
-      section,
-      copy.skillSnapshot,
-      false,
-      "",
-      openSkillSnapshot,
-      "skill-snapshot-button");
+    const selection = currentCharacterTraits();
+    const levelOf = skill => globalThis.NotMeterCharacterBuilds.level(selection, skill.id, skill.category, number(skill.skillLevel));
+    skills.sort((a, b) => levelOf(b) - levelOf(a) || String(a.name).localeCompare(String(b.name)));
+    const groups = [
+      ["active", labels.active || copy.activeSkills, skills.filter(skill => !["dp", "passive"].includes(String(skill.category).toLowerCase()))],
+      ["stigma", copy.stigmaSkills, skills.filter(skill => String(skill.category).toLowerCase() === "dp")],
+      ["passive", copy.passiveSkills, skills.filter(skill => String(skill.category).toLowerCase() === "passive")],
+    ];
+    const section = node("section", "character-section skill-ledger");
+    section.id = "character-skills";
+    section.setAttribute("aria-label", copy.skills);
+    section.dataset.kind = groups.find(([, , rows]) => rows.length)?.[0] || "active";
+    section.dataset.scope = "selected";
+    const head = node("div", "character-section-head");
+    const categories = node("div", "skill-ledger-categories");
+    categories.setAttribute("role", "group");
+    categories.setAttribute("aria-label", copy.skills);
+    const filter = node("div", "skill-ledger-filter");
+    filter.setAttribute("role", "group");
+    filter.setAttribute("aria-label", labels.all);
+    for (const scope of ["selected", "all"]) {
+      const button = textNode("button", labels[scope]);
+      button.type = "button";
+      button.dataset.scope = scope;
+      button.addEventListener("click", () => {
+        section.dataset.scope = scope;
+        updateSkillLedger(section);
+      });
+      filter.append(button);
+    }
+    const job = node("div", "skill-ledger-job");
+    if (profile.className) {
+      job.append(createImage(jobIcon(profile.className), ""), textNode("span", localizeOfficialText(profile.className)));
+    }
+    const mode = textNode("small", "");
+    mode.dataset.loadout = loadoutType || "";
+    job.append(mode);
+    head.append(categories, filter, job);
+    section.append(head);
+    appendCharacterSnapshotAction(section, copy.skillSnapshot, false, "", openSkillSnapshot, "skill-snapshot-button");
     section.append(renderCharacterTraitsSource());
     const descriptionStatus = node("div", "character-trait-description-status");
     descriptionStatus.id = "character-trait-description-status";
@@ -3835,44 +4010,178 @@
     descriptionStatus.hidden = true;
     renderTraitDescriptionStatus(descriptionStatus);
     section.append(descriptionStatus);
-    const selection = currentCharacterTraits();
-    const groups = [
-      ["active", copy.activeSkills, skills.filter(skill => !["dp", "passive"].includes(String(skill.category).toLowerCase()))],
-      ["stigma", copy.stigmaSkills, skills.filter(skill => String(skill.category).toLowerCase() === "dp")],
-      ["passive", copy.passiveSkills, skills.filter(skill => String(skill.category).toLowerCase() === "passive")],
-    ];
+    const bonuses = skillLedgerBonuses(equipment, details);
     const groupsContainer = node("div", "skill-groups");
-    groups.forEach(([kind, label, groupSkills]) => {
+    for (const [kind, label, rows] of groups) {
+      const button = textNode("button", label);
+      button.type = "button";
+      button.dataset.kind = kind;
+      button.append(textNode("b", rows.length));
+      button.setAttribute("aria-controls", "skill-group-" + kind);
+      button.addEventListener("click", () => {
+        section.dataset.kind = kind;
+        updateSkillLedger(section);
+      });
+      categories.append(button);
       const group = node("section", "skill-group");
-      const heading = node("div", "skill-group-heading");
-      heading.append(textNode("h5", label), textNode("span",
-        formatCopy("itemCount", { value: groupSkills.length })));
+      group.id = "skill-group-" + kind;
+      group.dataset.kind = kind;
+      group.setAttribute("aria-label", label);
       const grid = node("div", "character-skill-grid");
       if (kind === "active") grid.classList.add("character-active-skill-grid");
-      for (const skill of groupSkills) {
+      for (const skill of rows) {
         const card = node("article", "character-skill-card");
-        const skillName = localizeOfficialText(skill.name, skill.id);
-        card.append(createImage(characterSkillIcon(skill), skillName));
-        const body = node("div");
-        const level = textNode("span", `Lv.${globalThis.NotMeterCharacterBuilds.level(selection, skill.id, skill.category, number(skill.skillLevel))}`);
-        level.dataset.skillLevelId = String(skill.id); level.dataset.officialLevel = String(number(skill.skillLevel));
+        const skillName = localizeOfficialText(skill.name, skill.id) || "—";
+        const open = node("button", "skill-ledger-open");
+        open.type = "button";
+        open.setAttribute("aria-haspopup", "dialog");
+        const identity = node("span", "skill-ledger-name");
+        const level = textNode("span", "Lv." + levelOf(skill), "skill-ledger-level");
+        level.dataset.skillLevelId = String(skill.id);
+        level.dataset.officialLevel = String(number(skill.skillLevel));
         level.dataset.skillCategory = String(skill.category);
-        body.append(textNode("strong", skillName || "—"), level);
-        card.append(body);
-        if (kind === "active") {
+        identity.append(textNode("strong", skillName), level);
+        open.append(createImage(characterSkillIcon(skill), ""), identity);
+        card.append(open);
+        const items = bonuses.get(String(skill.id)) || [];
+        if (kind === "passive") {
+          card.append(skillLedgerBonusList(items, false));
+        } else {
           const traits = node("div", "character-skill-traits");
           traits.dataset.skillId = String(skill.id);
+          if (kind === "stigma") {
+            traits.dataset.stigmaLevel = String(number(skill.skillLevel));
+            traits.dataset.traitLabel = [skillStigmaState(skill, labels), labels.auto].filter(Boolean).join(" · ");
+          }
           renderSkillTraits(traits);
           card.append(traits);
         }
+        open.addEventListener("click", () => openSkillLedgerDetail(section, card, skill, label, items));
         grid.append(card);
       }
-      if (!groupSkills.length) grid.append(textNode("div", copy.none, "character-search-empty"));
-      group.append(heading, grid);
+      if (!rows.length) grid.append(textNode("div", copy.none, "character-search-empty"));
+      group.append(grid);
       groupsContainer.append(group);
-    });
+    }
     section.append(groupsContainer);
+    updateSkillLedger(section);
     return section;
+  }
+
+  function skillLedgerLabels() {
+    const words = {
+      ko: ["액티브", "선택 특성", "전체 특성", "자동 특성", "미장착"],
+      en: ["Active", "Selected", "All traits", "Automatic traits", "Unequipped"],
+      "zh-TW": ["主動", "已選特化", "全部特化", "自動特化", "未裝備"],
+      "ja-JP": ["アクティブ", "選択中の特化", "すべての特化", "自動特化", "未装着"],
+      "de-DE": ["Aktiv", "Gewählt", "Alle Spezialisierungen", "Automatische Spezialisierungen", "Nicht ausgerüstet"],
+      "fr-FR": ["Actives", "Sélection", "Toutes les spécialisations", "Spécialisations automatiques", "Non équipé"],
+      "es-ES": ["Activas", "Selección", "Todas las especializaciones", "Especializaciones automáticas", "Sin equipar"],
+      "pt-BR": ["Ativas", "Seleção", "Todas as especializações", "Especializações automáticas", "Não equipado"],
+      "ru-RU": ["Активные", "Выбранные", "Все специализации", "Автоматические специализации", "Не экипировано"],
+      vi: ["Chủ động", "Đã chọn", "Tất cả đặc tính", "Đặc tính tự động", "Chưa trang bị"],
+    };
+    const [active, selected, all, auto, unequipped] = words[state.locale] || words.en;
+    return { active, selected, all, auto, unequipped };
+  }
+
+  function skillStigmaState(skill, labels) {
+    if (Number(skill.equip) === 1) return currentCopy().equipped;
+    if (Number(skill.acquired) === 1) return labels.unequipped;
+    return Number(skill.acquired) === 0 ? currentCopy().notAcquired : "";
+  }
+
+  function skillLedgerBonuses(items, details) {
+    const bonuses = new Map();
+    for (const item of items) {
+      const skills = details[String(item.slotPos)]?.subSkills;
+      if (!Array.isArray(skills)) continue;
+      for (const skill of skills) {
+        if (!skill?.id || !(number(skill.level) > 0)) continue;
+        const key = String(skill.id);
+        if (!bonuses.has(key)) bonuses.set(key, []);
+        bonuses.get(key).push({
+          name: localizeOfficialText(item.name),
+          arcana: String(item.slotPosName).startsWith("Arcana"),
+          level: number(skill.level),
+        });
+      }
+    }
+    return bonuses;
+  }
+
+  function skillLedgerBonusList(items, expand) {
+    const copy = currentCopy();
+    const list = node("div", "skill-ledger-bonuses");
+    for (const [arcana, label] of [[false, copy.soulEngraving], [true, copy.arcana]]) {
+      const matching = items.filter(item => item.arcana === arcana);
+      const total = matching.reduce((sum, item) => sum + item.level, 0);
+      if (!total && expand) continue;
+      const summary = textNode(expand ? "summary" : "div", label);
+      summary.append(textNode("b", total ? "+" + total : "—"));
+      if (!expand) list.append(summary);
+      else {
+        const block = node("details");
+        block.append(summary);
+        for (const item of matching) {
+          const row = textNode("div", item.name);
+          row.append(textNode("b", "+" + item.level));
+          block.append(row);
+        }
+        list.append(block);
+      }
+    }
+    if (!items.length && expand) list.append(textNode("p", copy.emptyOption));
+    return list;
+  }
+
+  function updateSkillLedger(section) {
+    const kind = section.dataset.kind;
+    const available = section.querySelector?.('.character-active-skill-grid [data-selection]:not([data-selection="unknown"])');
+    section.dataset.show = available ? section.dataset.scope : "all";
+    for (const block of section.querySelectorAll?.(".skill-group") || []) block.hidden = block.dataset.kind !== kind;
+    for (const button of section.querySelectorAll?.(".skill-ledger-categories button") || [])
+      button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
+    for (const button of section.querySelectorAll?.(".skill-ledger-filter button") || []) {
+      button.disabled = !available && button.dataset.scope === "selected";
+      button.setAttribute("aria-pressed", String(button.dataset.scope === section.dataset.show));
+    }
+    const mode = section.querySelector?.(".skill-ledger-job small");
+    if (mode) mode.textContent = currentCharacterTraits().mode || mode.dataset.loadout;
+    const snapshot = section.querySelector?.(".skill-snapshot-button");
+    if (snapshot) snapshot.setAttribute("aria-label", currentCopy().skillSnapshot);
+  }
+
+  function openSkillLedgerDetail(section, card, skill, label, items) {
+    const dialog = node("dialog", "skill-ledger-detail");
+    const title = card.querySelector("strong").textContent;
+    dialog.setAttribute("aria-label", title);
+    const head = node("div", "skill-detail-header");
+    const close = node("button", "skill-detail-close");
+    close.type = "button";
+    close.setAttribute("aria-label", currentCopy().snapshotClose);
+    close.append(characterRankingIcon("close"));
+    close.addEventListener("click", () => dialog.close());
+    const identity = node("div");
+    identity.append(textNode("small", label), textNode("h3", title), textNode("b", card.querySelector(".skill-ledger-level").textContent));
+    head.append(createImage(characterSkillIcon(skill), ""), identity, close);
+    dialog.append(head);
+    const source = card.querySelector(".character-skill-traits");
+    if (source) {
+      const traits = node("div", "character-skill-traits");
+      Object.assign(traits.dataset, source.dataset, { detail: "true" });
+      renderSkillTraits(traits);
+      dialog.append(traits);
+    }
+    if (items.length || !source) dialog.append(skillLedgerBonusList(items, true));
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    section.append(dialog);
+    dialog.showModal();
   }
 
   function createSection(id, kicker, title, description, count = "") {

@@ -571,7 +571,7 @@ body.character-view .ranking-panel { display: none !important; }
 .character-page-state span { font-size: 12px; }
 .character-page-error .error-mark { margin-bottom: 4px; }
 
-.character-profile-content { display: grid; gap: 16px; padding: 18px; --character-tabs-height: 66px; }
+.character-profile-content { display: grid; gap: 16px; padding: 18px; --character-tabs-height: 64px; }
 
 .character-hero {
   display: grid;
@@ -855,47 +855,52 @@ body.character-view .ranking-panel { display: none !important; }
   top: var(--hd-h, 8px);
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(var(--character-tab-count, 5), minmax(0, 1fr));
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid #29424e;
+  grid-template-columns: repeat(var(--character-tab-count, 6), minmax(0, 1fr));
+  padding: 0 10px;
+  border: 1px solid #303a47;
   border-radius: 12px 12px 0 0;
-  background: #0d2029;
-  backdrop-filter: blur(12px);
+  background: #10161f;
 }
 .character-section-nav a {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
   min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: #a6bac2;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 700;
+  min-height: 62px;
+  color: #a3afbf;
+  font-size: 16px;
+  font-weight: 640;
+  line-height: 1.35;
+  letter-spacing: -.027em;
   text-align: center;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.character-section-nav a:hover { color: #f2f5f2; background: #142c36; }
-.character-section-nav a[aria-selected="true"] {
-  color: #fff3f8;
-  background: #322636;
-  border-color: #6c435e;
+.character-section-nav a > span {
+  display: grid;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px min(15px, 8%);
 }
-.character-section-nav a[aria-selected="true"]::after {
-  position: absolute;
-  inset: 10px auto 10px -1px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: #ee82b4;
+.character-section-nav a:not(:last-child)::before {
   content: "";
+  position: absolute;
+  top: calc(50% - 7.5px);
+  right: 0;
+  width: 1px;
+  height: 15px;
+  background: #2a3440;
 }
-.character-section-nav .character-tab:focus-visible { outline: 2px solid #f5bdd7; outline-offset: 1px; }
+.character-section-nav a:hover { color: #fff; background: #ffffff05; }
+.character-section-nav a[aria-selected="true"] {
+  color: #ff9a87;
+  font-weight: 740;
+}
+.character-section-nav a[aria-selected="true"] > span {
+  box-shadow: inset 0 -3px #ff907b;
+}
+.character-section-nav .character-tab:focus-visible { outline: 2px solid #ffad9c; outline-offset: -3px; }
 .character-tabs { min-width: 0; scroll-margin-top: var(--hd-h, 8px); }
 .character-tab-panels { min-width: 0; }
 .character-tab-panel[hidden] { display: none; }
@@ -909,13 +914,20 @@ body.character-view .ranking-panel { display: none !important; }
 }
 .character-tab-panel .character-section-kicker { display: none; }
 @media (max-width: 850px) {
-  .character-profile-content { --character-tabs-height: 110px; }
-  .character-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px; }
-  .character-section-nav a { min-height: 46px; font-size: 12px; }
+  .character-profile-content { --character-tabs-height: 90px; }
+  .character-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
+  .character-section-nav a { min-height: 44px; font-size: 14px; }
+  .character-section-nav a:nth-child(3n)::before { display: none; }
+  .character-section-nav a[aria-selected="true"] > span { box-shadow: inset 0 -2px #ff907b; }
   .character-tab-panel > .character-section { padding: 16px; }
 }
-@media (max-width: 420px) {
-  .character-section-nav a { gap: 3px; font-size: 11px; padding-inline: 4px; }
+@media (min-width: 851px) and (max-width: 1080px) {
+  .character-section-nav a { font-size: 14px; }
+}
+@media (max-width: 470px) {
+  .character-section-nav a { font-size: 13px; }
+  .character-section-nav a > span { padding-inline: 4px; }
+  .character-section-nav #character-tab-notmeter-settings { font-size: 12px; }
 }
 
 .character-section {
@@ -1545,17 +1557,6 @@ body.character-view .ranking-panel { display: none !important; }
 .character-title-card strong { display: block; color: #f3d785; font-size: 12px; }
 .character-title-card span { display: block; margin-top: 5px; color: #91adbb; font-size: 10px; line-height: 1.5; }
 
-.character-data-note {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid #214557;
-  border-radius: 10px;
-  color: #8eabb9;
-  background: #071720;
-  font-size: 10px;
-  line-height: 1.55;
-}
-
 @media (max-width: 1180px) {
   .character-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .character-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2016,3 +2017,523 @@ dialog.equipment-inspector {
   #character-equipment .gear-painting .equipment-title { font-size: 15px; }
 }
 #character-equipment [hidden]:is(.equipment-options,.equipment-soul-skill-summary,.equipment-stone-summary) { display: none; }
+
+#character-skills.skill-ledger {
+  --ledger-accent: #ff9987;
+  --ledger-muted: #a4b1c2;
+  --ledger-line: #2a3440;
+  --ledger-number: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+  --ledger-pad: clamp(14px, 2vw, 24px);
+  padding: 0;
+  background: #111821;
+  color: #e9edf2;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+#character-skills .character-section-head {
+  margin: 0;
+  padding: 0 var(--ledger-pad);
+  min-height: 69px;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  background: #131a24;
+  border-bottom: 1px solid var(--ledger-line);
+}
+#character-skills .skill-ledger-categories,
+#character-skills .skill-ledger-filter,
+#character-skills .skill-ledger-job,
+#character-skills .character-section-actions { display: flex; align-items: center; width: auto; }
+#character-skills .skill-ledger-categories { align-self: stretch; align-items: stretch; gap: 26px; min-height: 58px; margin-right: auto; }
+#character-skills :is(.skill-ledger-categories, .skill-ledger-filter) button,
+#character-skills .skill-ledger-open,
+#character-skills .skill-detail-close {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: -.025em;
+  font-weight: 650;
+  color: var(--ledger-muted);
+  cursor: pointer;
+}
+#character-skills .skill-ledger-categories button { position: relative; font-size: 17px; }
+#character-skills .skill-ledger-categories button b { font: 600 14px/1.3 var(--ledger-number); color: #8493a7; }
+#character-skills .skill-ledger-categories [aria-pressed=true] { color: white; }
+#character-skills .skill-ledger-categories [aria-pressed=true] b { color: var(--ledger-accent); }
+#character-skills .skill-ledger-categories [aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--ledger-accent);
+}
+#character-skills .skill-ledger-filter { padding: 3px; gap: 2px; background: #090f16; border: 1px solid #2c3745; border-radius: 8px; }
+#character-skills:not([data-kind=active]) .skill-ledger-filter { display: none; }
+#character-skills .skill-ledger-filter button { min-height: 29px; font-size: 13px; padding: 4px 12px; font-weight: 600; border-radius: 5px; justify-content: center; }
+#character-skills .skill-ledger-filter button[aria-pressed=true] { color: white; background: #283444; }
+#character-skills .skill-ledger-filter button:disabled { color: #758397; cursor: default; }
+#character-skills :is(.skill-ledger-filter,.skill-ledger-categories) button:hover:enabled { color: white; }
+#character-skills .skill-ledger-job { gap: 6px; font-size: 14px; font-weight: 650; color: #d6deea; }
+#character-skills .skill-ledger-job img { width: 22px; height: 22px; object-fit: contain; }
+#character-skills .skill-ledger-job small { font-size: 12px; color: var(--ledger-muted); padding-left: 5px; }
+#character-skills .skill-snapshot-button { min-height: 36px; font-size: 13.5px; border-radius: 7px; background: #1b2531; border: 1px solid #364352; color: #dce3ec; justify-content: center; }
+#character-skills .equipment-snapshot-button-icon { width: 17px; flex-basis: 17px; height: 13px; border: 1.5px solid currentColor; border-radius: 3px; }
+#character-skills .equipment-snapshot-button-icon::before { inset: -4px auto auto 3px; width: 7px; height: 3px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; background: #1b2531; }
+#character-skills .equipment-snapshot-button-icon::after { inset: 50% auto auto 50%; width: 6px; height: 6px; transform: translate(-50%,-50%); border: 1.5px solid currentColor; border-radius: 50%; background: transparent; }
+#character-skills .skill-snapshot-button:enabled:hover { background: #283445; }
+#character-skills .character-traits-source {
+  margin: 0;
+  padding: 10px var(--ledger-pad);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ledger-line);
+  background: #0f161e;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+#character-skills .character-shared-build { display: flex; flex-wrap: nowrap; padding-block: 8px; gap: 9px 16px; }
+#character-skills .character-traits-source-copy { display: flex; align-items: baseline; gap: 3px 12px; flex-wrap: wrap; padding: 0; min-height: 0; border: 0; background: transparent; }
+#character-skills .character-shared-build .character-traits-source-copy { align-items: center; }
+#character-skills .character-shared-build .character-traits-source-copy time { margin-left: auto; }
+#character-skills .character-traits-source-copy :is(strong, p, time, .character-traits-record) { margin: 0; font-size: 12px; line-height: 1.55; }
+#character-skills .character-traits-source-copy strong { font-size: 13px; }
+#character-skills .character-traits-source-copy p { color: var(--ledger-muted); }
+#character-skills .character-traits-source-copy .character-traits-record { color: #b6c6d9; }
+#character-skills .character-traits-source .character-build-tabs { display: flex; padding: 2px; margin: 0; gap: 2px; width: auto; border: 1px solid var(--ledger-line); background: #0b1018; border-radius: 7px; }
+#character-skills .character-build-tabs .character-build-tab { min-width: 66px; min-height: 32px; padding: 4px 9px; font-size: 13px; gap: 6px; flex: 1; border: 0; border-radius: 5px; }
+#character-skills .character-build-tab[aria-pressed=true] { background: #263444; color: white; }
+#character-skills .character-build-tab .character-build-icon { width: 16px; height: 16px; }
+#character-skills .character-build-tab .character-build-check, #character-skills .character-build-tabs + .character-traits-source-copy .character-build-mode { display: none; }
+#character-skills .character-build-tab[aria-pressed=true]::before { content: none; }
+#character-skills .character-trait-description-status { margin: 0; padding: 10px var(--ledger-pad); }
+#character-skills .skill-group { padding: 0; border: 0; }
+#character-skills .character-skill-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 38px; padding: 0 var(--ledger-pad) 4px; }
+#character-skills .character-skill-card {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(160px,30%) minmax(0,1fr) 14px;
+  gap: 14px;
+  min-height: 102px;
+  align-content: center;
+  align-items: center;
+  background: none;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ledger-line);
+  text-align: left;
+  border-radius: 0;
+  cursor: pointer;
+}
+#character-skills .character-skill-card:is(:last-child,:nth-last-child(2):nth-child(odd)) { border-bottom-color: transparent; }
+#character-skills .character-skill-card:hover { background-color: #ffffff06; }
+#character-skills .character-skill-card::after {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: solid #8798ae;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+#character-skills .skill-ledger-open { text-align: left; min-width: 0; gap: 12px; }
+#character-skills .skill-ledger-open::after { content: ""; position: absolute; inset: 0; }
+#character-skills .character-skill-card:has(.skill-ledger-open:focus-visible) { outline: 2px solid var(--ledger-accent); outline-offset: -2px; }
+#character-skills .skill-ledger-open:focus-visible { outline: none; }
+#character-skills .skill-ledger-open img { width: 46px; height: 46px; flex: none; border-radius: 7px; box-shadow: 0 0 0 1px #dde4f52b; }
+#character-skills .skill-ledger-name { margin: 0; display: grid; gap: 5px; min-width: 0; }
+#character-skills .skill-ledger-name strong { font-size: 16px; font-weight: 680; line-height: 1.3; white-space: normal; color: #e9edf2; overflow-wrap: anywhere; }
+#character-skills .skill-ledger-level { margin: 0; font: 620 14px/1.3 var(--ledger-number); color: #ffd9b0; white-space: nowrap; }
+#character-skills .character-skill-traits { grid-column: auto; padding: 0; border: 0; }
+#character-skills .character-trait-heading { margin-bottom: 7px; }
+#character-skills .character-trait-heading small { font-size: 12px; }
+#character-skills .character-trait-options { gap: 0; }
+#character-skills .character-trait-options li {
+  align-items: center;
+  grid-template-columns: 21px minmax(0,1fr) auto 16px;
+  column-gap: 8px;
+  padding: 7px 0;
+  min-height: 37px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: #aab7c8;
+}
+#character-skills .character-trait-options li + li { border-top: 1px solid #253140; }
+#character-skills .character-trait-options li.selected { color: #eef2f8; }
+#character-skills .character-trait-options svg { margin: 0; color: var(--ledger-accent); grid-column: 4; }
+#character-skills .character-trait-description { margin: 0; font-weight: 540; font-size: 13.5px; line-height: 1.45; }
+#character-skills .character-trait-options .character-trait-number,
+#character-skills .character-trait-numbers b { height: 21px; color: #92a2b6; border: 1px solid #344151; border-radius: 5px; background: #1a222c; font: 640 12px/1 var(--ledger-number); }
+#character-skills .character-trait-options li.selected .character-trait-number,
+#character-skills .character-trait-numbers b.selected { color: #ffad99; background: #372827; border-color: #594038; }
+#character-skills .skill-trait-level { display: block; font: 530 11px var(--ledger-number); color: var(--ledger-muted); }
+#character-skills .character-trait-history { position: relative; width: fit-content; text-align: left; font-size: 12px; margin-top: 7px; }
+#character-skills[data-show=selected] .character-active-skill-grid .character-skill-traits[data-selection=selected] :is(.character-trait-heading, .character-trait-options svg, .skill-trait-level),
+#character-skills[data-show=selected] .character-active-skill-grid .character-skill-traits:not([data-selection=unknown]) .character-trait-options li:not(.selected) { display: none; }
+#character-skills[data-show=selected] .character-active-skill-grid [data-selection=selected] .character-trait-options { gap: 6px; }
+#character-skills[data-show=selected] .character-active-skill-grid [data-selection=selected] .character-trait-options li {
+  grid-template-columns: 20px minmax(0,1fr);
+  column-gap: 9px;
+  min-height: 21px;
+  padding: 0;
+  color: #d2dbe7;
+  border: 0;
+}
+#character-skills[data-show=selected] .character-active-skill-grid [data-selection=selected] .character-trait-description { font-size: 14px; }
+#character-skills .character-skill-card [data-stigma-level] .character-trait-options { display: flex; flex-wrap: wrap; gap: 4px; }
+#character-skills .character-skill-card [data-stigma-level] .character-trait-options li { display: block; width: 21px; min-height: auto; padding: 0; border: 0; }
+#character-skills .character-skill-card [data-stigma-level] li :is(p,svg,small) { display: none; }
+#character-skills .skill-ledger-bonuses { display: grid; gap: 6px; color: var(--ledger-muted); font-size: 14px; }
+#character-skills .skill-ledger-bonuses b { margin-left: 9px; color: #71ded5; font: 640 14px var(--ledger-number); }
+#character-skills .skill-ledger-detail {
+  width: min(580px,94vw);
+  max-width: 94vw;
+  max-height: 88dvh;
+  background: #141c26;
+  color: #ebf1fa;
+  border: 1px solid #435165;
+  border-radius: 13px;
+  padding: 0;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+#character-skills .skill-ledger-detail::backdrop { background: #04080de0; }
+body:has(.skill-ledger-detail[open]) { overflow: hidden; }
+#character-skills .skill-detail-header {
+  display: flex;
+  gap: 17px;
+  align-items: center;
+  min-height: 142px;
+  padding: 22px 26px;
+  border-bottom: 1px solid #3b4859;
+  background: linear-gradient(90deg,#0d1b2bf5 7%,#102339ad 55%,#0e1c2a55),url("./backgrounds/tower.webp") center 47%/cover;
+}
+#character-skills .skill-detail-header img { width: 67px; height: 67px; border-radius: 10px; flex: none; }
+#character-skills .skill-detail-header h3 { font-size: 23px; margin: 1px 0; line-height: 1.25; }
+#character-skills .skill-detail-header small { color: #bbc8d8; font-size: 14px; }
+#character-skills .skill-detail-header b { color: var(--ledger-accent); font: 670 17px/1.4 var(--ledger-number); }
+#character-skills .skill-detail-close { margin-left: auto; align-self: start; padding: 8px; border-radius: 6px; border: 1px solid #48586a; background: #111923ca; }
+#character-skills .skill-detail-close svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; }
+#character-skills .skill-ledger-detail .character-skill-traits { padding: 20px 26px; }
+#character-skills .skill-ledger-detail .character-trait-heading { align-items: center; border-bottom: 1px solid #344254; padding-bottom: 13px; margin: 0; }
+#character-skills .skill-ledger-detail .character-trait-heading small:first-child { color: #eef3fc; font-size: 16px; font-weight: 670; }
+#character-skills .skill-ledger-detail .character-trait-options li { min-height: 54px; column-gap: 12px; }
+#character-skills .skill-ledger-detail .character-trait-description { font-size: 14px; }
+#character-skills .skill-ledger-detail .skill-ledger-bonuses { padding: 18px 26px 23px; display: flex; flex-wrap: wrap; gap: 10px; }
+#character-skills .skill-ledger-detail details { flex: 1 1 190px; border: 1px solid #2c3642; background: #101720; border-radius: 7px; align-self: start; padding: 0 13px; }
+#character-skills .skill-ledger-detail summary { padding: 13px 0; cursor: pointer; color: #ccd6e2; }
+#character-skills .skill-ledger-detail details div { display: flex; justify-content: space-between; border-top: 1px solid var(--ledger-line); padding: 10px 0; font-size: 13px; }
+@container (max-width:1150px) {
+  #character-skills .character-shared-build .character-traits-source-copy p { display: none; }
+  #character-skills .skill-ledger-job { display: none; }
+  #character-skills .character-skill-grid { column-gap: 24px; }
+  #character-skills .character-skill-card { grid-template-columns: minmax(145px,30%) minmax(0,1fr) 12px; gap: 10px; }
+  #character-skills .skill-ledger-open { gap: 9px; }
+  #character-skills .skill-ledger-open img { width: 40px; height: 40px; }
+}
+@container (max-width:1040px) {
+  #character-skills .character-skill-grid { grid-template-columns: minmax(0,1fr); }
+  #character-skills .character-skill-card { grid-template-columns: minmax(170px,33%) minmax(0,1fr) 14px; }
+  #character-skills .character-skill-card:nth-last-child(2):nth-child(odd) { border-bottom-color: var(--ledger-line); }
+  #character-skills .skill-ledger-categories { gap: 15px; }
+  #character-skills .skill-ledger-categories button { font-size: 15px; gap: 5px; }
+  #character-skills .character-section-head { column-gap: 10px; }
+}
+@container (max-width:880px) {
+  #character-skills .skill-ledger-filter { order: 3; width: 100%; margin: 6px 0 11px; }
+  #character-skills .skill-ledger-filter button { flex: 1 1 50%; }
+  #character-skills .skill-snapshot-button { width: 36px; height: 36px; padding: 0; }
+  #character-skills .skill-snapshot-button span:last-child { display: none; }
+  #character-skills .character-section-head { min-height: 57px; }
+  #character-skills .character-traits-source:not(.character-shared-build) .character-traits-source-copy { flex-basis: 100%; }
+  #character-skills .character-shared-build { gap: 8px; }
+  #character-skills .character-shared-build .character-traits-source-copy { display: grid; flex-basis: 0; gap: 1px; justify-content: end; }
+  #character-skills .character-shared-build .character-build-title { justify-content: end; text-align: right; font-size: 12px; }
+  #character-skills .character-shared-build .character-traits-source-copy time { font-size: 11px; text-align: right; }
+  #character-skills .character-build-tabs .character-build-tab { min-width: 50px; padding-inline: 6px; }
+  #character-skills .character-build-tab .character-build-icon { display: none; }
+}
+@container (max-width:560px) {
+  #character-skills .character-section-head { padding-inline: 12px; gap: 5px; }
+  #character-skills .skill-ledger-categories { gap: 14px; min-height: 53px; }
+  #character-skills .skill-ledger-categories button { font-size: 14px; gap: 4px; }
+  #character-skills .skill-ledger-categories button b { font-size: 12px; }
+  #character-skills .skill-ledger-filter button { font-size: 12.5px; }
+  #character-skills .character-skill-card { grid-template-columns: minmax(0,1fr) 14px; gap: 10px; padding: 14px 0; }
+  #character-skills .character-skill-card::after { grid-area: 1/2; }
+  #character-skills .character-skill-card :is(.character-skill-traits,.skill-ledger-bonuses) { grid-column: 1/-1; }
+  #character-skills .skill-ledger-open img { width: 36px; height: 36px; }
+  #character-skills .skill-ledger-name { display: flex; gap: 10px; align-items: center; }
+  #character-skills .skill-ledger-name strong { font-size: 15px; }
+  #character-skills .character-trait-description,
+  #character-skills[data-show=selected] .character-active-skill-grid [data-selection=selected] .character-trait-description { font-size: 13px; }
+  #character-skills .skill-ledger-bonuses { display: flex; flex-wrap: wrap; gap: 8px 17px; font-size: 13px; }
+  #character-skills .skill-detail-header { min-height: 114px; padding: 15px 14px; gap: 12px; }
+  #character-skills .skill-detail-header img { width: 52px; height: 52px; }
+  #character-skills .skill-detail-header h3 { font-size: 19px; }
+  #character-skills .skill-ledger-detail .character-skill-traits,
+  #character-skills .skill-ledger-detail .skill-ledger-bonuses { padding: 14px; }
+  #character-skills .skill-ledger-detail .character-trait-options li { column-gap: 8px; }
+}
+@container (max-width:380px) {
+  #character-skills .skill-ledger-categories { min-width: 0; flex: 1; justify-content: space-between; gap: 7px; }
+  #character-skills .skill-ledger-categories button { min-width: 0; font-size: 13px; gap: 3px; }
+  #character-skills .skill-ledger-categories button b { font-size: 11px; }
+  #character-skills .skill-ledger-filter button { font-size: 12px; padding-inline: 5px; }
+}
+
+#character-equipment .gear-summaries {
+  --summary-inset: 24px;
+  --summary-rule: #2a3440;
+  --summary-panel: #111821;
+  --summary-sub: #a3afbf;
+  color: #e9edf2;
+  line-height: 1.45;
+}
+.gear-summaries .gear-totals { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0; }
+.gear-summaries .gear-total {
+  --summary-accent: #71ded5;
+  padding: 18px var(--summary-inset);
+  min-height: 58px;
+  gap: 16px;
+  border-radius: 0;
+  background: #121a24;
+}
+.gear-summaries [data-gear-summary=stones] { --summary-accent: #f6c975; }
+.gear-summaries .gear-total:hover { background: #192431; }
+.gear-summaries .gear-total[aria-expanded=true] { background: #19232e; box-shadow: inset 0 -2px var(--summary-accent); }
+.gear-summaries .gear-total-head { gap: 9px; padding-right: 2px; }
+.gear-summaries .gear-total-head strong { font-weight: 680; font-size: 16px; }
+.gear-summaries .gear-total-head small { white-space: nowrap; }
+.gear-summaries .gear-total-head::before {
+  content: "";
+  flex: none;
+  width: 17px;
+  height: 17px;
+  background-color: var(--summary-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.gear-summaries [data-gear-summary=stones] .gear-total-head::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9zM2 9h20M10 3 8 9l4 12 4-12-2-6'/%3E%3C/svg%3E");
+}
+.gear-summaries .gear-total:is(:hover,[aria-expanded=true]) .gear-total-head :is(small,span,i) { color: var(--summary-accent); }
+#character-equipment .gear-total-preview[hidden] { display: none; }
+#character-equipment :is(#gear-total-skills,#gear-total-stones) { display: block; background: var(--summary-panel); padding: 0; }
+#character-equipment :is(#gear-total-skills,#gear-total-stones)[hidden] { display: none; }
+.gear-summaries .empty-detail { display: block; font-size: 14px; color: var(--summary-sub); padding: 18px var(--summary-inset); }
+#gear-total-skills { --summary-accent: #71ded5; }
+.gear-soul-featured {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(21%,1fr));
+  padding: 22px 0;
+  background: linear-gradient(105deg,#0d151ef5 5%,#121c29aa 60%,#0e1722d9),url("./backgrounds/tower.webp") center 56% / cover;
+  border-bottom: 1px solid #324255;
+}
+.gear-soul-rest { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 40px; padding: 12px var(--summary-inset) 18px; }
+#character-equipment .gear-summaries :is(.equipment-soul-skill-item,.equipment-stone-summary-item), .gear-effect-option {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  letter-spacing: inherit;
+  line-height: 1.45;
+}
+#character-equipment .gear-summaries :is(.equipment-soul-skill-item,.equipment-stone-summary-item):hover,
+.gear-effect-option:hover { background-color: #ffffff06; }
+#character-equipment .gear-summaries :is(.equipment-soul-skill-item,.equipment-stone-summary-item) strong,
+.gear-effect-option strong {
+  font-size: 15px;
+  font-weight: 630;
+  letter-spacing: -.025em;
+  line-height: 1.35;
+  color: #e9edf2;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  min-width: 0;
+}
+#character-equipment .gear-summaries :is(.equipment-soul-skill-item,.equipment-stone-summary-item) small,
+.gear-effect-option small { color: var(--summary-sub); font-size: 12.5px; font-weight: 510; }
+#character-equipment .gear-summaries :is(.equipment-soul-skill-item,.equipment-stone-summary-item) b,
+.gear-stone-group h4 b, .gear-effect-title b, .gear-effect-option b, .gear-effect-ratio b {
+  color: var(--summary-accent);
+  font: 660 17px/1.3 var(--gear-mono);
+  white-space: nowrap;
+  letter-spacing: -.05em;
+}
+#character-equipment .gear-soul-featured .equipment-soul-skill-item {
+  justify-content: center;
+  padding: 6px 20px;
+  gap: 18px;
+  border-right: 1px solid #ffffff24;
+}
+#character-equipment .gear-soul-featured .equipment-soul-skill-item:last-child { border-right: 0; }
+#gear-total-skills .gear-soul-featured img {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #d4e8fb61,0 0 0 4px #101720bd,0 0 0 5px #cbe8ff2b;
+}
+#gear-total-skills .gear-soul-featured .equipment-soul-skill-item > span { display: flex; flex-direction: column; gap: 4px; min-width: 97px; }
+#gear-total-skills .gear-soul-featured .equipment-soul-skill-item strong { font-size: 17px; font-weight: 690; line-height: 1.45; }
+#gear-total-skills .gear-soul-featured .equipment-soul-skill-item b { font-size: 28px; font-weight: 690; line-height: 1.2; }
+#gear-total-skills .gear-soul-featured .equipment-soul-skill-item small { color: #c1cbda; }
+#character-equipment .gear-soul-rest .equipment-soul-skill-item { min-height: 60px; border-bottom: 1px solid var(--summary-rule); }
+#gear-total-skills .gear-soul-rest .equipment-soul-skill-item img { width: 33px; height: 33px; flex: none; }
+#gear-total-skills .gear-soul-rest .equipment-soul-skill-item small { margin-left: auto; }
+#gear-total-skills .gear-soul-rest .equipment-soul-skill-item b { min-width: 52px; text-align: right; font-size: 16px; }
+#character-equipment #gear-total-stones { padding: 0 var(--summary-inset) 20px; }
+.gear-stone-heading, .gear-stone-group h4 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.gear-stone-heading { justify-content: space-between; padding: 20px 0 10px; flex-wrap: wrap; }
+.gear-stone-heading strong { font-size: 17px; font-weight: 740; letter-spacing: -.035em; }
+.gear-stone-heading span, .gear-stone-group h4 small { font-size: 13px; color: var(--summary-sub); font-weight: 510; }
+.gear-summaries [data-group=boost], .gear-effect-body[data-group=boost] { --summary-accent: #f2c56c; }
+.gear-summaries [data-group=attack], .gear-effect-body[data-group=attack] { --summary-accent: #6ad9d2; }
+.gear-summaries [data-group=defense], .gear-effect-body[data-group=defense] { --summary-accent: #91b9f2; }
+.gear-summaries [data-group=resource], .gear-effect-body[data-group=resource] { --summary-accent: #bcabeb; }
+.gear-summaries [data-group=other], .gear-effect-body[data-group=other] { --summary-accent: #c2cfdf; }
+.gear-stone-distribution { display: flex; gap: 4px; padding: 10px 0 18px; }
+.gear-stone-distribution i { flex-basis: 0; min-width: 2px; height: 11px; border-radius: 2px; background: var(--summary-accent); }
+.gear-stone-groups { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,228px),1fr)); gap: 28px; }
+.gear-stone-group h4 { font-size: 15px; letter-spacing: -.035em; padding-bottom: 13px; }
+.gear-stone-group h4::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--summary-accent); flex: none; }
+.gear-stone-group h4 strong { font-weight: 680; }
+.gear-stone-group h4 b { margin-left: auto; font-size: 16px; }
+.gear-stone-group h4 small { white-space: nowrap; }
+#character-equipment .gear-stone-group .equipment-stone-summary-item {
+  min-height: 71px;
+  border-top: 1px solid var(--summary-rule);
+  justify-content: space-between;
+}
+#gear-total-stones .equipment-stone-summary-item > span { display: grid; gap: 4px; white-space: normal; min-width: 0; overflow: visible; }
+body:has(.gear-effect-detail[open]) { overflow: hidden; }
+dialog.gear-effect-detail {
+  --summary-sub: #a3afbf;
+  margin: auto;
+  container-type: inline-size;
+  width: min(640px,94vw);
+  max-width: 94vw;
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid #435165;
+  border-radius: 13px;
+  background: #151e29;
+  color: #e9edf2;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+dialog.gear-effect-detail::backdrop { background: #04080de0; }
+.gear-effect-detail .gear-inspector-header h3 { font-size: 17px; }
+.gear-effect-body { padding: 24px; }
+.gear-effect-title, .gear-effect-ratio { display: flex; align-items: center; gap: 16px; }
+.gear-effect-title img { width: 57px; height: 57px; flex: none; border-radius: 9px; }
+.gear-effect-title h4, .gear-effect-body h5, .gear-effect-body p { margin: 0; }
+.gear-effect-title h4 { font-size: 23px; }
+.gear-effect-title b { margin-left: auto; font-size: 25px; }
+.gear-effect-ratio { margin: 24px 0 10px; color: var(--summary-sub); font-size: 15px; }
+.gear-effect-ratio strong { margin-left: auto; white-space: nowrap; color: #ebeff6; }
+.gear-effect-meter, .gear-effect-meter i { display: block; height: 6px; border-radius: 2px; }
+.gear-effect-meter { background: #2a3541; }
+.gear-effect-meter i { background: var(--summary-accent); }
+.gear-effect-body p { color: var(--gear-gold); font-size: 14px; margin-top: 12px; }
+.gear-effect-body h5 { font-size: 15px; margin: 30px 0 12px; color: #bac6d4; }
+.gear-effect-option { min-height: 54px; border-top: 1px solid var(--gear-line); }
+.gear-effect-option img { width: 34px; height: 34px; flex: none; border-radius: 6px; }
+.gear-effect-option small { margin-left: auto; }
+.gear-effect-option b { min-width: 66px; text-align: right; }
+.gear-effect-option .gear-chevron { transform: translateX(-2px) rotate(-45deg); color: #78889b; }
+@container (max-width: 1150px) {
+  #character-equipment .gear-summaries { --summary-inset: 17px; }
+  #character-equipment .gear-soul-featured .equipment-soul-skill-item { padding-inline: 12px; gap: 12px; }
+  #gear-total-skills .gear-soul-featured img { width: 48px; height: 48px; }
+  .gear-soul-rest { column-gap: 24px; }
+  .gear-stone-groups { gap: 18px; }
+}
+@container (max-width: 1040px) {
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item strong { font-size: 15px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item b { font-size: 24px; }
+  .gear-soul-rest, .gear-stone-groups { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .gear-stone-groups { gap: 22px 32px; }
+  .gear-stone-group h4 { padding-bottom: 9px; }
+  #character-equipment .gear-stone-group .equipment-stone-summary-item { min-height: 61px; }
+}
+@container (max-width: 890px) {
+  .gear-soul-featured { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 18px; }
+  #character-equipment .gear-soul-featured .equipment-soul-skill-item:nth-child(even) { border-right: 0; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item > span { min-width: 125px; }
+}
+@container (max-width: 730px) {
+  #character-equipment .gear-summaries { --summary-inset: 14px; }
+  .gear-summaries .gear-total { min-height: 46px; padding-block: 13px; }
+  .gear-summaries .gear-total-head { gap: 7px; }
+  .gear-summaries .gear-total-head strong { font-size: 14px; }
+  .gear-summaries .gear-total-head::before { display: none; }
+  .gear-soul-rest { grid-template-columns: minmax(0,1fr); }
+  #character-equipment .gear-soul-rest .equipment-soul-skill-item { min-height: 52px; }
+  .gear-stone-heading { padding-top: 14px; gap: 6px; }
+  .gear-stone-heading strong { font-size: 15px; }
+  .gear-stone-heading span { font-size: 12px; }
+  .gear-stone-groups { gap: 18px; }
+}
+@container (max-width: 560px) {
+  #character-equipment .gear-summaries { --summary-inset: 12px; }
+  .gear-summaries .gear-total { padding-inline: 10px; }
+  .gear-summaries .gear-total-head { gap: 5px; }
+  .gear-summaries .gear-total-head strong { font-size: 13.5px; }
+  .gear-summaries .gear-total-head > span { display: none; }
+  .gear-summaries .gear-total-head i { margin-left: auto; }
+  .gear-soul-featured { padding-block: 17px; }
+  #character-equipment .gear-soul-featured .equipment-soul-skill-item { padding: 2px 5px; gap: 11px; }
+  #gear-total-skills .gear-soul-featured img { width: 35px; height: 35px; border-radius: 6px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item > span { min-width: 74px; gap: 3px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item strong { font-size: 13px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item b { font-size: 21px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item small { font-size: 10.5px; }
+  #gear-total-skills .gear-soul-rest .equipment-soul-skill-item img { width: 30px; height: 30px; }
+  #gear-total-skills .gear-soul-rest .equipment-soul-skill-item strong,
+  #gear-total-stones .gear-stone-group .equipment-stone-summary-item strong { font-size: 14px; }
+  #gear-total-skills .gear-soul-rest .equipment-soul-skill-item small,
+  #gear-total-stones .gear-stone-group .equipment-stone-summary-item small { font-size: 11.5px; }
+  #gear-total-skills .gear-soul-rest .equipment-soul-skill-item b,
+  #gear-total-stones .gear-stone-group .equipment-stone-summary-item b { font-size: 15px; }
+  .gear-stone-heading span { font-size: 11px; }
+  .gear-stone-groups { grid-template-columns: minmax(0,1fr); }
+  .gear-stone-group h4 { font-size: 14px; }
+  #character-equipment .gear-stone-group .equipment-stone-summary-item { min-height: 52px; }
+  #gear-total-stones .equipment-stone-summary-item > span { gap: 2px; }
+  .gear-effect-body { padding: 16px 14px; }
+  .gear-effect-title, .gear-effect-ratio { gap: 10px; }
+  .gear-effect-title img { width: 43px; height: 43px; }
+  .gear-effect-title h4, .gear-effect-title b { font-size: 20px; }
+  .gear-effect-ratio { font-size: 13px; }
+  .gear-effect-option { display: grid; grid-template-columns: minmax(0,1fr) 64px 10px; gap: 2px 8px; padding: 8px 0; }
+  .gear-effect-option:has(img) { grid-template-columns: 30px minmax(0,1fr) 64px 10px; }
+  .gear-effect-option img, .gear-effect-option b, .gear-effect-option i { grid-row: 1 / 3; }
+  .gear-effect-option img { width: 30px; height: 30px; }
+  .gear-effect-option strong { grid-area: 1/1; font-size: 14px; }
+  .gear-effect-option small { grid-area: 2/1; margin-left: 0; font-size: 11.5px; }
+  .gear-effect-option:has(img) :is(strong,small) { grid-column: 2; }
+  .gear-effect-option b { font-size: 15px; }
+}
+@container (max-width: 350px) {
+  .gear-summaries .gear-total { padding-inline: 7px; }
+  .gear-summaries .gear-total-head strong { font-size: 12.5px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item > span { min-width: 0; }
+  #character-equipment .gear-soul-featured .equipment-soul-skill-item { padding-inline: 8px; }
+  .gear-effect-title h4 { font-size: 17px; }
+}
