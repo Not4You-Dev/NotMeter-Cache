@@ -55,11 +55,7 @@
   width: 21px; height: 21px; margin-right: 10px; padding: 0; place-content: center;
   text-align: center; font: 500 12px var(--mono); color: var(--home-muted);
 }
-.rank-home .hd-rank-region { background: var(--bg-2); height: 36px; gap: 2px; border-radius: 8px; }
-.rank-home .hd-rank-region button { padding: 0 10px; border-radius: 5px; font-size: 13px; font-weight: 580; letter-spacing: inherit; color: var(--home-muted); }
-.rank-home .hd-rank-region button.on { background: #202a37; font-weight: 680; color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
-.rank-home .hd-rank-region button:hover { color: white; }
-.rank-home .hd-row1 :is(.hd-chip,.nv-all,.hd-dl) {
+.rank-home .hd-row1 :is(.nv-all,.hd-dl) {
   display: inline-flex;
   flex: none;
   width: auto;
@@ -70,10 +66,8 @@
   font-weight: 580;
   justify-content: center;
 }
-.rank-home .hd-chip { background: none; border: 0; padding-inline: 10px; color: #b3bdc9; }
-.rank-home .hd-chip .caret { margin: -3px 4px 0 3px; }
 .rank-home .hd-row1 .nv-all { padding: 0 12px; color: #b3bdc9; }
-.rank-home .hd-row1 :is(.nv-all,.hd-chip):hover { background: var(--panel); color: white; }
+.rank-home .hd-row1 .nv-all:hover { background: var(--panel); color: white; }
 .rank-home .hd-row1 .hd-dl { margin-left: 4px; font-weight: 750; }
 
 .rank-home .nm-ranking { z-index: auto; }
@@ -302,8 +296,6 @@
 }
 @media (max-width: 1080px) {
   .rank-home .hs { margin-left: 11px; }
-  .rank-home .hd-row1 .hd-chip { font-size: 0; gap: 0; padding-inline: 8px; }
-  .rank-home .hd-chip .caret { display: none; }
   .rank-home .hd-row1 .nv-all { padding-inline: 8px; }
   .rank-home .hs-scope-btn { font-size: 13px; padding-inline: 10px; }
   .rank-home .hs-input { font-size: 13.5px; }
@@ -345,6 +337,12 @@
   .rank-home .hd-rank-region { display: flex; height: 33px; margin-left: auto; }
   .rank-home .hd-rank-region button { padding-inline: 8px; }
   .rank-home .hd-pop, .rank-home .hd-row2 { display: block; }
+  .rank-home .hd-pop { position: static; }
+  .rank-home .hd-menu {
+    top: 56px;
+    right: var(--home-gutter);
+    width: min(356px, 100vw - 2 * var(--home-gutter));
+  }
   .rank-home .hd-row2 { --nav-height: 44px; --nav-count: 5; margin-inline: var(--home-gutter); }
   .rank-home .hd-row2 .hd-in {
     display: grid;
@@ -426,10 +424,28 @@
   .rank-home .hd-row1 .hd-in { padding-block: 12px 5px; gap: 10px 4px; }
   .rank-home .hd-row1 :is(.hd-chip,.nv-all,.hd-dl) { width: 31px; height: 31px; }
   .rank-home .hd-row1 .nv-all { border: 0; }
-  .rank-home .hd-rank-region { height: 30px; }
+  .rank-home .hd-menu { top: 51px; }
+  .rank-home .hd-rank-region { height: 31px; }
   .rank-home .hd-rank-region button { font-size: 12px; padding-inline: 6px; }
   .rank-home .hs-scope-btn { gap: 6px; font-size: 12.5px; }
   .rank-home .hs-scope-btn svg { margin: 0; }
+}
+@media (max-width: 560px) {
+  .rank-home .hd-rank-region:lang(ru) button span:first-child { display: none; }
+  .rank-home .hd-rank-region:lang(ru) .hd-short { display: inline; }
+}
+@media (max-width: 420px) {
+  .rank-home .hd-rank-region:not(:lang(ko)) { gap: 0; padding: 2px; }
+  .rank-home .hd-rank-region:not(:lang(ko)) button { font-size: 11.5px; padding-inline: 4px; }
+  .rank-home .hd-rank-region:not(:lang(ko)) button span:first-child { display: none; }
+  .rank-home .hd-rank-region:not(:lang(ko)) .hd-short { display: inline; }
+}
+@media (max-width: 380px) {
+  .rank-home:not(:lang(ko)) .hd-row1 .hd-in { padding-inline: 8px; }
+  .rank-home:not(:lang(ko)) .hd-row1 :is(.hd-chip,.nv-all,.hd-dl) { width: 29px; }
+}
+@media (max-width: 350px) {
+  .rank-home .hd-rank-region:not(:lang(ko)) button { font-size: 10.5px; padding-inline: 2px; }
 }
 @media (max-width: 370px) {
   .rank-home { --home-gutter: 12px; }

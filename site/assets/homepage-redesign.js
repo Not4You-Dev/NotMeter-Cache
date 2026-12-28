@@ -283,9 +283,9 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-region-rail">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-header-locales">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261229-header-locales">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
@@ -424,16 +424,33 @@
 
   function regionButtons() {
     return [["KR/TW", label("한국 · 대만", "KR · TW")], ["Global", label("글로벌", "Global")]].map(([value, name]) =>
-      button("region", value, esc(name), value === rankingService())).join("");
+      button("region", value, `<span>${esc(name)}</span><span class="hd-short" aria-hidden="true">${value}</span>`,
+        value === rankingService(), `aria-label="${esc(name)}"`)).join("");
   }
 
   const availableLanguages = () => standalone
     ? [...languageControl().options].map(option => ({ code: option.value, name: option.textContent }))
     : i18n.languages;
 
-  function languages() {
-    return availableLanguages().map(language => button("language", language.code,
-      esc(language.name) + (langOpen && locale === language.code ? '<span class="lang-check"></span>' : ""), locale === language.code)).join("");
+  function languageFlag(code) {
+    const flag = i18n.languages.find(language => language.code === code)?.flag;
+    return flag ? `<img class="hd-flag" src="./assets/flag-${flag}.svg" width="20" height="14" alt="">` : panoramaIcon("globe");
+  }
+
+  function languages(dropdown = false) {
+    return availableLanguages().map(({ code, name }) => {
+      const active = locale === code;
+      const content = dropdown
+        ? `${languageFlag(code)}<span lang="${esc(code)}">${esc(name)}</span>${active ? filterIcon("check") : ""}`
+        : esc(name);
+      return button("language", code, content, active);
+    }).join("");
+  }
+
+  function showLanguageMenu(open) {
+    langOpen = open;
+    $(".hd-chip").setAttribute("aria-expanded", String(open));
+    $(".hd-menu").hidden = !open;
   }
 
   const navRow = $(".hd-row2 .hd-in");
@@ -457,9 +474,13 @@
     $(".hd-rank-region").hidden = !hasRankingScope();
     $(".hd-rank-region").innerHTML = hasRankingScope() ? regionButtons() : "";
     const ranking = surface === "ranking";
-    $(".hd-pop").innerHTML = `<button class="hd-chip" type="button" data-action="languages" aria-expanded="${langOpen}">
-      ${ranking ? panoramaIcon("globe") : '<span class="globe"></span>'}${esc(current?.name)}<span class="caret"></span></button>
-      <div class="hd-menu" ${langOpen ? "" : "hidden"}>${languages()}</div>`;
+    const languageLabel = esc(label("언어", "Language"));
+    setMarkup($(".hd-pop"), `<button class="hd-chip" type="button" data-action="languages" aria-controls="header-languages"
+        aria-label="${languageLabel} · ${esc(current?.name)}">
+        ${languageFlag(locale)}<span lang="${esc(locale)}">${esc(current?.name)}</span>${filterIcon("down")}
+      </button>
+      <div class="hd-menu" id="header-languages" role="group" aria-label="${languageLabel}" hidden>${languages(true)}</div>`);
+    showLanguageMenu(langOpen);
     $(".nv-all").innerHTML = (ranking ? panoramaIcon("menu") : gridIcon) + `<span>${esc(words()[9])}</span>`;
     $(".nv-all").setAttribute("aria-label", words()[9]);
     $(".hd-burger").setAttribute("aria-label", words()[9]);
@@ -1888,18 +1909,20 @@
       ($(".nv-all").getClientRects().length ? $(".nv-all") : $(".hd-burger")).focus();
     },
     languages() {
-      langOpen = !langOpen;
-      renderHeader();
-      $(".hd-chip").focus();
+      showLanguageMenu(!langOpen);
+      $(".hd-chip").focus({ preventScroll: true });
     },
     language(value) {
-      langOpen = false;
+      const fromHeader = langOpen;
+      showLanguageMenu(false);
       menuOpen = false;
-      searchServer = "";
       const select = languageControl();
-      if (select.value === value) { renderHeader(); return; }
-      select.value = value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
+      if (select.value !== value) {
+        searchServer = "";
+        select.value = value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      } else renderHeader();
+      if (fromHeader) $(".hd-chip").focus({ preventScroll: true });
     },
     region(value) {
       if (surface === "classTop10") {
@@ -2117,6 +2140,7 @@
 
   root.addEventListener("focusin", event => {
     if (!event.target.closest(".dist-sort")) showDistSort(false);
+    if (langOpen && !event.target.closest(".hd-pop")) showLanguageMenu(false);
     if (event.target === $(".hs-input")) showSearchChoices();
   });
   root.addEventListener("input", event => {
@@ -2131,7 +2155,7 @@
     if (root.activeElement?.closest?.("#dist-options")) $('[data-action="dist-sort"]')?.focus({ preventScroll: true });
     showDistSort(false);
     if (scopeOpen) { scopeOpen = false; renderScope(); }
-    if (langOpen) { langOpen = false; renderHeader(); }
+    if (langOpen) showLanguageMenu(false);
     searchSuggestion = false;
     $(".hs").classList.remove("focus");
     if (!standalone) source("character-search-popover").hidden = true;
@@ -2148,6 +2172,27 @@
   document.addEventListener("keydown", event => {
     if (host.hidden || event.isComposing || $(".t20-map[open]")) return;
     const inSearch = event.composedPath().includes($(".hs"));
+    if (root.activeElement?.closest(".hd-pop") && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (event.key === "Escape" && langOpen) {
+        event.preventDefault();
+        showLanguageMenu(false);
+        $(".hd-chip").focus({ preventScroll: true });
+        return;
+      }
+      const steps = { ArrowDown: 2, ArrowUp: -2, ArrowLeft: -1, ArrowRight: 1 };
+      if (Object.hasOwn(steps, event.key) || event.key === "Home" || event.key === "End") {
+        const options = [...root.querySelectorAll(".hd-menu button")];
+        if (!options.length) return;
+        event.preventDefault();
+        showLanguageMenu(true);
+        const index = options.indexOf(root.activeElement);
+        const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 :
+          index < 0 ? (steps[event.key] < 0 ? options.length - 1 : 0) :
+          (index + steps[event.key] + options.length) % options.length;
+        options[next].focus();
+        return;
+      }
+    }
     if (inSearch && !$(".hs-drop").hidden && ["ArrowDown", "ArrowUp"].includes(event.key)) {
       const rows = [...host.querySelectorAll("#character-search-popover:not([hidden]) .character-search-open")];
       const index = rows.indexOf(document.activeElement);
