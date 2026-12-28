@@ -281,7 +281,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-job-delta">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-nightmare-stage">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -1145,6 +1145,21 @@
     ko: "한눈에 보기", en: "Overview", zh: "總覽", ja: "一覧", de: "Übersicht", fr: "Aperçu",
     es: "Resumen", pt: "Visão geral", ru: "Обзор", th: "ภาพรวม", vi: "Tổng quan",
   };
+  function rankStage(record) {
+    return snapshot.stageBased && record.trialStage > 0 ? api.trialStageLabel(record.trialStage) : "";
+  }
+
+  function rankDetails(record, stage, separator = " ") {
+    if (!snapshot.timeBased || !snapshot.stageBased) {
+      return [stage, record.server].filter(Boolean).map(esc).join(separator);
+    }
+    const server = record.server ? esc(record.server) : "";
+    return [
+      stage ? `<span class="t20-stage">${esc(stage)}</span>` : "",
+      server ? `<span class="t20-server" title="${server}">${server}</span>` : "",
+    ].filter(Boolean).join(" ");
+  }
+
   function showRankOverview(panel, records, rank, measure, metric) {
     const list = panel.querySelector(".t20-list");
     const targets = [panel.querySelector(".t20-hero"), ...list.children];
@@ -1154,11 +1169,11 @@
     const job = panel.querySelector(".t20-head h3").textContent;
     const rows = records.map((record, i) => {
       const name = record.nameHidden ? globalThis.NotMeterPrivateName.create(record, locale).outerHTML : esc(record.name);
-      const stage = snapshot.stageBased && record.trialStage > 0 ? api.trialStageLabel(record.trialStage) : "";
-      const detail = [stage, record.server].filter(Boolean).join(" · ");
+      const stage = rankStage(record);
+      const detail = rankDetails(record, stage, " · ");
       return `<button type="button" data-pick="${i}">
-        <span class="mono">${esc(rank(record))}</span><b>${name}</b><small>${esc(detail)}</small>
-        <strong class="mono">${stage ? `<i>${esc(stage)} · </i>` : ""}${esc(measure(record))}</strong></button>`;
+        <span class="mono">${esc(rank(record))}</span><b>${name}</b><small>${detail}</small>
+        <strong class="mono">${stage && !snapshot.timeBased ? `<i>${esc(stage)} · </i>` : ""}${esc(measure(record))}</strong></button>`;
     });
     const half = Math.ceil(rows.length / 2);
     dialog.innerHTML = `<div class="t20-map-head"><h3 id="t20-map-title">${esc(job)} TOP 20</h3><span>${esc(metric)}</span>
@@ -1248,8 +1263,7 @@
     const counts = bosses.map(boss => ({ ...boss, count: records.filter(record => record.boss === boss.index).length }));
     const bossName = record => bosses.find(boss => boss.index === record.boss)?.name || record.bossName || "";
     const bossTag = record => !merged || !bossName(record) ? "" : `<span class="t20-boss" title="${esc(bossName(record))}" style="--c:${bossColor(record.boss)}"><i></i>${esc(briefBoss(bossName(record)))}</span>`;
-    const meta = (record, duration) => [snapshot.stageBased && record.trialStage > 0 ? esc(api.trialStageLabel(record.trialStage)) : "",
-      esc(record.server), Number(record.cp) > 0
+    const meta = (record, duration) => [rankDetails(record, rankStage(record)), Number(record.cp) > 0
       ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "",
       duration ? filterIcon("time") + esc(duration) : ""].filter(Boolean).join(" ");
     const byTime = snapshot.timeBased && !byScore;

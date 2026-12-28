@@ -321,6 +321,31 @@
 .t20-map-cols b, .t20-map-cols small { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 .t20-map-cols b { font-weight: 655; }
 .t20-map-cols small { color: var(--quiet); font-size: 12px; }
+.t20-stage {
+  flex: none; display: inline-flex; justify-content: center; align-items: center;
+  min-width: 42px; height: 18px; padding-inline: 5px; border-radius: 5px;
+  background: color-mix(in srgb, var(--ice) 12%,transparent); color: var(--ice);
+  white-space: nowrap; font-size: 11.5px; font-weight: 680; line-height: 1;
+}
+.t20-server { font-weight: 600; white-space: normal; overflow-wrap: anywhere; color: var(--fg-2); }
+.t20-meta:has(.t20-stage), .t20-who small:has(.t20-stage), .t20-map-cols small:has(.t20-stage) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px;
+}
+.t20-hero:has(.t20-portrait) .t20-meta:has(.t20-stage) {
+  max-width: max(178px, 62%);
+}
+.t20-hero:has(.t20-stage) .t20-k:lang(ko) { word-break: keep-all; }
+.t20-list .t20-entry:has(.t20-stage) { row-gap: 0; }
+.t20-entry:has(.t20-stage) > :is(.rk, svg) { grid-row: 1 / 3; }
+.t20-entry:has(.t20-stage) .t20-who { display: contents; }
+.t20-entry:has(.t20-stage) .t20-identity { grid-area: 1 / 2 / 2 / 4; }
+.t20-entry:has(.t20-stage) .t20-dps { grid-row: 1; }
+.t20-entry:has(.t20-stage) small { grid-area: 2 / 2 / 3 / 5; }
+.t20-entry:has(.t20-stage) .t20-cp { margin-left: auto; }
+@container rankings (max-width: 359px) {
+  .t20-list .t20-who small:has(.t20-stage) { column-gap: 5px; font-size: 11px; }
+  .t20-who .t20-stage { min-width: 38px; padding-inline: 4px; font-size: 11px; }
+}
 @media (max-width: 640px) {
   .t20-map { width: calc(100vw - 16px); }
   .t20-map-head { padding: 10px 12px 10px 15px; }
@@ -329,6 +354,9 @@
   .t20-map-cols strong i { display: inline; font: 500 11px var(--sans); }
   .t20-map-cols button > span { font-size: 12px; }
   .t20-map-cols small { display: none; }
+  .t20-map-cols small:has(.t20-stage) { grid-row: 2; column-gap: 5px; font-size: 11px; }
+  .t20-map-cols button:has(.t20-stage) strong { grid-row: 3; }
+  .t20-map-cols button:has(.t20-stage) > span { grid-row: 1 / 4; }
 }
 @media (max-width: 430px), (min-width: 913px) and (max-width: 1216px) {
   .t20-foot .t20-start span { display: none; }
