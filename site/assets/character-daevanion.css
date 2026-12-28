@@ -1,3 +1,50 @@
+#character-daevanion .ct-head { position:relative; }
+#character-daevanion .ct-actions { gap:8px; }
+#character-daevanion .daev-copy {
+  display:inline-grid; justify-items:center; align-items:center;
+  padding-inline:14px; color:var(--bg); background:var(--fg); font-weight:700; border-color:transparent;
+}
+#character-daevanion .daev-copy::before {
+  content:attr(aria-label); grid-area:1/1; padding-inline-start:24px; visibility:hidden; pointer-events:none;
+}
+#character-daevanion .daev-copy > span { grid-area:1/1; display:inline-flex; align-items:center; gap:8px; text-align:center; }
+#character-daevanion .daev-copy svg { flex:none; stroke-width:2; }
+#character-daevanion .daev-copy:hover { background:white; }
+#character-daevanion .daev-copy[aria-busy=true] { background:var(--panel-2); color:var(--fg); border-color:var(--line-2); cursor:progress; }
+#character-daevanion .daev-copy[data-state=done] { color:var(--up); border-color:color-mix(in srgb,var(--up) 36%,transparent); background:color-mix(in srgb,var(--up) 10%,var(--panel)); }
+#character-daevanion .daev-feedback:not([hidden]) {
+  display:flex; align-items:flex-start; gap:12px; position:absolute; z-index:12;
+  top:calc(100% - 6px); right:var(--g); width:max-content; max-width:min(420px,calc(100% - 2 * var(--g)));
+  background:var(--panel-2); border:1px solid var(--line-2); border-radius:12px;
+  padding:14px 12px 14px 16px; box-shadow:0 20px 50px -10px rgba(0,0,0,.6);
+  font-size:13px; color:var(--fg); line-height:1.5; pointer-events:none;
+}
+#character-daevanion .daev-feedback .ct-ico { width:24px; height:24px; margin-top:-2px; flex:none; pointer-events:auto; }
+#character-daevanion .daev-feedback[data-state=error] { color:var(--dn); }
+#character-daevanion .daev-summary { color:var(--up); font-size:12.5px; font-weight:600; }
+#character-daevanion .daev-route { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+#character-daevanion .daev-route svg { color:var(--fg-3); stroke-width:1.8; }
+#character-daevanion .daev-route kbd {
+  font:600 11.5px/1.4 var(--mono); padding:2px 6px; border-radius:5px;
+  border:1px solid var(--line-2); color:var(--fg); background:var(--bg-2);
+}
+#character-daevanion .daev-code {
+  width:100%; min-height:144px; margin-top:12px; padding:12px; resize:vertical;
+  border:1px solid var(--line-2); border-radius:9px; background:var(--bg-2); color:var(--fg);
+  font:500 13px/1.6 var(--mono); overflow-wrap:anywhere;
+}
+@keyframes daev-copy-load { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:no-preference) {
+  #character-daevanion .daev-copy[aria-busy=true] svg { animation:daev-copy-load .8s linear infinite; }
+}
+@container screen (max-width:640px) {
+  #character-daevanion .ct-head { gap:12px; }
+  #character-daevanion .ct-hgroup { width:100%; justify-content:space-between; }
+  #character-daevanion .ct-actions { width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); }
+  #character-daevanion .ct-actions .ct-btn { height:auto; min-height:38px; padding:6px 8px; font-size:13px; gap:6px; white-space:normal; text-align:center; }
+  #character-daevanion .daev-feedback:not([hidden]) { right:var(--g); width:calc(100% - 2 * var(--g)); }
+  #character-daevanion .daev-message { flex:1; }
+}
 #character-daevanion .ct-stagebar,
 #character-daevanion .ct-only,
 #character-daevanion .ct-effectlead { display: flex; align-items: center; }

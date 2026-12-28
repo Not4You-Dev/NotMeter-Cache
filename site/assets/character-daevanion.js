@@ -79,11 +79,18 @@
     requestStarts = start.then(() => {}, () => {});
     return start.then(result => result.response);
   }
+  function boardKey(options, board) {
+    return `${identity(options)}:${options.locale}:${board.id}:${board.openNodeCount}:${board.totalNodeCount}`;
+  }
+  function cached(options, board) {
+    const saved = cache.get(boardKey(options,board));
+    return saved && Date.now() - saved.savedAt < ttl ? saved.data : null;
+  }
   async function load(options, boardId, refresh, shouldStart) {
-    const board = options.boards?.find(b => b.id === boardId);
-    const key = `${identity(options)}:${options.locale}:${boardId}:${board?.openNodeCount}:${board?.totalNodeCount}`;
-    const saved = cache.get(key);
-    if (!refresh && saved && Date.now() - saved.savedAt < ttl) return saved.data;
+    const board = options.boards?.find(b => b.id === boardId) || {id:boardId};
+    const key = boardKey(options,board);
+    const saved = cached(options,board);
+    if (!refresh && saved) return saved;
     if (pending.has(key)) return pending.get(key);
     const query = new URLSearchParams({region: options.region, globalRegion: options.globalRegion || '',
       serverId: options.profile.serverId, characterId: options.profile.characterId, boardId, lang: options.locale});
@@ -193,7 +200,22 @@
     'vi-VN':['Nút hoạt động','Mọi hiệu ứng','Tất cả','Tìm kỹ năng, chỉ số','Hiệu ứng bảng','Chỉ đã bật','Hiệu ứng các bảng','Tìm hiệu ứng','Xóa tìm kiếm','Bảng {b} · Nút hoạt động {n}'],
     'th-TH':['โหนดที่เปิด','เอฟเฟกต์ทั้งหมด','ทั้งหมด','ค้นหาสกิลหรือค่าสถานะ','เอฟเฟกต์บอร์ด','เฉพาะที่เปิด','เอฟเฟกต์ทุกบอร์ด','ค้นหาเอฟเฟกต์','ล้างการค้นหา','บอร์ด {b} · โหนดที่เปิด {n}']
   };
+  const presetLabels = {
+    ko: ['프리셋 코드 복사','준비 중','복사 완료','데바니온 최적화','불러오기','모든 주신의 활성 노드를 복사합니다.','활성 노드가 없습니다.','모든 주신의 정보를 확인할 수 없습니다. 캐릭터 정보를 새로고침한 뒤 다시 시도하세요.','아래 코드를 직접 복사해 주세요.'],
+    en: ['Copy preset code','Preparing','Copied','Daevanion optimizer','Import','Copy active nodes from all boards.','No active nodes.','Some boards could not be verified. Refresh the character and try again.','Copy the code below manually.'],
+    'zh-TW': ['複製預設代碼','準備中','已複製','守護力最佳化','匯入','複製所有主神面板的已啟用節點。','沒有已啟用的節點。','無法確認所有面板。請重新整理角色資訊後再試。','請手動複製以下代碼。'],
+    'ja-JP': ['プリセットコードをコピー','準備中','コピー済み','ディーヴァニオン最適化','読み込む','すべてのボードの有効ノードをコピーします。','有効なノードがありません。','一部のボードを確認できません。キャラクター情報を更新して再試行してください。','下のコードを手動でコピーしてください。'],
+    'de-DE': ['Vorlagencode kopieren','Wird erstellt','Kopiert','Daevanion-Optimierung','Importieren','Aktive Knoten aller Tafeln kopieren.','Keine aktiven Knoten.','Nicht alle Tafeln konnten geprüft werden. Aktualisiere die Charakterdaten und versuche es erneut.','Kopiere den folgenden Code manuell.'],
+    'fr-FR': ['Copier le code du préréglage','Préparation','Code copié','Optimisation de Daevanion','Importer','Copier les nœuds actifs de tous les plateaux.','Aucun nœud actif.','Certains plateaux sont indisponibles. Actualisez le personnage et réessayez.','Copiez le code ci-dessous manuellement.'],
+    'es-ES': ['Copiar código de ajuste','Preparando','Código copiado','Optimizador de Daevanion','Importar','Copiar los nodos activos de todos los tableros.','No hay nodos activos.','No se pudieron verificar todos los tableros. Actualiza el personaje y vuelve a intentarlo.','Copia el código de abajo manualmente.'],
+    'pt-BR': ['Copiar código da predefinição','Preparando','Código copiado','Otimizador de Daevanion','Importar','Copiar os nós ativos de todos os tabuleiros.','Não há nós ativos.','Não foi possível verificar todos os tabuleiros. Atualize o personagem e tente novamente.','Copie manualmente o código abaixo.'],
+    'ru-RU': ['Скопировать код пресета','Подготовка','Скопировано','Оптимизация Даэваниона','Импорт','Скопировать активные узлы всех полей.','Нет активных узлов.','Не удалось проверить все поля. Обновите данные персонажа и повторите попытку.','Скопируйте код ниже вручную.'],
+    vi: ['Sao chép mã cài sẵn','Đang tạo','Đã sao chép','Tối ưu Daevanion','Nhập','Sao chép các nút đang hoạt động trên mọi bảng.','Không có nút đang hoạt động.','Không thể kiểm tra tất cả các bảng. Hãy làm mới nhân vật rồi thử lại.','Hãy sao chép mã bên dưới theo cách thủ công.'],
+    'th-TH': ['คัดลอกรหัสพรีเซ็ต','กำลังเตรียม','คัดลอกแล้ว','ปรับแต่ง Daevanion','นำเข้า','คัดลอกโหนดที่เปิดใช้งานของทุกบอร์ด','ไม่มีโหนดที่เปิดใช้งาน','ไม่สามารถตรวจสอบทุกบอร์ดได้ โปรดรีเฟรชข้อมูลตัวละครแล้วลองอีกครั้ง','โปรดคัดลอกรหัสด้านล่างด้วยตนเอง']
+  };
   const paths = {
+    copy:'M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1',
+    loading:'M21 12a9 9 0 1 1-9-9',
     chart:'M5 21v-6 M12 21V3 M19 21V9', chevron:'m9 18 6-6-6-6',
     search:'M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM21 21l-4.34-4.34',
     close:'M18 6 6 18 M6 6l12 12', check:'M20 6 9 17l-5-5',
@@ -226,7 +248,7 @@
     const locale = words[options.locale] ? options.locale : 'en', w = words[locale], sw = searchWords[locale];
     const catalog = globalThis.NotMeterDaevanionCatalog?.[options.region === 'ww' ? 'ww' : 'kr']?.[locale];
     const section = element('section', 'character-section character-daevanion'); section.id = 'character-daevanion';
-    const title = catalog?.title || 'Daevanion', c = controls[options.locale] || controls.en;
+    const title = catalog?.title || 'Daevanion', c = controls[options.locale === 'vi' ? 'vi-VN' : options.locale] || controls.en;
     section.lang = options.locale || locale;
     const page = element('div', 'ct-page'), view = element('section','ct-dev');
     section.append(page); page.append(view);
@@ -247,7 +269,8 @@
     }
     let modal = null, disposed = false;
     const current = () => !disposed && section.isConnected;
-    activeBoardView = {signature, section, createdAt: Date.now(), close: () => { disposed = true; closeDialog(); }};
+    let clearPreset = () => {};
+    activeBoardView = {signature, section, createdAt: Date.now(), close: () => { disposed = true; clearPreset(); closeDialog(); }};
     if (!boards.length) { view.append(element('p','daev-empty ct-empty',w[14])); return section; }
     updateTotals(); titles.append(totals);
     const all = button(c[1],'ct-btn',showAll);
@@ -262,6 +285,7 @@
     let refreshOnOpen = false;
     activeBoardView.refresh = () => {
       if (!current()) return;
+      clearPreset();
       closeDialog();
       for (const id of cache.keys()) if (id.startsWith(key + ':')) cache.delete(id);
       const board = boards.find(b => b.id === boardId);
@@ -301,6 +325,128 @@
       modal = {el, content}; el.showModal();
       return modal;
     }
+    function presetControl() {
+      const [label, preparing, copied, optimizer, importLabel, hint, empty, unavailable, manual] =
+        presetLabels[options.locale === 'vi-VN' ? 'vi' : options.locale] || presetLabels[locale] || presetLabels.en;
+      const sources = boards.filter(b => Number(b.open) === 1 && Number(b.openNodeCount) > 0);
+      const count = sources.reduce((n, b) => n + Number(b.openNodeCount), 0);
+      const copy = button('', 'ct-btn daev-copy', save);
+      const feedback = element('div', 'daev-feedback'), message = element('div','daev-message');
+      const close = iconButton('close',w[10],reset,15);
+      let sequence = 0, timeout, ready;
+      copy.title = count ? hint : empty;
+      copy.setAttribute('aria-label', label);
+      feedback.hidden = true;
+      message.setAttribute('role','status');
+      feedback.append(message,close);
+      actions.append(copy);
+      heading.append(feedback);
+      section.addEventListener('keydown',e => { if (e.key === 'Escape' && !feedback.hidden) reset(); });
+      section.addEventListener('pointerdown',e => {
+        if (!feedback.hidden && !feedback.contains(e.target) && !copy.contains(e.target)) reset();
+      });
+      function caption(icon, text) {
+        const group = element('span','',text);
+        group.prepend(glyph(icon));
+        copy.replaceChildren(group);
+      }
+      function reset() {
+        clearTimeout(timeout);
+        feedback.hidden = true;
+        message.replaceChildren();
+        copy.removeAttribute('aria-busy');
+        copy.dataset.state = 'idle';
+        caption('copy',label);
+      }
+      function clear() {
+        sequence++;
+        ready = null;
+        reset();
+      }
+      function notice(error) {
+        reset();
+        if (error) {
+          feedback.dataset.state = 'error';
+          message.textContent = error;
+        } else {
+          copy.dataset.state = 'done';
+          caption('check',copied);
+          feedback.dataset.state = 'done';
+          const meta = c[9].replace('{b}', number(sources.length)).replace('{n}', number(count));
+          const route = element('div','daev-route');
+          route.append(element('span','',optimizer),glyph('chevron',14),element('strong','',importLabel),element('kbd','','Ctrl + V'));
+          message.append(element('div','daev-summary',copied+' · '+meta),route);
+        }
+        feedback.hidden = false;
+        timeout = setTimeout(reset, error ? 7500 : 5000);
+      }
+      function fallback(code) {
+        reset();
+        const popup = dialog(label), input = element('textarea','daev-code');
+        input.value = code;
+        input.readOnly = true;
+        input.spellcheck = false;
+        input.setAttribute('aria-label',label);
+        input.addEventListener('click',() => input.select());
+        popup.content.append(element('p','',manual),input);
+        input.focus();
+        input.select();
+      }
+      async function prepare(id, generation) {
+        const valid = () => current() && generation === sequence;
+        const queue = [...sources], loaded = [];
+        async function collect() {
+          while (queue.length && valid()) {
+            const b = queue.shift();
+            loaded.push(await load(localized,b.id,false,current));
+          }
+        }
+        await Promise.all([collect(),collect()]);
+        if (!valid()) return null;
+        return globalThis.NotMeterDaevanionPreset.encode(localized,id,loaded);
+      }
+      function codeForBoard() {
+        const selected = boardId || sources[0]?.id;
+        if (!ready || ready.id !== selected || Date.now() >= ready.expires) {
+          const entry = {id:selected, expires:Date.now()+ttl};
+          entry.promise = prepare(selected,sequence).then(code => {
+            entry.code = code;
+            return code;
+          }).catch(error => {
+            if (entry === ready) ready = null;
+            throw error;
+          });
+          ready = entry;
+        }
+        return ready;
+      }
+      async function save() {
+        if (copy.getAttribute('aria-busy') === 'true') return;
+        if (!count) return notice(empty);
+        reset();
+        const generation = sequence, valid = () => current() && generation === sequence && section.getClientRects().length;
+        copy.setAttribute('aria-busy','true');
+        caption('loading',preparing);
+        let code;
+        try {
+          const entry = codeForBoard();
+          code = entry.code || await entry.promise;
+          if (valid() && code) await navigator.clipboard.writeText(code);
+        } catch {
+          if (valid()) code ? fallback(code) : notice(unavailable);
+          else if (generation === sequence) reset();
+          return;
+        }
+        if (valid() && code) notice();
+        else if (generation === sequence) reset();
+      }
+      reset();
+      return {clear, warm() {
+        if (count && current() && !ready && sources.every(b => cached(localized,b))) void codeForBoard().promise.catch(() => {});
+      }};
+    }
+    const preset = presetControl();
+    clearPreset = preset.clear;
     function field(label, update) {
       const wrap = element('div','ct-field'), input = element('input');
       input.type = 'search'; input.placeholder = label;
@@ -712,6 +858,7 @@
     async function select(b, {refresh = false, reveal = true} = {}) {
       if (refreshOnOpen) { refresh = true; refreshOnOpen = false; }
       if (!refresh && boardId === b.id && (data?.boardId === b.id || panel.hasAttribute('aria-busy'))) return;
+      if (serial || refresh) clearPreset();
       dismissTooltip?.();
       boardId = b.id; selections.set(key, boardId);
       if (selections.size > 24) selections.delete(selections.keys().next().value);
@@ -741,8 +888,8 @@
         disposeViewport = draw(data,panel);
         if (!prefetchStarted) {
           prefetchStarted = true;
-          void prefetchBoards(localized, boards, b.id, current).catch(() => {});
-        }
+          void prefetchBoards(localized, boards, b.id, current).then(preset.warm).catch(() => {});
+        } else preset.warm();
       } catch {
         if (version !== serial || !current()) return;
         disposeViewport?.(); data = null;
