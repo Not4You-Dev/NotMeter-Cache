@@ -1610,14 +1610,10 @@
   }
 
   function renderCharacterRankings(data) {
-    const copy = currentCopy();
-    const global = currentOfficialRegion() === "ww";
-    const section = createSection(
-      "character-rankings", "", copy.rankingRecords,
-      global ? copy.rankingGlobalScopeNote : copy.rankingScopeNote);
-    section.querySelector(".character-section-kicker").remove();
-    section.querySelector(".character-section-head").append(node("div", "character-ranking-context"));
+    const section = node("section", "character-section");
+    section.id = "character-rankings";
     const body = node("div", "character-ranking-body");
+    body.dataset.job = data?.info?.profile?.className || "";
     const rankingKey = rankingProfileKey(data);
     if (state.rankingKey !== rankingKey) {
       state.rankingKey = rankingKey;
@@ -1629,7 +1625,6 @@
     }
     body.dataset.rankingKey = rankingKey;
     section.append(body);
-    if (!global) section.append(textNode("p", copy.rankingMetricNote, "character-ranking-footnote"));
     renderCharacterRankingBody(body);
 
     if (state.rankingStatus === "idle") startCharacterRankingLoad(data, rankingKey);
@@ -1686,36 +1681,15 @@
     const global = currentOfficialRegion() === "ww";
     const rankingRows = global ? selectCharacterRankingDisplayRows(state.rankingRows) : state.rankingRows;
     const cpIndex = globalThis.NotMeterGlobalCpRanking?.state.bundle?.index;
-    const scopeNote = body.parentElement?.querySelector(".character-section-head p");
     const unavailable = state.rankingStatus === "ready" && !rankingRows.length;
-    if (scopeNote) scopeNote.hidden = unavailable;
-    const footnote = body.parentElement?.querySelector(".character-ranking-footnote");
-    if (footnote) footnote.hidden = unavailable;
-    if (scopeNote) scopeNote.textContent = global && cpIndex
-      ? globalThis.NotMeterGlobalCpRanking.text(state.locale, "rules")
-      : global ? copy.rankingGlobalScopeNote : copy.rankingScopeNote;
     const currentGlobalWeek = cpIndex ? Date.now() / 1000 >= cpIndex.weekStart && Date.now() / 1000 < cpIndex.weekEnd
       : !global || globalThis.NotMeterGlobalRanking.isCurrentWeek();
     const commonTier = !global && state.rankingStatus === "ready" && state.rankingRows.length &&
       state.rankingRows.every(row => row.cpTierLabel && row.cpTierLabel === state.rankingRows[0].cpTierLabel)
       ? state.rankingRows[0].cpTierLabel : "";
-    const context = body.parentElement?.querySelector(".character-ranking-context");
-    if (context) {
-      context.replaceChildren();
-      context.hidden = unavailable;
-      if (commonTier) {
-        const tier = node("div", "character-ranking-cp");
-        const label = node("span");
-        label.append(textNode("small", copy.rankingCpBracket), textNode("strong", commonTier));
-        tier.append(createImage("./assets/combat-power.png", ""), label);
-        context.append(tier);
-      }
-      context.append(textNode("span", global ? cpIndex ? globalThis.NotMeterGlobalCpRanking.text(state.locale, "title")
-        : copy.globalRankingTitle : "TOP 20", "character-ranking-limit"));
-    }
+    const head = characterRankingHeader(copy, global, cpIndex, commonTier, body.dataset?.job, unavailable);
     if (unavailable) {
-      if (context) context.replaceChildren();
-      body.replaceChildren(renderCharacterRankingUnavailable(state.rankingAvailability?.overall));
+      body.replaceChildren(head, renderCharacterRankingUnavailable(state.rankingAvailability?.overall));
       return;
     }
     const periods = [["weekly", copy.rankingWeekly], ["allTime", copy.rankingAllTime]];
@@ -1747,13 +1721,14 @@
       });
       tabs.append(tab);
     }
+    head.append(tabs);
     const showState = message => {
       const panels = periods.map(([key]) => {
         const panel = createCharacterRankingPanel(key);
         panel.append(textNode("p", message, "character-ranking-state"));
         return panel;
       });
-      body.replaceChildren(tabs, ...panels);
+      body.replaceChildren(head, ...panels);
       syncCharacterRankingPeriod(body);
     };
     if (state.rankingStatus === "idle" || state.rankingStatus === "loading") {
@@ -1779,50 +1754,13 @@
         groups.append(period);
         continue;
       }
+      period.append(characterRankingColumns(copy));
       for (const dungeonRows of groupCharacterRankingRows(periodRows)) {
-        const first = dungeonRows[0];
-        const group = node("article", "character-ranking-dungeon");
-        const identity = node("header", "character-ranking-dungeon-heading");
-        const name = node("div", "character-ranking-dungeon-name");
-        const [title, mode] = splitCharacterRankingDungeonName(first.dungeonName);
-        name.append(textNode("h6", title));
-        if (mode) name.append(textNode("span", mode));
-        identity.append(characterRankingIcon(first.dungeonKey), name);
-        const list = node("div", "character-ranking-records");
-        for (const row of dungeonRows) {
-          const item = node("div", "character-ranking-row");
-          const rank = node("span", `character-ranking-rank character-ranking-rank-${row.rank}`);
-          const position = textNode("strong", String(row.rank));
-          position.prepend(textNode("small", "#"));
-          rank.setAttribute("aria-label", `${copy.rank} ${row.rank}`);
-          rank.append(position);
-          if (!commonTier && row.cpTierLabel) rank.append(textNode("span", row.cpTierLabel, "character-ranking-row-cp"));
-          const value = node("span", "character-ranking-result");
-          value.append(
-            textNode("strong", row.rankingValue > 0
-              ? row.rankingUnit === "s"
-                ? globalThis.NotMeterI18n.formatCombatTime(row.rankingValue, state.locale)
-                : formatNumber(Math.round(row.rankingValue))
-              : "—", `character-ranking-dps${row.rankingUnit === "s" ? " character-ranking-time" : ""}`),
-            textNode("small", row.rankingUnit === "s" ? "" : row.rankingUnit));
-          const button = characterCombatButton(row);
-          button.prepend(characterRankingIcon("detail"));
-          const boss = textNode("strong", row.bossName, "character-ranking-boss");
-          const stage = globalThis.NotMeterCharacterCombat.stageLabel(row, state.locale);
-          if (stage) boss.append(textNode("small", stage, "character-ranking-metric"));
-          const percent = global && globalThis.NotMeterGlobalRanking?.placementPercent?.(row, state.locale);
-          if (percent) boss.append(textNode("small", percent, "character-ranking-metric"));
-          if (!global && row.periodKey === "weekly" && row.rankingUnit !== "s")
-            boss.append(textNode("small", row.rankingUnit, "character-ranking-metric"));
-          item.append(rank, boss, value, button);
-          list.append(item);
-        }
-        group.append(identity, list);
-        period.append(group);
+        period.append(renderCharacterRankingDungeon(dungeonRows, commonTier, global, copy));
       }
       groups.append(period);
     }
-    body.replaceChildren(tabs, groups);
+    body.replaceChildren(head, groups);
     syncCharacterRankingPeriod(body);
   }
 
@@ -1909,29 +1847,202 @@
     return match ? [match[1].trim(), match[2].trim()] : [name, ""];
   }
 
-  function characterRankingIcon(key) {
-    if (key !== "detail") {
-      const image = node("img", "character-ranking-client-icon");
-      image.src = "./assets/client-ranking-menu.png";
-      image.alt = "";
-      image.setAttribute("aria-hidden", "true");
-      image.width = 36; image.height = 36;
-      return image;
+  function characterRankingHeader(copy, global, cpIndex, commonTier, job, unavailable) {
+    const head = node("header", "character-section-head");
+    const heading = node("div", "character-ranking-heading");
+    heading.append(textNode("h4", copy.rankingRecords));
+    const context = node("div", "character-ranking-context");
+    head.append(heading, context);
+    if (unavailable) {
+      context.hidden = true;
+      return head;
     }
-    const type = "detail";
+    const scope = global && cpIndex ? globalThis.NotMeterGlobalCpRanking.text(state.locale, "rules")
+      : global ? copy.rankingGlobalScopeNote : copy.rankingScopeNote;
+    const help = node("button", "character-ranking-help");
+    help.type = "button";
+    help.append(characterRankingIcon("info"));
+    const helpTitle = state.locale === "ko" ? "랭킹 집계 기준" : copy.rankingRecords;
+    help.setAttribute("aria-label", helpTitle);
+    help.setAttribute("aria-haspopup", "dialog");
+    const dialog = node("dialog", "character-ranking-info");
+    dialog.setAttribute("aria-label", helpTitle);
+    const content = node("div");
+    const close = node("button", "character-ranking-close");
+    close.type = "button";
+    close.setAttribute("aria-label", copy.snapshotClose);
+    close.append(characterRankingIcon("close"));
+    content.append(textNode("strong", helpTitle), close, textNode("p", scope));
+    if (!global) content.append(textNode("p", copy.rankingMetricNote));
+    dialog.append(content);
+    help.addEventListener("click", () => dialog.showModal());
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    heading.append(help, dialog);
+    if (job) {
+      const title = node("span", "character-ranking-job");
+      title.append(createImage(jobIcon(job), ""), textNode("b", localizeOfficialText(job)));
+      context.append(title);
+    }
+    if (commonTier) {
+      const tier = node("span", "character-ranking-cp");
+      tier.setAttribute("title", copy.rankingCpBracket);
+      tier.append(createImage("./assets/combat-power.png", ""), textNode("small", "CP"),
+        textNode("b", commonTier, "character-ranking-number"));
+      context.append(tier);
+    }
+    const limit = global ? cpIndex ? globalThis.NotMeterGlobalCpRanking.text(state.locale, "title")
+      : copy.globalRankingTitle : "TOP 20";
+    const label = textNode("span", limit, "character-ranking-limit");
+    if (!global) label.replaceChildren(textNode("span", "TOP"), textNode("b", "20", "character-ranking-number"));
+    context.append(label);
+    return head;
+  }
+
+  function characterRankingColumns(copy) {
+    const columns = node("div", "character-ranking-columns");
+    const ko = state.locale === "ko";
+    const action = node("span");
+    action.append(characterRankingIcon("chart"), textNode("span", ko
+      ? "기록을 누르면 전투 상세가 열립니다." : globalThis.NotMeterCharacterCombat.copy(state.locale).detail));
+    columns.append(textNode("span", copy.dungeon), textNode("span", copy.boss),
+      textNode("span", ko ? "순위 및 기록" : copy.rank), action);
+    return columns;
+  }
+
+  function characterRankingMap(key) {
+    if (/^(?:global-)?nightmare-/.test(key)) return "BossChallenge";
+    if (/^urugugu-fanaticism/.test(key)) return "UruguguFanaticism";
+    switch (key) {
+      case "training-dummy-60s":
+      case "global-training-dummy-60s": return "LegionHideout";
+      case "sorrow-snowfield-normal":
+      case "sorrow-snowfield-hard": return "FrozenLament";
+      case "arcanis-normal":
+      case "arcanis-normal-solo":
+      case "arcanis-hard":
+      case "arcanis-hard-solo": return "VoidArkanis";
+      case "fire-temple-trial":
+      case "fire-temple-trial-24":
+      case "global-fire-temple-hard": return "FireTemple";
+      case "frostwind-canyon-3": return "FrostValley";
+      case "eracus-ruins-3": return "EracusRuins";
+      case "noiran-legacy-4": return "LegacyNoiran";
+      case "abyss-horn-4": return "FafniteGully";
+      case "deus-research-hard": return "BlasphemyLab";
+      case "fallen-deva-hard": return "DaevaCitadel";
+      case "musphel-hard": return "MusphelGrail";
+      case "bakron-trial":
+      case "global-bakron-hard": return "BakronIsland";
+      case "global-dramata-normal":
+      case "global-dramata-hard": return "DeadDramataNest";
+      case "global-cradle-normal":
+      case "global-cradle-hard": return "CradleNihility";
+      case "global-erosion-purifier": return "ErosionPurifier";
+      case "global-ferocious-horn-hard": return "HornCave";
+      case "global-draupnir-hard": return "Draupnir";
+      case "global-krao-hard": return "KraoCave";
+      case "global-urugugu-hard": return "UruguguCanyon";
+      case "global-rudra-normal":
+      case "global-rudra-hard": return "ReforgedAbyss";
+      case "global-sunken-temple-1":
+      case "global-sunken-temple-2":
+      case "global-sunken-temple-3": return "SunkenTemple";
+      case "global-deus-4": return "DeusCenter";
+      case "global-arkanis-4": return "Arkanis";
+    }
+  }
+
+  function renderCharacterRankingDungeon(dungeonRows, commonTier, global, copy) {
+    const first = dungeonRows[0];
+    const group = node("article", "character-ranking-dungeon");
+    const identity = node("header", "character-ranking-dungeon-heading");
+    const map = characterRankingMap(first.dungeonKey);
+    if (map) {
+      const art = node("span", "character-ranking-landscape");
+      const image = createImage(`./assets/ranking-maps/${map}.webp`, "");
+      image.className = "character-ranking-banner";
+      image.setAttribute("data-map", map);
+      art.append(image);
+      identity.append(art);
+    }
+    const name = node("div", "character-ranking-dungeon-name");
+    let [title, mode] = splitCharacterRankingDungeonName(first.dungeonName);
+    const stageLabel = row => globalThis.NotMeterCharacterCombat.stageLabel(row, state.locale);
+    const stage = stageLabel(first);
+    const commonStage = stage && dungeonRows.every(row => stageLabel(row) === stage);
+    if (commonStage) mode = stage;
+    if (first.dungeonKey?.startsWith("nightmare-") && state.locale === "ko" && title.startsWith("악몽")) title = "악몽";
+    name.append(textNode("h6", title));
+    if (mode) name.append(textNode("small", mode));
+    identity.append(name);
+    const list = node("div", "character-ranking-records");
+    const lines = new Map();
+    for (const row of dungeonRows) {
+      const key = JSON.stringify([row.bossIndex, row.bossName, stageLabel(row), row.cpTierLabel]);
+      let line = lines.get(key);
+      if (!line || line.units.has(row.rankingUnit) || line.units.size >= 2) {
+        const entry = node("div", "character-ranking-line");
+        const boss = textNode("strong", row.bossName, "character-ranking-boss");
+        if (!commonStage && stageLabel(row)) boss.append(textNode("small", stageLabel(row), "character-ranking-metric"));
+        const pair = node("div", "character-ranking-pair");
+        entry.append(boss, pair);
+        list.append(entry);
+        line = { pair, units: new Set() };
+        lines.set(key, line);
+      }
+      line.units.add(row.rankingUnit);
+      const item = characterCombatButton(row);
+      item.className += " character-ranking-row";
+      const rank = node("span", `character-ranking-rank character-ranking-rank-${row.rank}`);
+      const position = textNode("strong", String(row.rank), "character-ranking-number");
+      if (state.locale === "ko") position.append(textNode("small", "위"));
+      else position.prepend(textNode("small", "#"));
+      rank.setAttribute("aria-label", `${copy.rank} ${row.rank}`);
+      rank.append(position);
+      if (!commonTier && row.cpTierLabel) rank.append(textNode("span", row.cpTierLabel, "character-ranking-row-cp"));
+      const percent = global && globalThis.NotMeterGlobalRanking?.placementPercent?.(row, state.locale);
+      if (percent) rank.append(textNode("span", percent, "character-ranking-metric"));
+      const result = node("span", "character-ranking-result");
+      const timed = row.rankingUnit === "s";
+      const text = !(row.rankingValue > 0) ? "—" : timed
+        ? globalThis.NotMeterI18n.formatCombatTime(row.rankingValue, state.locale)
+        : formatNumber(Math.round(row.rankingValue));
+      const value = textNode("strong", text, `character-ranking-dps character-ranking-number${timed ? " character-ranking-time" : ""}`);
+      if (timed && state.locale === "ko" && row.rankingValue > 0) {
+        value.replaceChildren(...text.split(/([분초])/u).filter(Boolean).map(part =>
+          textNode(part === "분" || part === "초" ? "em" : "span", part)));
+      }
+      const unit = timed ? state.locale === "ko" ? "처치시간" : "" : row.rankingUnit;
+      result.append(value, textNode("small", unit));
+      item.setAttribute("data-rank-color", row.rank <= 5 ? "gold" : row.rank <= 10 ? "sky" : row.rank <= 20 ? "purple" : "neutral");
+      item.setAttribute("aria-label", [item.getAttribute("aria-label"), row.dungeonName, stageLabel(row),
+        position.textContent, text, unit, row.cpTierLabel, percent].filter(Boolean).join(" · "));
+      item.replaceChildren(rank, result, characterRankingIcon("detail"));
+      line.pair.append(item);
+    }
+    group.append(identity, list);
+    return group;
+  }
+
+  function characterRankingIcon(key) {
     const paths = {
-      detail: "M5 3h10l4 4v14H5zM14 3v5h5M8 16h2v2H8zm4-3h2v5h-2zm4-2h1v7h-1z",
+      detail: "m9 18 6-6-6-6",
+      chart: "M5 21v-8M12 21V3M19 21V9",
+      info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-4M12 8h.01",
+      close: "m6 6 12 12M6 18 18 6",
     };
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 26");
-    svg.setAttribute("class", `character-ranking-icon character-ranking-icon-${type}`);
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", `character-ranking-icon character-ranking-icon-${key}`);
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", paths[type]);
+    path.setAttribute("d", paths[key]);
     svg.append(path);
     return svg;
   }
+
 
   function resolvePveCombatPower(data) {
     const currentType = normalizeLoadoutType(data?.currentLoadoutType);

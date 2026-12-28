@@ -106,31 +106,6 @@
 .character-hero .character-profile-refresh-button:disabled { background: #2c353f; color: #d0d9e4; box-shadow: inset 0 0 0 1px #465260; }
 .character-hero :is(button, a):focus-visible { outline-color: var(--cg-accent) !important; }
 
-#character-rankings { background: var(--cg-base); border-color: var(--cg-line); border-radius: 7px; color: var(--cg-text); }
-#character-rankings .character-section-head { background: var(--cg-panel); border-color: var(--cg-line); }
-#character-rankings .character-section-head h4 { color: var(--cg-text); font-weight: 700; }
-#character-rankings :is(.character-section-head p, .character-ranking-cp small, .character-ranking-dungeon-name > span, .character-ranking-row-cp, .character-ranking-footnote, .character-ranking-state) { color: var(--cg-muted); }
-#character-rankings .character-ranking-cp strong { color: var(--cg-text); }
-#character-rankings .character-ranking-limit { border-color: var(--cg-line); color: var(--cg-secondary); font-weight: 600; }
-#character-rankings .character-ranking-tab { background: var(--cg-panel); border-color: var(--cg-line); border-radius: 6px; color: var(--cg-secondary); box-shadow: none; }
-#character-rankings .character-ranking-tab:hover { background: var(--cg-tile); border-color: var(--cg-accent); color: var(--cg-text); }
-#character-rankings .character-ranking-tab[aria-selected="true"] { background: var(--cg-selected); border-color: var(--cg-selected-line); color: var(--cg-text); }
-#character-rankings .character-ranking-tab-count { color: var(--cg-muted); }
-#character-rankings .character-ranking-tab[aria-selected="true"] :is(.character-ranking-tab-count, .character-ranking-tab-status) { color: var(--cg-text); }
-#character-rankings :is(.character-ranking-tab, .character-ranking-period, .character-combat-button):focus-visible { outline-color: var(--cg-accent) !important; }
-#character-rankings .character-ranking-dungeon,
-#character-rankings .character-ranking-period-weekly .character-ranking-dungeon { border-color: var(--cg-line); }
-#character-rankings .character-ranking-dungeon-name h6 { color: var(--cg-text); }
-#character-rankings .character-ranking-icon { color: var(--cg-muted); }
-#character-rankings .character-ranking-records { border-color: var(--cg-line-soft); }
-#character-rankings .character-ranking-row { color: var(--cg-text); border-color: var(--cg-line-soft); }
-#character-rankings .character-ranking-rank:not(:is(.character-ranking-rank-1, .character-ranking-rank-2, .character-ranking-rank-3)) strong { color: var(--cg-secondary); }
-#character-rankings .character-ranking-rank strong > small { color: var(--cg-muted); }
-#character-rankings .character-ranking-dps { color: var(--cg-text); }
-#character-rankings .character-ranking-result > small { color: var(--cg-muted); }
-#character-rankings .character-combat-button { background: var(--cg-panel); border-color: var(--cg-line); border-radius: 3px; color: var(--cg-secondary); box-shadow: none; }
-#character-rankings .character-combat-button:hover { background: var(--cg-tile); border-color: var(--cg-accent); color: var(--cg-text); }
-
 .character-tabs .character-section {
   background: var(--cg-base);
   border-color: var(--cg-line);
