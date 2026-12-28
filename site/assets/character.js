@@ -2856,7 +2856,6 @@
       enhanceText: `+${number(item.enchantLevel)}`,
       exceedLevel: Math.max(0, Math.trunc(number(item.exceedLevel))),
       slotName: equipmentSlot(item),
-      additional: stats(detail.surpassStats),
       soul, stones, gods,
     };
   }

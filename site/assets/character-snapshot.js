@@ -117,11 +117,9 @@
         ctx.font = `700 20px ${CARD_FONT}`;
         const title = gearLines(ctx, item.name, CARD_WIDTH - 111 - (item.exceedLevel ? 31 : 0) - ctx.measureText(item.enhanceText).width);
         const heading = (options ? 80 : 71) + Math.max(0, title.length - 1) * 24;
-        ctx.font = `550 16px ${CARD_FONT}`;
-        const additional = item.additional.flatMap(stat => gearLines(ctx, stat.name + " " + stat.value, CARD_WIDTH - 36));
-        return { item, title, heading, additional, left, right, options };
+        return { item, title, heading, left, right, options };
       });
-      const head = Math.max(...cards.map(card => card.heading + card.additional.length * 22));
+      const head = Math.max(...cards.map(card => card.heading));
       const body = Math.max(...cards.map(card => card.options));
       const height = head + (body ? body + 54 : 0);
       rows.push({ cards, y, height, head });
@@ -274,7 +272,6 @@
     if (item.exceedLevel) drawEquipmentExceedMark(ctx, textX + 4, center - 9, item.exceedLevel);
     const nameX = gearText(ctx, item.enhanceText, textX + (item.exceedLevel ? 31 : 0), center, options ? 20 : 18, 760, color, 58) + 6;
     title.forEach((line, j) => gearText(ctx, line, nameX, center + j * 24, options ? 20 : 18, 690, color, end - nameX));
-    card.additional.forEach((line, j) => gearText(ctx, line, x + 18, y + card.heading + 6 + j * 22, 16, 550, "#c4cfdc", width - 36));
     if (!options) return;
     ctx.fillStyle = "#2c3643";
     ctx.fillRect(x, y + head, width, 1);
