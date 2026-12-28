@@ -2601,7 +2601,7 @@
       const name = source ? terms?.translate(source, "set", "arcana") || localizeOfficialText(source)
         : localizedItem(group.item);
       const tiers = [...group.tiers].sort(([a], [b]) => a - b).map(([degree, lines]) => ({
-        active: degree <= count, label: (terms?.ui.pieces || "{0}").replace("{0}", degree), effect: [...lines].join(" · "),
+        degree, active: degree <= count, label: (terms?.ui.pieces || "{0}").replace("{0}", degree), effect: [...lines].join(" · "),
       }));
       const members = forArcana ? items.filter(item => group.members.includes(item) ||
         (!details[item.slotPos]?.set && group.ids.has(number(item.id || item.itemId || details[item.slotPos]?.id)))) : group.members;
@@ -3060,7 +3060,7 @@
       const image = node("img");
       image.alt = character + " · " + options.label;
       image.src = url;
-      if (options.renderer === "createBlob") appendEquipmentPreview(preview, image);
+      if (options.renderer === "createBlob" || options.renderer === "createArcanaBlob") appendEquipmentPreview(preview, image);
       else preview.append(image);
       download.href = url;
       download.hidden = false;
@@ -3135,6 +3135,33 @@
     };
   }
 
+  const arcanaSheetTerms = {
+    ko: ["장착 카드", "스킬 총레벨", "총레벨", "기본", "강화", "합계", "미발동", "{tier}까지 {count}장"],
+    en: ["Cards", "Skill levels", "Total", "Base", "Bonus", "Total", "Inactive", "{count} more for {tier}"],
+    "zh-TW": ["裝備卡片", "技能總等級", "總等級", "基本", "強化", "合計", "未啟用", "距{tier}還差 {count} 張"],
+    "ja-JP": ["装着カード", "スキル合計", "合計", "基本", "強化", "合計", "未発動", "{tier}まであと{count}枚"],
+    "de-DE": ["Karten", "Skillstufen", "Gesamt", "Basis", "Bonus", "Summe", "Inaktiv", "Noch {count} für {tier}"],
+    "fr-FR": ["Cartes", "Niv. de compétence", "Total", "Base", "Bonus", "Total", "Inactif", "Encore {count} pour {tier}"],
+    "es-ES": ["Cartas", "Niveles de habilidad", "Total", "Base", "Mejora", "Total", "Inactivo", "Faltan {count} para {tier}"],
+    "pt-BR": ["Cartas", "Níveis de habilidade", "Total", "Base", "Bônus", "Total", "Inativo", "Faltam {count} para {tier}"],
+    "ru-RU": ["Карты", "Уровни умений", "Всего", "База", "Бонус", "Итого", "Неактивно", "До {tier} не хватает {count}"],
+    vi: ["Thẻ", "Cấp kỹ năng", "Tổng", "Gốc", "Thêm", "Tổng", "Chưa kích hoạt", "Cần thêm {count} cho {tier}"],
+  };
+
+  function arcanaSheetSets(items, details, inactive, remaining, countLabel) {
+    return renderSetSummary(items, details, true).map(set => {
+      const name = tier => state.locale === "ko" ? `${tier.degree}세트` : tier.label;
+      const tiers = set.tiers.filter(tier => tier.active).map(tier => ({
+        label: name(tier), effect: tier.effect,
+      }));
+      if (!tiers.length && set.tiers.length) {
+        const next = set.tiers[0];
+        tiers.push({ label: inactive, effect: remaining.replace("{tier}", name(next)).replace("{count}", next.degree - set.count) });
+      }
+      return { name: set.name, countText: countLabel.replace("{value}", set.count), tiers };
+    });
+  }
+
   function buildArcanaSnapshotModel() {
     const copy = currentCopy();
     const loadoutView = resolveLoadoutView(state.profile);
@@ -3145,10 +3172,19 @@
       .sort((left, right) => Number(left.slotPos) - Number(right.slotPos));
     const details = visibleData?.itemDetails || {};
     const skillTotals = collectArcanaSkillTotals(arcana, details);
+    const [cards, level, total, base, bonus, sum, inactive, remaining] = arcanaSheetTerms[state.locale] || arcanaSheetTerms.en;
+    const gallery = arcanaGalleryCopy[state.locale] || arcanaGalleryCopy.en;
+    const stats = collectArcanaStatTotals(arcana, details);
+    const stamp = new Date(visibleData?.fetchedAt);
     return {
       ...buildCharacterSnapshotHeader(visibleData, loadoutView.type, copy.snapshotArcanaKicker),
+      background: safeImageUrl("./assets/backgrounds/sanctuary.webp"),
+      divineIcons: safeImageUrl("./assets/character-divine-stat-icons.webp"),
+      stamp: visibleData?.fetchedAt && Number.isFinite(stamp.getTime())
+        ? new Intl.DateTimeFormat(state.locale, { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit",
+          day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(stamp) + " KST" : "—",
       headerMetric: {
-        label: copy.snapshotArcanaGrandTotal,
+        label: level,
         valueText: `+${formatNumber(skillTotals.reduce((sum, row) => sum + row.level, 0))}`,
       },
       skillTotals: skillTotals.map(row => ({
@@ -3156,20 +3192,19 @@
         icon: safeImageUrl(row.icon),
         valueText: copy.soulSkillLevel.replace("{value}", row.level),
       })),
-      statTotals: collectArcanaStatTotals(arcana, details),
+      statTotals: stats.filter(row => DIVINE_STAT_TYPES.has(row.id)),
+      sharedStats: stats.filter(row => !DIVINE_STAT_TYPES.has(row.id) && row.count > 1),
+      sets: arcanaSheetSets(arcana, details, inactive, remaining, gallery[6]),
       cards: arcana.map(item => buildArcanaSnapshotItem(item, details[String(item.slotPos)] || {})),
       labels: {
-        snapshotKicker: copy.snapshotArcanaKicker,
-        combatPower: copy.combatPower,
+        title: copy.arcanaSnapshot,
         itemLevel: copy.itemLevel,
-        skillTotals: copy.snapshotArcanaSkills,
-        skillTotalsNote: copy.snapshotArcanaSkillsNote,
+        skillTotals: gallery[2],
+        divine: state.locale === "ko" ? "주신 스탯 합계" : copy.divineStats,
         statTotals: copy.snapshotArcanaStats,
-        statTotalsNote: copy.snapshotArcanaStatsNote,
-        cards: copy.arcana,
-        cardCount: copy.arcanaCards.replace("{value}", arcana.length),
+        cards, total, base, bonus, sum, stats: copy.stats,
+        count: state.locale === "ko" ? "{value}종" : "{value}",
         none: copy.none,
-        footer: copy.snapshotFooter.replace("{loadout}", loadoutView.type || copy.currentLoadout),
       },
     };
   }
@@ -3213,7 +3248,7 @@
         const unit = `${stat?.value ?? ""}${stat?.extra ?? ""}`.includes("%") ? "%" : "";
         if (!name || (!base && !extra)) continue;
         const key = `${combined || stat?.id || name}|${unit}`;
-        const current = totals.get(key) || { name, unit, base: 0, extra: 0, count: 0 };
+        const current = totals.get(key) || { id: combined || stat?.id, name, unit, base: 0, extra: 0, count: 0 };
         current.base += base;
         current.extra += extra;
         current.count += 1;
@@ -3234,16 +3269,25 @@
             : copy.snapshotArcanaStatCards.replace("{value}", row.count),
         };
       })
-      .sort((left, right) => right.base + right.extra - left.base - left.extra ||
-        left.name.localeCompare(right.name, "ko"));
+      .sort((left, right) => right.base + right.extra - left.base - left.extra);
   }
 
   function buildArcanaSnapshotItem(item, detail) {
     const stats = [
       ...(Array.isArray(detail.mainStats) ? detail.mainStats : []),
       ...(Array.isArray(detail.subStats) ? detail.subStats : []),
-    ].map(statParts).filter(stat => stat.name || stat.value)
-      .map(stat => `${stat.name} ${stat.value}`.trim());
+    ].filter(Boolean).map(stat => {
+      const base = snapshotNumericValue(stat.value);
+      const extra = snapshotNumericValue(stat.extra);
+      const unit = `${stat.value ?? ""}${stat.extra ?? ""}`.includes("%") ? "%" : "";
+      return {
+        id: stat.id, name: statParts(stat).name,
+        baseText: snapshotPlainValue(base, unit),
+        extraText: extra ? snapshotSignedValue(extra, unit) : "",
+        totalText: snapshotPlainValue(base + extra, unit),
+        valueText: snapshotSignedValue(base + extra, unit),
+      };
+    }).filter(stat => stat.name);
     const skills = (Array.isArray(detail.subSkills) ? detail.subSkills : []).map(skill => ({
       name: localizeOfficialText(skill.name, skill.id) || "—",
       icon: safeImageUrl(characterSkillIcon(skill)),
@@ -3251,10 +3295,9 @@
     }));
     return {
       name: localizedItem(item) || "—",
-      icon: safeImageUrl(item.icon),
-      grade: String(item.grade || "Common"),
+      icon: safeImageUrl(item.icon || detail.icon),
+      slot: number(String(item.slotPosName || "").replace(/^Arcana/i, "")) || number(item.slotPos) - 40,
       enhanceText: `+${number(item.enchantLevel)}`,
-      slotText: String(item.slotPosName || "").replace(/^Arcana/i, `${currentCopy().arcana} `),
       stats,
       skills,
     };

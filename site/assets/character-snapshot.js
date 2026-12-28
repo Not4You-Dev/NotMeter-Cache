@@ -5,11 +5,9 @@
   const SIDE = 48;
   const COLUMN_GAP = 16;
   const ITEM_GAP = 6;
-  const SUMMARY_CELL_COLUMNS = 3;
   const SKILL_GROUP_COUNT = 3;
   const SKILL_ROW_HEIGHT = 54;
   const ARCANA_COLUMN_COUNT = 5;
-  const ARCANA_CARD_HEIGHT = 228;
   const FONT_FAMILY = '"Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif';
   const GRADE_COLORS = Object.freeze({
     Common: "#d8e0e4", Rare: "#67ca70", Legend: "#59a9e8",
@@ -165,19 +163,19 @@
     return { rows, notes, count, totals, top, height: y + 71 };
   }
 
-  function drawSnapshotPower(ctx, model, images, right, center) {
+  function drawSnapshotPower(ctx, model, images, right, center, size = 27, edge = 24) {
     const icon = images.get(model.combatPowerIcon);
     const value = model.combatPowerText || "—";
     ctx.save();
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.font = `720 27px ${NUMBER_FONT}`;
+    ctx.font = `720 ${size}px ${NUMBER_FONT}`;
     ctx.fillStyle = "#6cece4";
     ctx.fillText(value, right, center, 160);
     let left = right - Math.min(160, ctx.measureText(value).width);
     if (icon) {
-      left -= 32;
-      ctx.drawImage(icon, left, center - 12, 24, 24);
+      left -= edge + 8;
+      ctx.drawImage(icon, left, center - edge / 2, edge, edge);
     } else {
       ctx.font = `700 17px ${CARD_FONT}`;
       ctx.fillText("CP", left - 8, center);
@@ -377,27 +375,339 @@
     return canvasBlob(canvas);
   }
 
+  const ARCANA_WIDTH = 1840;
+  const ARCANA_PAD = 24;
+  const ARCANA_GAP = 14;
+  const ARCANA_AREA = ARCANA_WIDTH - ARCANA_PAD * 2;
+  const ARCANA_CARD_WIDTH = (ARCANA_AREA - (ARCANA_COLUMN_COUNT - 1) * ARCANA_GAP) / ARCANA_COLUMN_COUNT;
+  const ARCANA_CROPS = [.32, .34, .48, .57, .48, .25, .24, .4, .53, .56];
+  const ARCANA_SIGILS = ["Justice", "Freedom", "Illusion", "Life", "Time",
+    "Destruction", "Death", "Wisdom", "Destiny", "Space"];
+  const ARCANA_FG = "#edf2f9", ARCANA_SOFT = "#d4deeb", ARCANA_MUTED = "#a0afc2";
+  const ARCANA_MINT = "#71e4ec", ARCANA_GOLD = "#ffce78", ARCANA_LINE = "#303944";
+
   async function createArcanaBlob(model) {
-    if (!model || !Array.isArray(model.cards)) throw new Error("Invalid Arcana snapshot model");
-    const skillRows = Math.max(1, Math.ceil((model.skillTotals?.length || 0) / SUMMARY_CELL_COLUMNS));
-    const statRows = Math.max(1, Math.ceil((model.statTotals?.length || 0) / SUMMARY_CELL_COLUMNS));
-    const summaryHeight = 68 + Math.max(skillRows, statRows) * 48;
-    const cardRows = Math.max(1, Math.ceil(model.cards.length / ARCANA_COLUMN_COUNT));
-    const cardAreaHeight = 50 + cardRows * ARCANA_CARD_HEIGHT + Math.max(0, cardRows - 1) * 10;
-    const height = 194 + summaryHeight + 22 + cardAreaHeight + 64;
+    if (!Array.isArray(model?.cards)) throw new Error("Invalid Arcana snapshot model");
+    const [images] = await Promise.all([loadArcanaImages(model), document.fonts?.ready]);
     const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = height;
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Canvas is unavailable");
-
-    const images = await loadArcanaImages(model);
-    drawBackground(context, height);
-    drawHeader(context, model, images);
-    drawArcanaSummaryPanels(context, model, summaryHeight, images);
-    drawArcanaCards(context, model, summaryHeight, images);
-    drawFooter(context, model, height);
+    const layout = layoutArcana(context, model);
+    const scale = Math.min(2, 4095 / layout.height, Math.sqrt(14500000 / (ARCANA_WIDTH * layout.height)));
+    canvas.width = Math.ceil(ARCANA_WIDTH * scale);
+    canvas.height = Math.ceil(layout.height * scale);
+    context.scale(scale, scale);
+    context.textBaseline = "middle";
+    context.fillStyle = "#0b1015";
+    context.fillRect(0, 0, ARCANA_WIDTH + 1, layout.height + 1);
+    drawArcanaHeader(context, model, images);
+    drawArcanaCards(context, model, layout, images);
+    drawArcanaTotals(context, model, layout, images);
+    drawArcanaSets(context, layout);
+    const mark = images.get(model.brandIcon);
+    const y = layout.height - 30;
+    if (mark) drawImageCover(context, mark, ARCANA_PAD, y - 13, 26, 26, 6);
+    const end = gearText(context, "NotMeter", ARCANA_PAD + 34, y, 19, 820, ARCANA_SOFT, 135);
+    gearText(context, "notmeter.com", end + 18, y, 16, 560, ARCANA_MUTED, 180);
+    arcanaRight(context, model.stamp, ARCANA_WIDTH - ARCANA_PAD, y, 15, ARCANA_MUTED, 520);
     return canvasBlob(canvas);
+  }
+
+  function drawArcanaSkill(ctx, images, skill, value, left, right, y, summary) {
+    const icon = images.get(skill.icon);
+    if (icon) drawImageCover(ctx, icon, left, y - 14, 28, 28, 6);
+    const end = arcanaRight(ctx, value, right, y, summary ? 18 : 19, ARCANA_MINT, 58);
+    gearText(ctx, skill.name, left + 38, y, summary ? 17 : 18, 640, ARCANA_SOFT, end - left - 46);
+  }
+
+  function drawArcanaDivine(ctx, atlas, stat, left, right, y, detail) {
+    const size = detail ? 28 : 34;
+    const index = ARCANA_SIGILS.indexOf(stat.id);
+    if (index >= 0 && atlas) {
+      const cell = atlas.naturalWidth / 5;
+      ctx.drawImage(atlas, (index % 5) * cell, Math.floor(index / 5) * cell, cell, cell,
+        left, y - size / 2, size, size);
+      left += size + (detail ? 8 : 11);
+    }
+    let end = arcanaRight(ctx, stat.valueText, right, y, detail ? 19 : 20, ARCANA_GOLD, 86) - 10;
+    if (detail && stat.extraText) {
+      arcanaRule(ctx, end, y - 12, 1, 24, "#ffffff26");
+      const formula = stat.baseText + " " + stat.extraText.replace(/^([+-])/, "$1 ");
+      end = arcanaRight(ctx, formula, end - 12, y, 15, ARCANA_MUTED, 114, NUMBER_FONT, 570) - 9;
+    }
+    const parts = stat.name.match(/^(.+?)\s*[\[［](.+)[\]］]$/);
+    const split = parts ? Math.min(78, (end - left) * .44) : end - left;
+    const next = gearText(ctx, parts ? parts[1] : stat.name, left, y, detail ? 17 : 18, 700, ARCANA_FG, split);
+    if (parts) gearText(ctx, parts[2], next + 7, y, 15, 550, ARCANA_MUTED, end - next - 7);
+  }
+
+  function drawArcanaTotals(ctx, model, layout, images) {
+    for (const { label, items, columns, skill, y } of layout.sections) {
+      const title = gearText(ctx, label, ARCANA_PAD, y + 13, 22, 780, ARCANA_FG, 420);
+      const count = model.labels.count.replace("{value}", items.length);
+      const start = gearText(ctx, count, title + 11, y + 13, 16, 600, ARCANA_MUTED, 100) + 17;
+      let end = ARCANA_WIDTH - ARCANA_PAD;
+      if (skill) {
+        end = arcanaRight(ctx, model.labels.total + " " + model.headerMetric.valueText, end, y + 13,
+          16, ARCANA_MUTED, 260, CARD_FONT, 600) - 17;
+      }
+      arcanaRule(ctx, start, y + 13, end - start);
+      const gap = skill ? 30 : 32;
+      const pitch = (ARCANA_AREA + gap) / columns;
+      items.forEach((item, i) => {
+        const col = i % columns;
+        const x = ARCANA_PAD + col * pitch;
+        const cy = y + 37 + Math.floor(i / columns) * (skill ? 42 : 40) + (skill ? 18.5 : 20);
+        if (skill) drawArcanaSkill(ctx, images, item, item.valueText, x, x + pitch - gap, cy, true);
+        else {
+          if (col) arcanaRule(ctx, x - gap / 2, cy - 12, 1, 24);
+          drawArcanaDivine(ctx, images.get(model.divineIcons), item, x, x + pitch - gap, cy, false);
+        }
+      });
+    }
+  }
+
+  function layoutArcanaSet(ctx, set, x, width, index, locale) {
+    const inset = index ? 30 : 0, available = width - inset - 22;
+    const labels = [];
+    let left = 0, top = 32;
+    for (const tier of set.tiers) {
+      ctx.font = `610 16px ${CARD_FONT}`;
+      const labelWidth = Math.min(ctx.measureText(tier.label).width, available * .35) + 9;
+      ctx.font = `540 16px ${CARD_FONT}`;
+      let text = tier.effect;
+      if (locale === "ko") {
+        text = text.replace(/(\d+(?:\.\d+)?%?) 증가(?=$|,)/g, "+$1")
+          .replace(/생명력이 ([\d.]+% 이[상하])일 때/g, "생명력 $1 시")
+          .replace(/(\d+)초 동안 (\d+)만큼의 피해를 막아내는 보호막 생성/g,
+            (_, seconds, shield) => `${seconds}초간 보호막 ${Number(shield).toLocaleString("ko-KR")}`)
+          .replace(/\[재발동 제한 시간 (.+?)\]/g, "· 재발동 $1");
+      }
+      const parts = text.split(/,\s+(?=생명력)/);
+      if (left && left + labelWidth + ctx.measureText(parts[0]).width > available) {
+        left = 0;
+        top += 26;
+      }
+      labels.push({ x: left, y: top, text: tier.label, width: labelWidth - 9, muted: true });
+      left += labelWidth;
+      for (const [part, value] of parts.entries()) {
+        if (part) {
+          left = 0;
+          top += 26;
+        }
+        for (const [i, line] of gearLines(ctx, value, available - left).entries()) {
+          if (i) {
+            left = 0;
+            top += 26;
+          }
+          labels.push({ x: left, y: top, text: line, width: available - left, muted: part > 0 });
+          left += ctx.measureText(line).width + 21;
+        }
+      }
+    }
+    return { x, inset, set, labels, height: top + 20, width: available };
+  }
+
+  function drawArcanaSets(ctx, layout) {
+    for (const { cells, y, height } of layout.sets) {
+      arcanaRule(ctx, ARCANA_PAD, y, ARCANA_AREA);
+      for (const [index, cell] of cells.entries()) {
+        const { set, inset, labels, width } = cell;
+        if (index) arcanaRule(ctx, cell.x, y + 18, 1, height - 36);
+        const left = cell.x + inset, top = y + (height - cell.height) / 2;
+        const tint = ["#f1cf92", "#f4a7a0", "#c4b5fc"][index];
+        const end = gearText(ctx, set.name, left, top + 11, 18, 740, tint, width - 72);
+        gearText(ctx, set.countText, end + 11, top + 11, 16, 620, tint, 61);
+        for (const label of labels) {
+          gearText(ctx, label.text, left + label.x, top + label.y + 10, 16, label.muted ? 600 : 540,
+            label.muted ? ARCANA_MUTED : ARCANA_SOFT, label.width);
+        }
+      }
+    }
+    arcanaRule(ctx, ARCANA_PAD, layout.height - 60, ARCANA_AREA);
+  }
+
+  function arcanaRight(ctx, text, end, y, size, color, limit, font = NUMBER_FONT, weight = 720) {
+    ctx.textAlign = "right";
+    const width = gearText(ctx, text, end, y, size, weight, color, limit, font) - end;
+    ctx.textAlign = "left";
+    return end - width;
+  }
+
+  function arcanaRule(ctx, x, y, width, height = 1, color = ARCANA_LINE) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+  function arcanaStatLayout(ctx, stat, compact) {
+    ctx.font = `640 17px ${CARD_FONT}`;
+    const width = ARCANA_CARD_WIDTH - 38 - 179;
+    const lines = !compact && ctx.measureText(stat.name).width > width * 1.15
+      ? gearLines(ctx, stat.name, width) : [stat.name];
+    return { stat, lines, height: compact ? 32 : Math.max(42, lines.length * 20 + 8) };
+  }
+
+  function layoutArcana(ctx, model) {
+    const rows = [], sections = [], sets = [];
+    let y = 142;
+    for (let i = 0; i < model.cards.length; i += ARCANA_COLUMN_COUNT) {
+      const cards = model.cards.slice(i, i + ARCANA_COLUMN_COUNT).map(card => {
+        const compact = card.skills.length > 0;
+        const stats = card.stats.map(stat => arcanaStatLayout(ctx, stat, compact));
+        const body = compact ? card.skills.length * 39 + (stats.length ? 19 : 0) : 31;
+        return { card, stats, height: 186 + body + stats.reduce((sum, stat) => sum + stat.height, 0) };
+      });
+      const height = Math.max(418, ...cards.map(card => card.height));
+      rows.push({ cards, y, height });
+      y += height + ARCANA_GAP;
+    }
+    y -= ARCANA_GAP;
+    const section = (label, items, columns, skill = false) => {
+      if (!items.length) return;
+      const start = y + (skill ? 20 : 19);
+      sections.push({ label, items, columns, skill, y: start });
+      y = start + 37 + Math.ceil(items.length / columns) * (skill ? 42 : 40) - (skill ? 5 : 0);
+    };
+    section(model.labels.skillTotals, model.skillTotals, model.locale === "ko" ? 8 : 6, true);
+    section(model.labels.divine, model.statTotals, 6);
+    section(model.labels.statTotals, model.sharedStats, 6);
+    y += 16;
+    for (let i = 0; i < model.sets.length; i += 3) {
+      const group = model.sets.slice(i, i + 3);
+      const weights = group.map(set => set.tiers.length > 1 ? 2 : 1);
+      const unit = ARCANA_AREA / weights.reduce((sum, w) => sum + w, 0);
+      let x = ARCANA_PAD;
+      const cells = group.map((set, index) => {
+        const width = weights[index] * unit;
+        const cell = layoutArcanaSet(ctx, set, x, width, index, model.locale);
+        x += width;
+        return cell;
+      });
+      const height = Math.max(...cells.map(cell => cell.height)) + 36;
+      sets.push({ y, cells, height });
+      y += height;
+    }
+    return { rows, sections, sets, height: y + 60 };
+  }
+
+  function drawArcanaHeader(ctx, model, images) {
+    const x = ARCANA_PAD, y = 22, h = 104, mid = y + h / 2;
+    ctx.save();
+    roundedRect(ctx, x, y, ARCANA_AREA, h, 12, "#111a24");
+    ctx.clip();
+    const bg = images.get(model.background);
+    if (bg) {
+      const clip = bg.naturalWidth * h / ARCANA_AREA;
+      ctx.drawImage(bg, 0, (bg.naturalHeight - clip) * .57, bg.naturalWidth, clip, x, y, ARCANA_AREA, h);
+    }
+    const shade = ctx.createLinearGradient(x, y, x + ARCANA_AREA, y);
+    shade.addColorStop(.04, "#0e161fed");
+    shade.addColorStop(.22, "#0e161fa6");
+    shade.addColorStop(.44, "#10172033");
+    shade.addColorStop(.67, "#0e161fd6");
+    shade.addColorStop(.94, "#0e161ff5");
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, y, ARCANA_AREA, h);
+    ctx.restore();
+    roundedRect(ctx, x, y, ARCANA_AREA, h, 12, "transparent", "#384044");
+    let right = drawSnapshotPower(ctx, model, images, x + ARCANA_AREA - 28, mid, 31, 34) - 24;
+    for (const [label, value, color] of [
+      [model.labels.itemLevel, model.itemLevelText, ARCANA_FG],
+      [model.headerMetric.label, model.headerMetric.valueText, ARCANA_MINT],
+      [model.labels.cards, model.cards.length, ARCANA_FG],
+    ]) {
+      arcanaRule(ctx, right, mid - 10, 1, 20, "#c1d9ff38");
+      right = arcanaRight(ctx, value, right - 24, mid, 23, color, 125);
+      right = arcanaRight(ctx, label, right - 13, mid, 16, "#c4cfdd", 160, CARD_FONT, 630) - 24;
+    }
+    let next = gearText(ctx, model.characterName, x + 28, mid, 41, 800, "#ffdfac", Math.min(365, right - 812)) + 19;
+    const job = images.get(model.jobIcon);
+    if (job) {
+      ctx.drawImage(job, next, mid - 14, 29, 29);
+      next += 36;
+    }
+    next = gearText(ctx, model.className, next, mid, 19, 680, ARCANA_FG, 155);
+    for (const [text, width, mode] of [[model.serverName, 172], [model.loadoutType, 75, true], [model.labels.title, 190]]) {
+      const gap = text === model.labels.title ? 25 : 15;
+      arcanaRule(ctx, next + gap, mid - 8, 1, 16, "#c1d9ff40");
+      next += gap * 2;
+      next = gearText(ctx, text, next, mid, mode ? 17 : 19, 680, mode ? ARCANA_MINT : ARCANA_SOFT,
+        Math.min(width, right - next), mode ? NUMBER_FONT : CARD_FONT);
+    }
+  }
+
+  function drawArcanaCards(ctx, model, layout, images) {
+    for (const { cards, y, height } of layout.rows) {
+      cards.forEach(({ card, stats }, column) => {
+        const x = ARCANA_PAD + (ARCANA_CARD_WIDTH + ARCANA_GAP) * column;
+        const left = x + 19, right = x + ARCANA_CARD_WIDTH - 19;
+        drawArcanaArt(ctx, images.get(card.icon), card, x, y, height);
+        let top = y + 171;
+        if (card.skills.length) {
+          for (const skill of card.skills) {
+            drawArcanaSkill(ctx, images, skill, skill.levelText, left, right, top + 19.5, false);
+            top += 39;
+          }
+          if (stats.length) {
+            arcanaRule(ctx, left, top + 10, right - left);
+            top += 19;
+            const step = (y + height - 15 - top) / stats.length;
+            for (const { stat } of stats) {
+              drawArcanaDivine(ctx, images.get(model.divineIcons), stat, left, right, top + step / 2, true);
+              top += step;
+            }
+          }
+        } else if (stats.length) {
+          const labels = model.labels;
+          gearText(ctx, labels.stats, left, top + 15, 15, 580, ARCANA_MUTED, right - left - 179);
+          [labels.base, labels.bonus, labels.sum].forEach((label, index) =>
+            arcanaRight(ctx, label, right - [120, 59, 0][index], top + 15, 15, ARCANA_MUTED, 54, CARD_FONT, 580));
+          top += 31;
+          for (const [index, { stat, lines, height: rowHeight }] of stats.entries()) {
+            if (index) arcanaRule(ctx, left, top, right - left, 1, "#c3daff18");
+            const cy = top + rowHeight / 2;
+            lines.forEach((line, i) => gearText(ctx, line, left, cy + (i - (lines.length - 1) / 2) * 20,
+              17, 640, ARCANA_SOFT, right - left - 179));
+            arcanaRight(ctx, stat.baseText, right - 120, cy, 15, ARCANA_MUTED, 51, NUMBER_FONT, 570);
+            arcanaRight(ctx, stat.extraText || "–", right - 59, cy, 15, stat.extraText ? "#e5bb7c" : "#67788d", 57, NUMBER_FONT, 570);
+            arcanaRight(ctx, stat.totalText, right, cy, 18, ARCANA_FG, 55);
+            top += rowHeight;
+          }
+        } else gearText(ctx, model.labels.none, left, top + 20, 17, 560, ARCANA_MUTED, right - left);
+      });
+    }
+  }
+
+  function drawArcanaArt(ctx, image, card, x, y, height) {
+    const width = ARCANA_CARD_WIDTH, h = 160;
+    ctx.save();
+    roundedRect(ctx, x, y, width, height, 10, "#131a22");
+    ctx.clip();
+    if (image) {
+      const ratio = Math.max(width / image.naturalWidth, h / image.naturalHeight);
+      const sw = width / ratio, sh = h / ratio;
+      ctx.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) * (ARCANA_CROPS[card.slot - 1] ?? .48),
+        sw, sh, x, y, width, h);
+    }
+    const shade = ctx.createLinearGradient(0, y + h, 0, y);
+    shade.addColorStop(0, "#10161efa");
+    shade.addColorStop(.19, "#10161eca");
+    shade.addColorStop(.63, "#10161e00");
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, y, width, h);
+    const corner = ctx.createLinearGradient(x, y, x + 84, y + 70);
+    corner.addColorStop(0, "#0008");
+    corner.addColorStop(1, "#0000");
+    ctx.fillStyle = corner;
+    ctx.fillRect(x, y, width, h);
+    arcanaRule(ctx, x, y + h - 1, width, 1, "#e7e0cf15");
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 6;
+    gearText(ctx, String(card.slot).padStart(2, "0"), x + 18, y + 23, 15, 650, "#eff5ffdd", 70, NUMBER_FONT);
+    const right = arcanaRight(ctx, card.enhanceText, x + width - 19, y + 130, 22, ARCANA_GOLD, 67);
+    gearText(ctx, card.name, x + 19, y + 130, 24, 800, "#fff", right - x - 31);
+    ctx.restore();
+    roundedRect(ctx, x, y, width, height, 10, "transparent", ARCANA_LINE);
   }
 
   function drawSkillGroups(context, model, images, height) {
@@ -445,121 +755,6 @@
         context.textAlign = "left";
       });
     }
-  }
-
-  function drawArcanaSummaryPanels(context, model, height, images) {
-    const y = 194;
-    const width = (WIDTH - SIDE * 2 - COLUMN_GAP) / 2;
-    drawArcanaSummaryPanel(context, SIDE, y, width, height, model.labels.skillTotals,
-      model.labels.skillTotalsNote, model.skillTotals || [], images, true, model.labels.none);
-    drawArcanaSummaryPanel(context, SIDE + width + COLUMN_GAP, y, width, height,
-      model.labels.statTotals, model.labels.statTotalsNote, model.statTotals || [], images, false, model.labels.none);
-  }
-
-  function drawArcanaSummaryPanel(context, x, y, width, height, title, note, rows, images, withIcon, emptyText) {
-    roundedRect(context, x, y, width, height, 16, "rgba(10, 30, 41, .96)", "#285367");
-    context.font = `900 19px ${FONT_FAMILY}`;
-    context.fillStyle = "#effbfd";
-    context.fillText(title, x + 20, y + 30);
-    context.font = `600 11px ${FONT_FAMILY}`;
-    context.fillStyle = "#7f9daa";
-    drawEllipsized(context, note, x + 20, y + 50, width - 40);
-    if (!rows.length) {
-      context.font = `700 14px ${FONT_FAMILY}`;
-      context.fillStyle = "#668592";
-      context.fillText(emptyText, x + 20, y + 90);
-      return;
-    }
-
-    const gap = 8;
-    const cellWidth = (width - 40 - gap * (SUMMARY_CELL_COLUMNS - 1)) / SUMMARY_CELL_COLUMNS;
-    rows.forEach((row, index) => {
-      const column = index % SUMMARY_CELL_COLUMNS;
-      const line = Math.floor(index / SUMMARY_CELL_COLUMNS);
-      const cellX = x + 20 + column * (cellWidth + gap);
-      const cellY = y + 60 + line * 48;
-      roundedRect(context, cellX, cellY, cellWidth, 40, 8, "#0d2632", "#1c4657");
-      let textX = cellX + 9;
-      if (withIcon) {
-        const image = images.get(row.icon);
-        if (image) drawImageCover(context, image, cellX + 5, cellY + 6, 28, 28, 6);
-        else drawImagePlaceholder(context, cellX + 5, cellY + 6, 28, "");
-        textX = cellX + 40;
-      }
-      context.font = `700 12px ${FONT_FAMILY}`;
-      context.fillStyle = "#cde0e6";
-      drawEllipsized(context, row.name || "—", textX, cellY + 17, cellWidth - (textX - cellX) - 64);
-      if (row.detailText) {
-        context.font = `600 9px ${FONT_FAMILY}`;
-        context.fillStyle = "#7595a3";
-        drawEllipsized(context, row.detailText, textX, cellY + 32, cellWidth - (textX - cellX) - 8);
-      }
-      context.font = `900 13px ${FONT_FAMILY}`;
-      context.fillStyle = "#62e7df";
-      context.textAlign = "right";
-      context.fillText(row.valueText || "—", cellX + cellWidth - 8, cellY + 18);
-      context.textAlign = "left";
-    });
-  }
-
-  function drawArcanaCards(context, model, summaryHeight, images) {
-    const y = 194 + summaryHeight + 22;
-    const width = (WIDTH - SIDE * 2 - COLUMN_GAP * (ARCANA_COLUMN_COUNT - 1)) / ARCANA_COLUMN_COUNT;
-    drawEquipmentSectionHeader(context, SIDE, y, WIDTH - SIDE * 2, model.labels.cards,
-      model.labels.cardCount);
-    model.cards.forEach((card, index) => {
-      const column = index % ARCANA_COLUMN_COUNT;
-      const row = Math.floor(index / ARCANA_COLUMN_COUNT);
-      drawArcanaCard(context, SIDE + column * (width + COLUMN_GAP),
-        y + 50 + row * (ARCANA_CARD_HEIGHT + 10), width, card, images);
-    });
-  }
-
-  function drawArcanaCard(context, x, y, width, card, images) {
-    roundedRect(context, x, y, width, ARCANA_CARD_HEIGHT, 12, "#081a24", "#1d4050");
-    context.fillStyle = GRADE_COLORS[card.grade] || GRADE_COLORS.Common;
-    context.fillRect(x, y + 14, 3, ARCANA_CARD_HEIGHT - 28);
-    const icon = images.get(card.icon);
-    if (icon) drawImageCover(context, icon, x + 14, y + 14, 52, 52, 7);
-    else drawImagePlaceholder(context, x + 14, y + 14, 52, "?");
-    context.font = `900 16px ${FONT_FAMILY}`;
-    context.fillStyle = GRADE_COLORS[card.grade] || GRADE_COLORS.Common;
-    drawEllipsized(context, `${card.enhanceText || ""} ${card.name || "—"}`.trim(), x + 78, y + 31, width - 92);
-    context.font = `700 11px ${FONT_FAMILY}`;
-    context.fillStyle = "#7897a5";
-    drawEllipsized(context, card.slotText || "", x + 78, y + 50, width - 92);
-    context.fillStyle = "#244a5a";
-    context.fillRect(x + 14, y + 76, width - 28, 1);
-
-    const rows = [
-      ...(card.skills || []).map(skill => ({ ...skill, kind: "skill" })),
-      ...(card.stats || []).map(value => ({ name: value, kind: "stat" })),
-    ].slice(0, 5);
-    rows.forEach((row, index) => {
-      const rowY = y + 91 + index * 25;
-      let textX = x + 22;
-      if (row.kind === "skill") {
-        const skillIcon = images.get(row.icon);
-        if (skillIcon) drawImageCover(context, skillIcon, x + 17, rowY - 13, 20, 20, 4);
-        else drawImagePlaceholder(context, x + 17, rowY - 13, 20, "");
-        textX = x + 44;
-      } else {
-        context.fillStyle = "#4edbd3";
-        context.fillRect(x + 20, rowY - 5, 4, 4);
-        textX = x + 31;
-      }
-      context.font = `700 12px ${FONT_FAMILY}`;
-      context.fillStyle = row.kind === "skill" ? "#cfe5ea" : "#9db9c3";
-      drawEllipsized(context, row.name || "—", textX, rowY + 1,
-        width - (textX - x) - (row.levelText ? 52 : 15));
-      if (row.levelText) {
-        context.font = `900 12px ${FONT_FAMILY}`;
-        context.fillStyle = "#66e8e0";
-        context.textAlign = "right";
-        context.fillText(row.levelText, x + width - 16, rowY + 1);
-        context.textAlign = "left";
-      }
-    });
   }
 
   function drawBackground(context, height) {
@@ -630,19 +825,6 @@
     context.textAlign = "left";
   }
 
-  function drawEquipmentSectionHeader(context, x, y, width, title, itemCount) {
-    context.font = `900 19px ${FONT_FAMILY}`;
-    context.fillStyle = "#effbfd";
-    context.fillText(title, x, y + 25);
-    context.font = `800 12px ${FONT_FAMILY}`;
-    context.fillStyle = "#54ddd6";
-    context.textAlign = "right";
-    context.fillText(itemCount, x + width, y + 24);
-    context.textAlign = "left";
-    context.fillStyle = "#2e6575";
-    context.fillRect(x, y + 42, width, 1);
-  }
-
   function drawEquipmentExceedMark(context, x, y, level) {
     const size = 17;
     const color = level >= 6 ? "#fea82d" : "#1ab6d6";
@@ -702,7 +884,7 @@
   }
 
   async function loadArcanaImages(model) {
-    const urls = new Set([model.brandIcon, model.jobIcon, model.combatPowerIcon]);
+    const urls = new Set([model.background, model.divineIcons, model.brandIcon, model.jobIcon, model.combatPowerIcon]);
     for (const row of model.skillTotals || []) if (row.icon) urls.add(row.icon);
     for (const card of model.cards || []) {
       if (card.icon) urls.add(card.icon);
