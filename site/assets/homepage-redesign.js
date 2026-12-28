@@ -1149,14 +1149,27 @@
     return snapshot.stageBased && record.trialStage > 0 ? api.trialStageLabel(record.trialStage) : "";
   }
 
-  function rankDetails(record, stage, separator = " ") {
-    if (!snapshot.timeBased || !snapshot.stageBased) {
-      return [stage, record.server].filter(Boolean).map(esc).join(separator);
+  const rankRegionCodes = { as: "AS", nae: "NAE", naw: "NAW", eu: "EU", la: "SA" };
+  function rankServer(name) {
+    if (!name || snapshot.service !== "Global") return name;
+    const regions = globalThis.NotMeterGlobalFieldBossCatalog?.serviceRegions || [];
+    for (const { key, names } of regions) {
+      const prefix = (names[locale] || names.en) + " – ";
+      if (rankRegionCodes[key] && name.startsWith(prefix)) {
+        return rankRegionCodes[key] + " · " + name.slice(prefix.length);
+      }
     }
-    const server = record.server ? esc(record.server) : "";
+    return name;
+  }
+
+  function rankDetails(record, stage, separator = " ") {
+    const displayServer = rankServer(record.server);
+    if (!snapshot.timeBased || !snapshot.stageBased) {
+      return [stage, displayServer].filter(Boolean).map(esc).join(separator);
+    }
     return [
       stage ? `<span class="t20-stage">${esc(stage)}</span>` : "",
-      server ? `<span class="t20-server" title="${server}">${server}</span>` : "",
+      displayServer ? `<span class="t20-server" title="${esc(record.server)}">${esc(displayServer)}</span>` : "",
     ].filter(Boolean).join(" ");
   }
 
