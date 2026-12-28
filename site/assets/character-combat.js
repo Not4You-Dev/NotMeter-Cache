@@ -417,7 +417,7 @@
 
   const keys = ["title", "note", "loading", "unavailable", "empty", "unknown", "selected", "detail", "label"];
   const translations = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
-    ko: ["최근 전투의 스킬 특성", "최근 공개 랭킹 기록에서 확인된 특성입니다. 현재 설정과 다를 수 있습니다. 밝은 번호가 선택된 특성입니다.", "최근 전투의 특성을 불러오는 중…", "이 전투의 특성 정보를 불러오지 못했습니다.", "공개된 랭킹 기록이 없습니다.", "기록 없음", "선택된 특성", "전투 상세", "특성"],
+    ko: ["최근 전투의 스킬 특성", "최근 공개 랭킹 기준으로 현재 설정과 다를 수 있습니다.", "최근 전투의 특성을 불러오는 중…", "이 전투의 특성 정보를 불러오지 못했습니다.", "공개된 랭킹 기록이 없습니다.", "기록 없음", "선택된 특성", "전투 상세", "특성"],
     en: ["Skill specializations from the latest fight", "From the most recent published ranking record; your current setup may differ. Highlighted numbers are selected specializations.", "Loading specializations from the latest fight…", "Could not load specializations for this fight.", "No published ranking records.", "Not recorded", "Selected specializations", "Combat details", "Specializations"],
     "zh-TW": ["最近一場戰鬥的技能特化", "取自最近公布的排名紀錄，可能與目前配置不同。亮起的數字表示已選擇的特化。", "正在載入最近一場戰鬥的特化…", "無法載入這場戰鬥的特化資料。", "沒有已公布的排名紀錄。", "未記錄", "已選擇的特化", "戰鬥詳情", "特化"],
     "ja-JP": ["直近の戦闘でのスキル特化", "公開済みランキングの最新の戦闘記録です。現在の設定とは異なる場合があります。明るい番号が選択された特化です。", "直近の戦闘の特化を読み込み中…", "この戦闘の特化情報を読み込めませんでした。", "公開済みのランキング記録がありません。", "記録なし", "選択された特化", "戦闘詳細", "特化"],
@@ -428,7 +428,7 @@
     "ru-RU": ["Специализации навыков в последнем бою", "Из самого свежего опубликованного результата рейтинга. Текущие настройки могут отличаться. Выбранные специализации выделены яркими номерами.", "Загрузка специализаций последнего боя…", "Не удалось загрузить специализации этого боя.", "Нет опубликованных результатов рейтинга.", "Нет данных", "Выбранные специализации", "Подробности боя", "Специализации"],
   }, true);
   const partialTranslations = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
-    ko: ["확인 가능한 최근 전투의 스킬 특성", "일부 랭킹에는 공개된 전투 상세가 없어, 확인 가능한 기록 중 가장 최근 전투의 특성을 표시합니다. 현재 설정과 다를 수 있습니다. 밝은 번호가 선택된 특성입니다."],
+    ko: ["최근 공개 전투 기준", "현재 설정과 다를 수 있습니다."],
     en: ["Skill specializations from the latest available fight", "Some ranking entries have no published combat details. These specializations are from the latest available fight and may differ from the current setup. Highlighted numbers are selected specializations."],
     "zh-TW": ["最近可查閱戰鬥的技能特化", "部分排名紀錄沒有公開的戰鬥詳情，因此顯示可查閱紀錄中最近一場戰鬥的特化，可能與目前配置不同。亮起的數字表示已選擇的特化。"],
     "ja-JP": ["確認できる直近の戦闘でのスキル特化", "一部のランキング記録には公開された戦闘詳細がないため、確認できる最新の戦闘の特化を表示します。現在の設定とは異なる場合があります。明るい番号が選択された特化です。"],

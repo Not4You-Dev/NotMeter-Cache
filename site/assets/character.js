@@ -2027,6 +2027,9 @@
   function characterRankingIcon(key) {
     const paths = {
       detail: "m9 18 6-6-6-6",
+      copy: "M8 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1",
+      check: "m5 12 4.5 4.5L19 7",
+      download: "M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3",
       chart: "M5 21v-8M12 21V3M19 21V9",
       info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-4M12 8h.01",
       close: "m6 6 12 12M6 18 18 6",
@@ -2772,89 +2775,102 @@
 
   function buildEquipmentSnapshotModel() {
     const copy = currentCopy();
-    const loadoutView = resolveLoadoutView(state.profile);
-    const visibleData = loadoutView.data;
-    const info = visibleData?.info || {};
-    const profile = info.profile || {};
-    const statList = Array.isArray(info.stat?.statList) ? info.stat.statList : [];
-    const itemLevel = statList.find(item => item.type === "ItemLevel")?.value || 0;
-    const allEquipment = Array.isArray(visibleData?.equipment?.equipment?.equipmentList)
-      ? visibleData.equipment.equipment.equipmentList : [];
-    const items = allEquipment.filter(item => !String(item.slotPosName).startsWith("Arcana"))
-      .sort((left, right) => Number(left.slotPos) - Number(right.slotPos));
-    const details = visibleData?.itemDetails || {};
+    const loadout = resolveLoadoutView(state.profile);
+    const data = loadout.data;
+    const details = data?.itemDetails || {};
+    const equipped = data?.equipment?.equipment?.equipmentList;
+    const items = (Array.isArray(equipped) ? equipped : [])
+      .filter(item => !String(item.slotPosName).startsWith("Arcana"))
+      .sort((a, b) => Number(a.slotPos) - Number(b.slotPos));
     const gear = items.filter(item => !ACCESSORY_SLOT_TYPES.has(String(item.slotPosName)));
     const accessories = items.filter(item => ACCESSORY_SLOT_TYPES.has(String(item.slotPosName)))
-      .sort((left, right) => equipmentDetailPriority(right, details) - equipmentDetailPriority(left, details) ||
-        Number(left.slotPos) - Number(right.slotPos));
-    const loadoutType = loadoutView.type || copy.currentLoadout;
+      .sort((a, b) => equipmentDetailPriority(b, details) - equipmentDetailPriority(a, details) ||
+        Number(a.slotPos) - Number(b.slotPos));
+    const cape = gear.findIndex(item => item.slotPosName === "Cape");
+    if (cape > 4) gear.splice(4, 0, gear.splice(cape, 1)[0]);
+    const snapshotItem = item => buildEquipmentSnapshotItem(item, equipmentCardDetail(item, details) || {});
     return {
-      locale: state.locale,
-      brandIcon: safeImageUrl("./assets/notmeter-icon.png?v=20260927-split"),
-      jobIcon: safeImageUrl(jobIcon(profile.className)),
-      characterName: profile.characterName || "—",
-      serverName: characterServerName(profile) || "—",
-      className: localizeOfficialText(profile.className) || "—",
-      combatPowerText: `${formatNumber(profile.combatPower)} CP`,
-      itemLevelText: formatNumber(itemLevel),
-      loadoutType,
-      updatedAtText: `${copy.updatedAt} ${formatDateTime(visibleData?.fetchedAt)}`,
+      ...buildCharacterSnapshotHeader(data, loadout.type, copy.equipmentSnapshot),
+      background: safeImageUrl("./assets/backgrounds/sanctuary.webp"),
+      stoneIcon: safeImageUrl("./assets/character-stone.png"),
       soulSkills: collectSoulSkillTotals(items, details).map(row => ({
         ...row,
-        icon: safeImageUrl(row.icon),
+        icon: row.icon && safeImageUrl(row.icon),
         valueText: copy.soulSkillLevel.replace("{value}", row.level),
       })),
-      stones: collectMagicStoneTotals(items, details).map(row => ({
-        ...row,
-        highlight: row.isAmplification,
-      })),
-      gear: gear.map(item => buildEquipmentSnapshotItem(item, details[String(item.slotPos)] || {})),
-      accessories: accessories.map(item => buildEquipmentSnapshotItem(item, details[String(item.slotPos)] || {})),
+      stones: collectMagicStoneTotals(items, details),
+      gear: gear.map(snapshotItem),
+      accessories: accessories.map(snapshotItem),
       labels: {
-        snapshotKicker: copy.snapshotKicker,
         combatPower: copy.combatPower,
         itemLevel: copy.itemLevel,
-        soulSkills: copy.snapshotSoulSkills,
-        soulSkillsNote: copy.snapshotSoulSkillsNote,
-        manastoneTotals: copy.snapshotManastones,
-        manastoneTotalsNote: copy.snapshotManastonesNote,
+        soulSkills: copy.soulEngraving,
+        manastoneTotals: state.locale === "ko" ? "마석 합계" : copy.snapshotManastones,
         gear: copy.gearTab,
         accessories: copy.accessoryTab,
-        itemSoul: copy.snapshotItemSoul,
         itemStones: copy.snapshotItemStones,
-        itemCount: copy.itemCount,
         none: copy.none,
-        footer: copy.snapshotFooter.replace("{loadout}", loadoutType),
       },
     };
   }
 
   function buildEquipmentSnapshotItem(item, detail) {
-    const soulSkills = (Array.isArray(detail?.subSkills) ? detail.subSkills : [])
-      .map(skill => `${localizeOfficialText(skill.name, skill.id) || "—"} +${number(skill.level)}`);
-    const soulStats = (Array.isArray(detail?.subStats) ? detail.subStats : [])
-      .map(statParts)
-      .filter(stat => stat.name || stat.value)
-      .map(stat => `${stat.name} ${stat.value}`.trim());
-    const magicStones = (Array.isArray(detail?.magicStoneStat) ? detail.magicStoneStat : [])
-      .map((stone, index) => equipmentSnapshotStone(stone, index))
+    const stats = entries => (Array.isArray(entries) ? entries : [])
+      .map(statParts).filter(stat => stat.name || stat.value);
+    const soul = stats(detail.subStats);
+    for (const skill of Array.isArray(detail.subSkills) ? detail.subSkills : []) {
+      const icon = characterSkillIcon(skill);
+      soul.push({
+        name: localizeOfficialText(skill.name, skill.id) || "—",
+        value: `+${number(skill.level)}`,
+        icon: icon && safeImageUrl(icon),
+        skill: true,
+      });
+    }
+    const stones = (Array.isArray(detail.magicStoneStat) ? detail.magicStoneStat : [])
+      .map((stone, index) => {
+        const formatted = equipmentSnapshotStone(stone, index);
+        return {
+          ...formatted,
+          value: formatted.valueText.replace(/^\d/, "+$&"),
+          icon: stone.icon && safeImageUrl(stone.icon),
+          isAmplification: formatted.priority === 0,
+        };
+      })
       .sort((left, right) => left.priority - right.priority ||
         (left.priority === 0 ? right.percentValue - left.percentValue : 0) ||
-        left.index - right.index)
-      .map(stone => stone.text);
-    const godStones = (Array.isArray(detail?.godStoneStat) ? detail.godStoneStat : [])
-      .map(stone => `${localizeOfficialText(stone.name) || "—"} ${String(stone.value || "")}`.trim());
-    const exceedLevel = Math.max(0, Math.trunc(number(item.exceedLevel)));
+        left.index - right.index);
+    const gods = (Array.isArray(detail.godStoneStat) ? detail.godStoneStat : []).map(stone => ({
+      name: localizedItem(stone) || "—",
+      icon: stone.icon && safeImageUrl(stone.icon),
+      value: String(stone.value ?? ""),
+      description: snapshotGodEffect(stone.desc),
+      god: true,
+    }));
     return {
       name: localizedItem(item) || "—",
-      icon: safeImageUrl(item.icon),
+      icon: item.icon && safeImageUrl(item.icon),
       grade: String(item.grade || "Common"),
+      gradeName: localizeOfficialText(detail.gradeName || ""),
+      level: number(detail.level),
       enhanceText: `+${number(item.enchantLevel)}`,
-      exceedLevel,
-      slotName: equipmentSnapshotSlotLabel(item.slotPosName),
-      soulText: [...soulSkills, ...soulStats].join(" · "),
-      stoneText: [...magicStones, ...godStones].join(" · "),
+      exceedLevel: Math.max(0, Math.trunc(number(item.exceedLevel))),
+      slotName: equipmentSlot(item),
+      additional: stats(detail.surpassStats),
+      soul, stones, gods,
     };
+  }
+
+  function snapshotGodEffect(description) {
+    const text = localizeEffect(description || "");
+    if (state.locale === "ko") {
+      const match = text.match(/^공격 시,\s*([\d.]+%) 확률로 (최대 \d+인|단일 대상)에게 (?:광역 )?(\S+) 속성 대미지 ([\d,]+) 부여\s*효과 발동 쿨타임\s*:\s*([\d.]+초)(?:\s*동일한 신석을 여러 개 착용 시 한 개의 효과만 적용됩니다\.)?$/);
+      if (match) {
+        const [, chance, target, element, damage, cooldown] = match;
+        return [chance + " 확률", target, element + " 피해 " + formatNumber(Number(damage.replace(/,/g, ""))), "재사용 " + cooldown].join(" · ");
+      }
+    }
+    return text.replace(/\s*\n+\s*/g, " · ");
   }
 
   function equipmentSnapshotStone(stone, index) {
@@ -2875,6 +2891,7 @@
       }
     }
     return {
+      name,
       index,
       priority,
       percentValue,
@@ -2965,12 +2982,31 @@
     });
   }
 
+  function appendEquipmentPreview(preview, image) {
+    const zoom = node("button", "equipment-image-zoom");
+    zoom.type = "button";
+    zoom.setAttribute("aria-pressed", "false");
+    zoom.setAttribute("aria-label", image.alt + (state.locale === "ko" ? " 확대" : " +"));
+    zoom.append(image);
+    zoom.addEventListener("click", event => {
+      const box = image.getBoundingClientRect();
+      const x = event.detail ? (event.clientX - box.left) / box.width : .5;
+      const y = event.detail ? (event.clientY - box.top) / box.height : .5;
+      const enlarge = zoom.getAttribute("aria-pressed") !== "true";
+      zoom.setAttribute("aria-pressed", String(enlarge));
+      preview.scrollLeft = enlarge ? image.clientWidth * x - preview.clientWidth / 2 : 0;
+      preview.scrollTop = enlarge ? image.clientHeight * y - preview.clientHeight / 2 : 0;
+    });
+    preview.append(zoom);
+  }
+
   function openCharacterSnapshot(button, options) {
     const copy = currentCopy();
     const dialog = node("dialog", "character-snapshot-dialog");
     dialog.setAttribute("aria-label", options.label);
     const header = node("header", "character-snapshot-heading");
-    const close = textNode("button", "×", "character-snapshot-close");
+    const close = node("button", "character-snapshot-close");
+    close.append(characterRankingIcon("close"));
     close.type = "button";
     close.autofocus = true;
     close.setAttribute("aria-label", copy.snapshotClose);
@@ -2980,10 +3016,21 @@
     const footer = node("footer", "character-snapshot-footer");
     const status = textNode("span", copy.characterSnapshotBusy);
     status.setAttribute("role", "status");
-    const retry = textNode("button", copy.snapshotCopy, "equipment-snapshot-button");
+    const retry = node("button", "character-snapshot-copy");
+    const confirmed = { ko: "복사 완료", en: "Copied", "zh-TW": "已複製", "ja-JP": "コピー済み",
+      "de-DE": "Kopiert", "fr-FR": "Copié", "es-ES": "Copiado", "pt-BR": "Copiado", "ru-RU": "Скопировано", vi: "Đã sao chép" };
+    let resetCopy;
+    function showCopyState(done) {
+      clearTimeout(resetCopy);
+      retry.toggleAttribute("data-copied", done);
+      retry.replaceChildren(characterRankingIcon(done ? "check" : "copy"), done && confirmed[state.locale] || copy.snapshotCopy);
+      if (done) resetCopy = setTimeout(() => showCopyState(false), 2000);
+    }
+    showCopyState(false);
     retry.type = "button";
     retry.disabled = true;
     const download = textNode("a", copy.snapshotSave);
+    download.prepend(characterRankingIcon("download"));
     download.hidden = true;
     const character = String(state.profile?.info?.profile?.characterName || "NotMeter");
     download.download = character.replace(/[\\/:*?"<>|]/g, "-") + "-" + options.suffix + ".png";
@@ -2992,6 +3039,7 @@
     document.body.append(dialog);
     let url;
     dialog.addEventListener("close", () => {
+      clearTimeout(resetCopy);
       if (url) URL.revokeObjectURL(url);
       dialog.remove();
       if (button.isConnected) button.focus({ preventScroll: true });
@@ -3013,26 +3061,28 @@
       const image = node("img");
       image.alt = character + " · " + options.label;
       image.src = url;
-      preview.append(image);
+      if (options.renderer === "createBlob") appendEquipmentPreview(preview, image);
+      else preview.append(image);
       download.href = url;
+      download.hidden = false;
       status.textContent = "";
     }).catch(() => {
       if (dialog.open) status.textContent = options.failed;
     });
 
     async function copyImage(source) {
+      showCopyState(false);
       retry.disabled = true;
       try {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": source })]);
         if (dialog.open) {
           status.textContent = copy.characterSnapshotCopied;
-          download.hidden = true;
+          showCopyState(true);
         }
       } catch {
         try { await imageReady; } catch { return; }
         if (dialog.open) {
           status.textContent = copy.snapshotCopyBlocked;
-          download.hidden = false;
         }
       } finally {
         retry.disabled = !blob;
@@ -4017,6 +4067,10 @@
     const pending = automatic ? state.traitDescriptions?.status === "loading"
       : traits.status === "loading" || (traits.loadingHistory && !traits.flags.has(selectionId));
     host.dataset.selection = !known ? "unknown" : flags.some(Boolean) ? "selected" : "none";
+    if (!automatic && !host.dataset.detail && host.dataset.selection !== "selected") {
+      const missing = state.locale === "ko" ? "선택 기록 없음" : copy.unknown;
+      host.append(textNode("small", known ? text.unselected : pending ? "…" : missing, "skill-selection-empty"));
+    }
     const header = node("div", "character-trait-heading");
     header.append(textNode("small", host.dataset.traitLabel || copy.label), textNode("small", known
       ? `${automatic ? "" : text.selected + " "}${flags.filter(Boolean).length} / ${automatic ? options.length : 5}` : pending ? "…" : copy.unknown,
@@ -4078,11 +4132,26 @@
     renderTraitDescriptionStatus();
     document.querySelectorAll("#character-skills .character-skill-traits").forEach(renderSkillTraits);
     const ledger = document.getElementById("character-skills");
-    if (ledger) updateSkillLedger(ledger);
+    if (!ledger) return;
+    updateSkillLedger(ledger);
     const selection = currentCharacterTraits();
-    document.querySelectorAll("#character-skills [data-skill-level-id]").forEach(label => {
-      label.textContent = `Lv.${globalThis.NotMeterCharacterBuilds.level(selection, label.dataset.skillLevelId, label.dataset.skillCategory, label.dataset.officialLevel)}`;
-    });
+    const detail = ledger.querySelector(".skill-ledger-detail[open]");
+    for (const grid of ledger.querySelectorAll(".character-skill-grid")) {
+      const rows = Array.from(grid.querySelectorAll(".character-skill-card"), card => {
+        const label = card.querySelector("[data-skill-level-id]");
+        const { skillLevelId, skillCategory, officialLevel } = label.dataset;
+        const level = globalThis.NotMeterCharacterBuilds.level(selection, skillLevelId, skillCategory, Number(officialLevel));
+        if (label.textContent !== `Lv.${level}`) label.textContent = `Lv.${level}`;
+        if (detail?.dataset.skillId === skillLevelId) detail.querySelector(".skill-detail-header b").textContent = label.textContent;
+        return { card, level };
+      });
+      rows.sort((a, b) => b.level - a.level || a.card.dataset.skillName.localeCompare(b.card.dataset.skillName));
+      const focused = grid.contains(document.activeElement) ? document.activeElement : null;
+      rows.forEach(({ card }, index) => {
+        if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index]);
+      });
+      if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
+    }
   }
 
   function ensureSkillTraitDescriptions(skills) {
@@ -4193,6 +4262,7 @@
       if (kind === "active") grid.classList.add("character-active-skill-grid");
       for (const skill of rows) {
         const card = node("article", "character-skill-card");
+        card.dataset.skillName = String(skill.name);
         const skillName = localizeOfficialText(skill.name, skill.id) || "—";
         const open = node("button", "skill-ledger-open");
         open.type = "button";
@@ -4316,6 +4386,7 @@
 
   function openSkillLedgerDetail(section, card, skill, label, items) {
     const dialog = node("dialog", "skill-ledger-detail");
+    dialog.dataset.skillId = String(skill.id);
     const title = card.querySelector("strong").textContent;
     dialog.setAttribute("aria-label", title);
     const head = node("div", "skill-detail-header");

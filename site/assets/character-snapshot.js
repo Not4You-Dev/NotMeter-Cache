@@ -5,9 +5,7 @@
   const SIDE = 48;
   const COLUMN_GAP = 16;
   const ITEM_GAP = 6;
-  const ITEM_HEIGHT = 112;
   const SUMMARY_CELL_COLUMNS = 3;
-  const EQUIPMENT_COLUMN_COUNT = 4;
   const SKILL_GROUP_COUNT = 3;
   const SKILL_ROW_HEIGHT = 54;
   const ARCANA_COLUMN_COUNT = 5;
@@ -18,32 +16,325 @@
     Unique: "#f1b455", Epic: "#f27b3b", Mythic: "#ec5a5a",
   });
 
+  const EQUIPMENT_WIDTH = 2290;
+  const EQUIPMENT_COLUMN_COUNT = 5;
+  const CARD_GAP = 13;
+  const CARD_PAD = 25;
+  const CARD_WIDTH = (EQUIPMENT_WIDTH - CARD_PAD * 2 - CARD_GAP * (EQUIPMENT_COLUMN_COUNT - 1)) / EQUIPMENT_COLUMN_COUNT;
+  const CARD_HALF = (CARD_WIDTH - 60) / 2;
+  const CARD_FONT = '"Pretendard Variable", ' + FONT_FAMILY;
+  const NUMBER_FONT = '"JetBrains Mono", monospace';
+
   async function createBlob(model) {
-    if (!model || !Array.isArray(model.gear) || !Array.isArray(model.accessories)) {
+    if (!Array.isArray(model?.gear) || !Array.isArray(model.accessories)) {
       throw new Error("Invalid equipment snapshot model");
     }
-
-    const soulRows = Math.max(1, Math.ceil((model.soulSkills?.length || 0) / SUMMARY_CELL_COLUMNS));
-    const stoneRows = Math.max(1, Math.ceil((model.stones?.length || 0) / SUMMARY_CELL_COLUMNS));
-    const summaryHeight = 68 + Math.max(soulRows, stoneRows) * 36;
-    const itemRows = Math.max(1,
-      Math.ceil((model.gear.length + model.accessories.length) / EQUIPMENT_COLUMN_COUNT));
-    const itemAreaHeight = 50 + itemRows * ITEM_HEIGHT + Math.max(0, itemRows - 1) * ITEM_GAP;
-    const height = 194 + summaryHeight + 22 + itemAreaHeight + 64;
+    const items = [...model.gear, ...model.accessories];
+    const urls = new Set([model.background, model.brandIcon, model.jobIcon, model.stoneIcon]);
+    for (const item of items) {
+      urls.add(item.icon);
+      for (const row of [...item.soul, ...item.stones, ...item.gods]) urls.add(row.icon);
+    }
+    for (const skill of model.soulSkills) urls.add(skill.icon);
+    const [images] = await Promise.all([loadImageUrls(urls), document.fonts?.ready]);
     const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = height;
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Canvas is unavailable");
-
-    const images = await loadImages(model);
-    drawBackground(context, height);
-    drawHeader(context, model, images);
-    drawSummaryPanels(context, model, summaryHeight, images);
-    drawEquipmentColumns(context, model, summaryHeight, images);
-    drawFooter(context, model, height);
-
+    const layout = layoutEquipment(context, items, model);
+    const scale = Math.min(1.75, 4095 / layout.height, Math.sqrt(14500000 / (EQUIPMENT_WIDTH * layout.height)));
+    canvas.width = Math.ceil(EQUIPMENT_WIDTH * scale);
+    canvas.height = Math.ceil(layout.height * scale);
+    context.scale(scale, scale);
+    context.textBaseline = "middle";
+    context.fillStyle = "#0b1017";
+    context.fillRect(0, 0, EQUIPMENT_WIDTH + 1, layout.height + 1);
+    drawGearHeader(context, model, images, layout.count);
+    for (const row of layout.rows) {
+      row.cards.forEach((card, col) => {
+        drawGearCard(context, images, model, card, CARD_PAD + col * (CARD_WIDTH + CARD_GAP), row.y, row.height);
+      });
+    }
+    drawGearTotals(context, model, images, layout);
     return canvasBlob(canvas);
+  }
+
+  function gearText(ctx, text, x, y, size, weight, color, limit, font = CARD_FONT) {
+    ctx.font = `${weight} ${size}px ${font}`;
+    ctx.fillStyle = color;
+    const label = String(text ?? "");
+    const width = Math.min(limit, ctx.measureText(label).width);
+    ctx.fillText(label, x, y, limit);
+    return x + width;
+  }
+
+  function gearLines(ctx, text, width) {
+    const lines = [];
+    let line = "";
+    for (const word of String(text || "").split(/\s+/)) {
+      const candidate = line ? line + " " + word : word;
+      if (ctx.measureText(candidate).width <= width) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = "";
+      for (const char of word) {
+        if (line && ctx.measureText(line + char).width > width) {
+          lines.push(line);
+          line = "";
+        }
+        line += char;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function layoutEquipment(ctx, items, model) {
+    const rows = [], notes = [], totals = [];
+    let y = 142, count = 0;
+    function column(entries, stone) {
+      let height = 0;
+      const lines = entries.map(entry => {
+        ctx.font = `680 16px ${CARD_FONT}`;
+        const valueWidth = Math.min(88, Math.ceil(ctx.measureText(entry.value).width) + 2);
+        const iconSize = entry.skill || entry.god ? 20 : stone ? 17 : 0;
+        ctx.font = `550 16px ${CARD_FONT}`;
+        const names = gearLines(ctx, entry.name, CARD_HALF - valueWidth - (iconSize ? iconSize + 5 : 0) - 5);
+        if (entry.god) height += 12;
+        const line = { entry, names, valueWidth, iconSize, offset: height };
+        height += 25 + Math.max(0, names.length - 1) * 20;
+        return line;
+      });
+      return { lines, height };
+    }
+    for (let start = 0; start < items.length; start += EQUIPMENT_COLUMN_COUNT) {
+      const cards = items.slice(start, start + EQUIPMENT_COLUMN_COUNT).map(item => {
+        const left = column(item.soul, false);
+        const right = column([...item.stones, ...item.gods], true);
+        const options = Math.max(left.height, right.height);
+        count += item.stones.length;
+        ctx.font = `700 20px ${CARD_FONT}`;
+        const title = gearLines(ctx, item.name, CARD_WIDTH - 111 - (item.exceedLevel ? 31 : 0) - ctx.measureText(item.enhanceText).width);
+        const heading = (options ? 80 : 71) + Math.max(0, title.length - 1) * 24;
+        ctx.font = `550 16px ${CARD_FONT}`;
+        const additional = item.additional.flatMap(stat => gearLines(ctx, stat.name + " " + stat.value, CARD_WIDTH - 36));
+        return { item, title, heading, additional, left, right, options };
+      });
+      const head = Math.max(...cards.map(card => card.heading + card.additional.length * 22));
+      const body = Math.max(...cards.map(card => card.options));
+      const height = head + (body ? body + 54 : 0);
+      rows.push({ cards, y, height, head });
+      for (const card of cards) card.head = head;
+      y += height + CARD_GAP;
+    }
+    ctx.font = `550 16px ${CARD_FONT}`;
+    const gods = items.flatMap(item => item.gods.map(god => ({ ...god, slot: item.slotName })));
+    const noteWidth = (EQUIPMENT_WIDTH - CARD_PAD * 2 - 60) / 2;
+    for (let index = 0; index < gods.length; index += 2) {
+      const pair = gods.slice(index, index + 2).map((god, j) => {
+        const lines = gearLines(ctx, god.description, noteWidth - 395);
+        return { god, lines, x: CARD_PAD + 10 + j * (noteWidth + 60), y };
+      });
+      notes.push(...pair);
+      y += Math.max(...pair.map(note => Math.max(1, note.lines.length))) * 21 + 17;
+    }
+    const top = y;
+    y += 7;
+    for (const [label, total, values, skill] of [
+      [model.labels.soulSkills, model.soulSkills.length, model.soulSkills, true],
+      [model.labels.manastoneTotals, count, model.stones, false],
+    ]) {
+      const lines = [[]];
+      const available = EQUIPMENT_WIDTH - CARD_PAD * 2 - 225;
+      let used = 0;
+      for (const value of values) {
+        ctx.font = `580 16px ${CARD_FONT}`;
+        const name = Math.ceil(ctx.measureText(value.name).width);
+        ctx.font = `680 16px ${skill ? NUMBER_FONT : CARD_FONT}`;
+        const width = Math.min(available, name + Math.ceil(ctx.measureText(value.valueText).width) + (skill ? 44 : 10));
+        if (used && used + width > available) {
+          lines.push([]);
+          used = 0;
+        }
+        lines[lines.length - 1].push({ value, width });
+        used += width + 12;
+      }
+      const height = 18 + lines.length * 34;
+      totals.push({ label, total, lines, skill, available, height, y });
+      y += height;
+    }
+    return { rows, notes, count, totals, top, height: y + 71 };
+  }
+
+  function drawGearHeader(ctx, model, images, count) {
+    const width = EQUIPMENT_WIDTH - 2 * CARD_PAD;
+    const panorama = images.get(model.background);
+    ctx.save();
+    roundedRect(ctx, CARD_PAD, 25, width, 104, 12, "#151d28");
+    ctx.clip();
+    if (panorama) {
+      const h = panorama.naturalWidth * 104 / width;
+      ctx.drawImage(panorama, 0, (panorama.naturalHeight - h) * .43, panorama.naturalWidth, h, CARD_PAD, 25, width, 104);
+    }
+    const shade = ctx.createLinearGradient(CARD_PAD, 0, CARD_PAD + width, 0);
+    shade.addColorStop(.1, "#111721ec");
+    shade.addColorStop(.32, "#13191d55");
+    shade.addColorStop(.57, "#10131be3");
+    shade.addColorStop(1, "#11151c");
+    ctx.fillStyle = shade;
+    ctx.fillRect(CARD_PAD, 25, width, 104);
+    ctx.restore();
+    roundedRect(ctx, CARD_PAD, 25, width, 104, 12, "transparent", "#534637");
+    let x = gearText(ctx, model.characterName, 57, 78, 41, 790, "#ffdb96", 360) + 21;
+    const job = images.get(model.jobIcon);
+    if (job) ctx.drawImage(job, x, 63, 28, 28);
+    x = gearText(ctx, model.className, x + 35, 78, 22, 620, "#d3dce6", 176);
+    for (const label of [model.serverName, model.loadoutType]) {
+      ctx.fillStyle = "#59677599";
+      ctx.fillRect(x + 17, 68, 1, 18);
+      const mode = label === model.loadoutType;
+      x = gearText(ctx, label, x + 35, 78, mode ? 19 : 22, 650, mode ? "#8ee0dd" : "#d3dce6", mode ? 100 : 190);
+    }
+    const metrics = [
+      [model.snapshotKicker, ""],
+      [model.labels.gear, model.gear.length],
+      [model.labels.accessories, model.accessories.length],
+      [model.labels.itemStones, count],
+      [model.labels.combatPower, model.combatPowerText.replace(/\s*CP$/, "")],
+      [model.labels.itemLevel, model.itemLevelText],
+    ];
+    ctx.save();
+    ctx.textAlign = "right";
+    let end = EQUIPMENT_WIDTH - 57;
+    for (let i = metrics.length - 1; i >= 0; i--) {
+      const [label, value] = metrics[i];
+      if (i) {
+        const size = i >= 4 ? 24 : 17;
+        end -= gearText(ctx, value, end, 78, size, 670, i === 4 ? "#f1c174" : "#f4f1e9", i >= 4 ? 160 : 50, NUMBER_FONT) - end + (i >= 4 ? 13 : 7);
+      }
+      end -= gearText(ctx, label, end, 78, i ? 17 : 19, i ? 550 : 700, i ? "#acb9c8" : "#f4f1e9", i ? 132 : 190) - end + 22;
+      if (i === 4 || i === 1) {
+        ctx.fillStyle = "#67728099";
+        ctx.fillRect(end, 66, 1, 22);
+        end -= 22;
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawGearCard(ctx, images, model, card, x, y, height) {
+    const { item, title, head, options } = card;
+    const width = CARD_WIDTH;
+    const size = options ? 53 : 44;
+    const color = { Epic: "#ffb17c", Unique: "#f4d181", Special: "#accef2" }[item.grade] || GRADE_COLORS[item.grade] || GRADE_COLORS.Common;
+    roundedRect(ctx, x, y, width, height, 10, "#101720", "#34404d");
+    const shade = ctx.createLinearGradient(x, y, x + width, y);
+    shade.addColorStop(0, "#22252c");
+    shade.addColorStop(1, "#141c26");
+    roundedRect(ctx, x + 1, y + 1, width - 2, head - 2, 9, shade);
+    const artX = x + 18, artY = y + 14;
+    roundedRect(ctx, artX, artY, size, size, 8, color + "15", color + "80");
+    const icon = images.get(item.icon);
+    if (icon) ctx.drawImage(icon, artX + 1, artY + 1, size - 2, size - 2);
+    const textX = artX + size + 14;
+    const end = x + width - 18;
+    let next = gearText(ctx, item.slotName, textX, y + 24, 15, 660, "#e3e9ef", 137);
+    if (item.gradeName) {
+      ctx.fillStyle = "#56616e";
+      ctx.fillRect(next + 10, y + 18, 1, 11);
+      next = gearText(ctx, item.gradeName, next + 20, y + 24, 14, 540, "#acb9c8", 95);
+    }
+    if (item.level) gearText(ctx, `Lv.${item.level}`, next + 10, y + 24, 13, 530, "#8e9eb2", end - next - 10, NUMBER_FONT);
+    const center = y + (options ? 52 : 48);
+    if (item.exceedLevel) drawEquipmentExceedMark(ctx, textX + 4, center - 9, item.exceedLevel);
+    const nameX = gearText(ctx, item.enhanceText, textX + (item.exceedLevel ? 31 : 0), center, options ? 20 : 18, 760, color, 58) + 6;
+    title.forEach((line, j) => gearText(ctx, line, nameX, center + j * 24, options ? 20 : 18, 690, color, end - nameX));
+    card.additional.forEach((line, j) => gearText(ctx, line, x + 18, y + card.heading + 6 + j * 22, 16, 550, "#c4cfdc", width - 36));
+    if (!options) return;
+    ctx.fillStyle = "#2c3643";
+    ctx.fillRect(x, y + head, width, 1);
+    ctx.fillRect(x + width / 2, y + head + 14, 1, height - head - 28);
+    const side = (column, left, label, count, stone) => {
+      const right = left + CARD_HALF;
+      const heading = gearText(ctx, label, left, y + head + 22, 15, 700, stone ? "#f1c36f" : "#8ee0dd", CARD_HALF - 36);
+      gearText(ctx, count, heading + 7, y + head + 22, 14, 570, "#8e9eb2", 29, NUMBER_FONT);
+      if (!column.lines.length) gearText(ctx, "—", left, y + head + 51, 15, 520, "#8e9eb2", CARD_HALF);
+      for (const { entry, names, valueWidth, iconSize, offset } of column.lines) {
+        const lineY = y + head + 51 + offset;
+        if (entry.god) {
+          ctx.fillStyle = "#363f4a";
+          ctx.fillRect(left, lineY - 18, CARD_HALF, 1);
+        }
+        const image = images.get(entry.icon) || (stone && images.get(model.stoneIcon));
+        if (image && iconSize) drawImageCover(ctx, image, left, lineY - iconSize / 2, iconSize, iconSize, 4);
+        const labelX = left + (iconSize ? iconSize + 5 : 0);
+        const textColor = entry.god ? "#c6b2f8" : entry.isAmplification ? "#f1c36f" : "#d0d4dc";
+        names.forEach((line, j) => gearText(ctx, line, labelX, lineY + j * 20, 16, entry.isAmplification ? 675 : 550,
+          textColor, right - labelX - valueWidth - 5));
+        if (entry.value) {
+          ctx.textAlign = "right";
+          const valueColor = entry.skill ? "#8ee0dd" : entry.isAmplification ? "#f1c36f" : stone ? "#ffe1a2" : "#f4f1e9";
+          gearText(ctx, entry.value, right, lineY, 16, 680, valueColor, valueWidth);
+          ctx.textAlign = "left";
+        }
+      }
+    };
+    side(card.left, x + 17, model.labels.soulSkills, item.soul.length, false);
+    side(card.right, x + width / 2 + 13, model.labels.itemStones, item.stones.length, true);
+  }
+
+  function drawGearTotals(ctx, model, images, layout) {
+    for (const { god, lines, x, y } of layout.notes) {
+      const image = images.get(god.icon);
+      if (image) drawImageCover(ctx, image, x, y + 3, 26, 26, 6);
+      const next = gearText(ctx, god.slot, x + 36, y + 16, 16, 660, "#b7c4d7", 130);
+      const start = gearText(ctx, god.name, next + 12, y + 16, 16, 660, "#dcceff", 190) + 12;
+      lines.forEach((line, j) => gearText(ctx, line, start, y + 16 + j * 21, 16, 550, "#acb9c8", x + 1080 - start));
+    }
+    const width = EQUIPMENT_WIDTH - 2 * CARD_PAD;
+    roundedRect(ctx, CARD_PAD, layout.top, width, layout.height - layout.top - 64, 10, "#171e28", "#363f4a");
+    for (const { label, total, lines, skill, available, height, y } of layout.totals) {
+      const center = y + height / 2;
+      ctx.fillStyle = "#363f4a";
+      if (!skill) ctx.fillRect(CARD_PAD + 24, y, width - 48, 1);
+      ctx.fillRect(CARD_PAD + 171, center - 11, 1, 22);
+      gearText(ctx, label, CARD_PAD + 24, center, 18, 710, "#f4f1e9", 98);
+      ctx.textAlign = "right";
+      const unit = model.locale === "ko" ? skill ? "종" : "개" : "";
+      gearText(ctx, total + unit, CARD_PAD + 158, center, 15, 580, "#acb9c8", 34);
+      ctx.textAlign = "left";
+      lines.forEach((line, i) => {
+        let x = CARD_PAD + 199;
+        const lineY = y + 26 + 34 * i;
+        if (!line.length) gearText(ctx, model.labels.none, x, lineY, 16, 550, "#acb9c8", available);
+        const gap = (available - line.reduce((sum, col) => sum + col.width, 0)) / Math.max(1, line.length - 1);
+        for (const { value, width } of line) {
+          const end = x + width;
+          const image = images.get(value.icon);
+          if (skill) {
+            if (image) drawImageCover(ctx, image, x, lineY - 12.5, 25, 25, 5);
+            x += 32;
+          }
+          const next = gearText(ctx, value.name, x, lineY, 16, 580, value.isAmplification ? "#f1c36f" : "#d1dbe6", end - x - 8);
+          gearText(ctx, value.valueText, next + 6, lineY, 16, 680, skill ? "#8ee0dd" : "#ffe1a2",
+            end - next - 6, skill ? NUMBER_FONT : CARD_FONT);
+          x = end + gap;
+        }
+      });
+    }
+    const y = layout.height - 32;
+    const mark = images.get(model.brandIcon);
+    if (mark) drawImageCover(ctx, mark, CARD_PAD, y - 12, 25, 25, 6);
+    const next = gearText(ctx, "NotMeter", CARD_PAD + 33, y, 21, 790, "#dae1ea", 135);
+    gearText(ctx, "notmeter.com", next + 25, y, 16, 560, "#8e9eb2", 180);
+    ctx.textAlign = "right";
+    const end = EQUIPMENT_WIDTH - CARD_PAD;
+    gearText(ctx, model.updatedAtText, end, y, 15, 520, "#acb9c8", 380);
+    const stamp = ctx.measureText(model.updatedAtText).width;
+    const summary = [model.characterName, model.serverName, model.className, model.loadoutType].filter(Boolean);
+    gearText(ctx, summary.join("　·　"), end - Math.min(380, stamp) - 25, y, 16, 520, "#8e9eb2", width - 800);
+    ctx.textAlign = "left";
   }
 
   async function createSkillBlob(model) {
@@ -320,88 +611,6 @@
     context.textAlign = "left";
   }
 
-  function drawSummaryPanels(context, model, height, images) {
-    const y = 194;
-    const width = (WIDTH - SIDE * 2 - COLUMN_GAP) / 2;
-    drawSummaryPanel(context, SIDE, y, width, height, model.labels.soulSkills,
-      model.labels.soulSkillsNote, model.soulSkills || [], images, true, model.labels.none);
-    drawSummaryPanel(context, SIDE + width + COLUMN_GAP, y, width, height,
-      model.labels.manastoneTotals, model.labels.manastoneTotalsNote,
-      model.stones || [], images, false, model.labels.none);
-  }
-
-  function drawSummaryPanel(context, x, y, width, height, title, note, rows, images, withIcon, emptyText) {
-    roundedRect(context, x, y, width, height, 16, "rgba(10, 30, 41, .96)", "#285367");
-    context.font = `900 19px ${FONT_FAMILY}`;
-    context.fillStyle = "#effbfd";
-    context.fillText(title, x + 20, y + 30);
-    context.font = `600 11px ${FONT_FAMILY}`;
-    context.fillStyle = "#7f9daa";
-    drawEllipsized(context, note, x + 20, y + 50, width - 40);
-
-    if (!rows.length) {
-      context.font = `700 14px ${FONT_FAMILY}`;
-      context.fillStyle = "#668592";
-      context.fillText(emptyText, x + 20, y + 88);
-      return;
-    }
-
-    const cellGap = 8;
-    const cellWidth = (width - 40 - cellGap * (SUMMARY_CELL_COLUMNS - 1)) / SUMMARY_CELL_COLUMNS;
-    for (const [index, row] of rows.entries()) {
-      const column = index % SUMMARY_CELL_COLUMNS;
-      const line = Math.floor(index / SUMMARY_CELL_COLUMNS);
-      const cellX = x + 20 + column * (cellWidth + cellGap);
-      const cellY = y + 60 + line * 36;
-      roundedRect(context, cellX, cellY, cellWidth, 30, 8,
-        row.highlight ? "#302b18" : "#0d2632", row.highlight ? "#7b682b" : "#1c4657");
-      let textX = cellX + 10;
-      if (withIcon) {
-        const image = images.get(row.icon);
-        if (image) drawImageCover(context, image, cellX + 5, cellY + 3, 24, 24, 5);
-        else drawImagePlaceholder(context, cellX + 5, cellY + 3, 24, "");
-        textX = cellX + 35;
-      }
-      context.font = `700 13px ${FONT_FAMILY}`;
-      context.fillStyle = "#cde0e6";
-      drawEllipsized(context, row.name || "—", textX, cellY + 20,
-        cellWidth - (textX - cellX) - 62);
-      context.font = `900 14px ${FONT_FAMILY}`;
-      context.fillStyle = row.highlight ? "#f5d36d" : "#62e7df";
-      context.textAlign = "right";
-      context.fillText(row.valueText || "—", cellX + cellWidth - 9, cellY + 20);
-      context.textAlign = "left";
-    }
-  }
-
-  function drawEquipmentColumns(context, model, summaryHeight, images) {
-    const y = 194 + summaryHeight + 22;
-    const width = (WIDTH - SIDE * 2 - COLUMN_GAP * (EQUIPMENT_COLUMN_COUNT - 1)) /
-      EQUIPMENT_COLUMN_COUNT;
-    const items = [...model.gear, ...model.accessories];
-    const columns = splitItemsIntoColumns(items, EQUIPMENT_COLUMN_COUNT);
-    const title = `${model.labels.gear} · ${model.labels.accessories}`;
-    const itemCount = [
-      `${model.labels.gear} ${model.labels.itemCount.replace("{value}", String(model.gear.length))}`,
-      `${model.labels.accessories} ${model.labels.itemCount.replace("{value}", String(model.accessories.length))}`,
-    ].join(" · ");
-
-    drawEquipmentSectionHeader(context, SIDE, y, WIDTH - SIDE * 2, title, itemCount);
-    for (const [columnIndex, items] of columns.entries()) {
-      const x = SIDE + columnIndex * (width + COLUMN_GAP);
-      for (const [index, item] of items.entries()) {
-        drawEquipmentItem(context, x, y + 50 + index * (ITEM_HEIGHT + ITEM_GAP),
-          width, item, images, model.labels);
-      }
-    }
-  }
-
-  function splitItemsIntoColumns(items, count) {
-    const rows = Math.max(1, Math.ceil(items.length / count));
-    return Array.from({ length: count }, (_, index) =>
-      items.slice(index * rows, (index + 1) * rows));
-  }
-
   function drawEquipmentSectionHeader(context, x, y, width, title, itemCount) {
     context.font = `900 19px ${FONT_FAMILY}`;
     context.fillStyle = "#effbfd";
@@ -413,37 +622,6 @@
     context.textAlign = "left";
     context.fillStyle = "#2e6575";
     context.fillRect(x, y + 42, width, 1);
-  }
-
-  function drawEquipmentItem(context, x, y, width, item, images, labels) {
-    roundedRect(context, x, y, width, ITEM_HEIGHT, 12, "#081a24", "#1d4050");
-    context.fillStyle = GRADE_COLORS[item.grade] || GRADE_COLORS.Common;
-    context.fillRect(x, y + 14, 3, ITEM_HEIGHT - 28);
-    const icon = images.get(item.icon);
-    if (icon) drawImageCover(context, icon, x + 12, y + 18, 58, 58, 5);
-    else drawImagePlaceholder(context, x + 12, y + 18, 58, "?");
-
-    const textX = x + 82;
-    const textWidth = width - 96;
-    const exceedLevel = Math.max(0, Math.trunc(Number(item.exceedLevel) || 0));
-    const titleOffset = exceedLevel > 0 ? 29 : 0;
-    if (exceedLevel > 0) {
-      drawEquipmentExceedMark(context, textX + 1, y + 12, exceedLevel);
-    }
-    context.font = `900 17px ${FONT_FAMILY}`;
-    context.fillStyle = GRADE_COLORS[item.grade] || GRADE_COLORS.Common;
-    drawEllipsized(context, `${item.enhanceText || ""} ${item.name || "—"}`.trim(),
-      textX + titleOffset, y + 26, textWidth - titleOffset);
-    context.font = `700 12px ${FONT_FAMILY}`;
-    context.fillStyle = "#7596a5";
-    drawEllipsized(context, item.slotName || "", textX, y + 44, textWidth);
-    context.font = `700 13px ${FONT_FAMILY}`;
-    context.fillStyle = "#a9c6d0";
-    drawWrappedEllipsized(context, `${labels.itemSoul}  ${item.soulText || labels.none}`,
-      textX, y + 63, textWidth, 2, 15);
-    context.fillStyle = "#68ddd6";
-    drawWrappedEllipsized(context, `${labels.itemStones}  ${item.stoneText || labels.none}`,
-      textX, y + 94, textWidth, 2, 15);
   }
 
   function drawEquipmentExceedMark(context, x, y, level) {
@@ -494,13 +672,6 @@
     context.textAlign = "right";
     context.fillText(model.updatedAtText || "", WIDTH - SIDE, y + 12);
     context.textAlign = "left";
-  }
-
-  async function loadImages(model) {
-    const urls = new Set([model.brandIcon, model.jobIcon]);
-    for (const row of model.soulSkills || []) if (row.icon) urls.add(row.icon);
-    for (const item of [...model.gear, ...model.accessories]) if (item.icon) urls.add(item.icon);
-    return loadImageUrls(urls);
   }
 
   async function loadSkillImages(model) {
@@ -603,30 +774,6 @@
       else high = middle - 1;
     }
     context.fillText(`${value.slice(0, low)}…`, x, y);
-  }
-
-  function drawWrappedEllipsized(context, text, x, y, maxWidth, maxLines, lineHeight) {
-    const segments = String(text || "").split(/\s*·\s*/).filter(Boolean);
-    const lines = [];
-    let current = "";
-    for (const segment of segments) {
-      const candidate = current ? `${current} · ${segment}` : segment;
-      if (!current || context.measureText(candidate).width <= maxWidth) {
-        current = candidate;
-      } else {
-        lines.push(current);
-        current = segment;
-      }
-    }
-    if (current) lines.push(current);
-    if (!lines.length) lines.push("—");
-
-    const visible = lines.slice(0, maxLines);
-    if (lines.length > maxLines) {
-      visible[maxLines - 1] = `${visible[maxLines - 1]} · ${lines.slice(maxLines).join(" · ")}`;
-    }
-    visible.forEach((line, index) =>
-      drawEllipsized(context, line, x, y + index * lineHeight, maxWidth));
   }
 
   function canvasBlob(canvas) {
