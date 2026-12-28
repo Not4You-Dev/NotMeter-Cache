@@ -167,6 +167,7 @@
     return (minutes ? `${part(minutes, "minute", 0)} ` : "") + part(milliseconds % 60000 / 1000, "second", 3);
   }
   globalThis.NotMeterI18n = Object.freeze({ catalogBase, languages, supported, normalize, detect, read, save, pageUrl, text, extend, translateTree, loadGame, loadOfficialNames, game, gameLocale, withVietnamese, syncSelect, formatCombatTime,
+    serverShortName: (id, locale) => catalogs.get(locale)?.servers?.[`ServerName_${id}_short_desc`] || "",
     tag: locale => languages.find(item => item.code === locale)?.tag || "en-US",
   });
 })();

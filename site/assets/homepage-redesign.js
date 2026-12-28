@@ -1150,21 +1150,27 @@
   }
 
   const rankRegionCodes = { as: "AS", nae: "NAE", naw: "NAW", eu: "EU", la: "SA" };
-  function rankServer(name) {
-    if (!name || snapshot.service !== "Global") return name;
-    const regions = globalThis.NotMeterGlobalFieldBossCatalog?.serviceRegions || [];
-    for (const { key, names } of regions) {
-      const prefix = (names[locale] || names.en) + " – ";
-      if (rankRegionCodes[key] && name.startsWith(prefix)) {
-        const region = locale === "ko" ? names.ko : rankRegionCodes[key];
-        return region + " · " + name.slice(prefix.length);
-      }
+  const rankServers = new Map();
+  for (const world of globalThis.NotMeterGlobalFieldBossCatalog?.serviceRegions || []) {
+    for (const server of world.servers) rankServers.set(server.id, { world, server });
+  }
+  function rankServer({ serverId, server: fullName }) {
+    if (!serverId) return fullName;
+    if (snapshot.service !== "Global") {
+      if (locale === "ko") return fullName;
+      return i18n.serverShortName?.(serverId, locale) ||
+        globalThis.NotMeterServerName?.(serverId, locale === "zh-TW" ? locale : "en", true) || fullName;
     }
-    return name;
+    const entry = rankServers.get(serverId);
+    if (!entry) return fullName;
+    const { world, server } = entry;
+    const region = locale === "ko" ? world.names.ko : rankRegionCodes[world.key] || world.names.en;
+    const label = server.shortNames?.[locale] || server.shortNames?.en || server.names[locale] || server.names.en;
+    return region + " · " + label;
   }
 
   function rankDetails(record, stage, separator = " ") {
-    const displayServer = rankServer(record.server);
+    const displayServer = rankServer(record);
     if (!snapshot.timeBased || !snapshot.stageBased) {
       return [stage, displayServer].filter(Boolean).map(esc).join(separator);
     }

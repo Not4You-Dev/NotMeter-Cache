@@ -8343,6 +8343,7 @@
       return {
         rank: player.rank, rankScore: player.rankScore, trialStage: usesStageRanking() ? rankingTrialStage(player) : 0,
         name: nameHidden ? "" : rankingPlayerName(player),
+        serverId: Number(player.serverId),
         server: global ? global.serverName(player) : serverLabel(Number(player.serverId)),
         nameHidden, nameLength: player.nameLength, chapterNameStatus: player.chapterNameStatus,
         profileHref: nameHidden ? "" : characterProfileHref(player),
