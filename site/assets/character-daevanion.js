@@ -266,7 +266,7 @@
       for (const id of cache.keys()) if (id.startsWith(key + ':')) cache.delete(id);
       const board = boards.find(b => b.id === boardId);
       if (!serial || !board) refreshOnOpen = true;
-      else if (!panel.hasAttribute('aria-busy')) void select(board, true);
+      else if (!panel.hasAttribute('aria-busy')) void select(board, {refresh: true, reveal: false});
     };
     const boardName = b => catalog?.boards?.[b.id % 10] || options.translate(b.name);
     const translate = text => {
@@ -709,7 +709,7 @@
       resize.observe(viewport);
       return ()=>{resize.disconnect();hideTooltip();};
     }
-    async function select(b, refresh = false) {
+    async function select(b, {refresh = false, reveal = true} = {}) {
       if (refreshOnOpen) { refresh = true; refreshOnOpen = false; }
       if (!refresh && boardId === b.id && (data?.boardId === b.id || panel.hasAttribute('aria-busy'))) return;
       dismissTooltip?.();
@@ -718,7 +718,7 @@
       const version = ++serial;
       for (const [id, control] of boardButtons) { control.setAttribute('aria-selected', String(id === b.id)); control.setAttribute('aria-pressed', String(id === b.id)); control.tabIndex = id === b.id ? 0 : -1; }
       const tab = boardButtons.get(b.id);
-      if (tab.offsetLeft < rail.scrollLeft || tab.offsetLeft+tab.offsetWidth > rail.scrollLeft+rail.clientWidth) rail.scrollLeft = tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2;
+      if (reveal && (tab.offsetLeft < rail.scrollLeft || tab.offsetLeft + tab.offsetWidth > rail.scrollLeft + rail.clientWidth)) rail.scrollLeft = tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2;
       panel.setAttribute('aria-labelledby', `daev-tab-${b.id}`);
       if (panel.querySelector('.daev-columns')) panel.style.minHeight = `${panel.getBoundingClientRect().height}px`;
       if (Number(b.open) !== 1) {
@@ -747,11 +747,11 @@
         if (version !== serial || !current()) return;
         disposeViewport?.(); data = null;
         const error = element('div', 'daev-empty'); error.setAttribute('role', 'status');
-        error.append(element('p', '', w[12]), button(w[13], 'daev-retry', () => select(b, true))); panel.replaceChildren(error);
+        error.append(element('p', '', w[12]), button(w[13], 'daev-retry', () => select(b, {refresh: true, reveal: false}))); panel.replaceChildren(error);
       } finally { if (version === serial) panel.removeAttribute('aria-busy'); }
     }
     for (const b of boards) {
-      const control = button('', 'daev-board-tab', () => select(b));
+      const control = button('', 'daev-board-tab', () => select(b, {reveal: false}));
       control.id = `daev-tab-${b.id}`; control.setAttribute('role', 'tab'); control.setAttribute('aria-controls', panel.id);
       control.append(element('strong', '', boardName(b)), element('small', 'daev-sr', `${Number(b.openNodeCount) || 0} / ${Number(b.totalNodeCount) || 0}`));
       control.addEventListener('keydown', e => {

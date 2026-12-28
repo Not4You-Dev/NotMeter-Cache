@@ -70,7 +70,8 @@
 #character-daevanion .ct-sourcemaps button:hover { border-color: var(--fg-3); background: var(--panel-2); }
 #character-daevanion .ct-float { background: var(--bg); position: relative; isolation: isolate; padding: 20px; display: grid; grid-template-columns: minmax(0,1fr) 296px; gap: 20px; }
 #character-daevanion .ct-float:before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,rgba(8,12,18,.66),rgba(8,12,18,.91)),var(--back) center/cover; opacity: .65; }
-#character-daevanion .ct-float .ct-nav { grid-column: 1/-1; flex-direction: row; border: 0; padding: 0; background: var(--glass); border-radius: 12px; border: 1px solid var(--line-2); gap: 0; overflow-x: auto; }
+#character-daevanion .ct-float .ct-nav { grid-column: 1/-1; flex-direction: row; border: 0; padding: 0; background: var(--glass); border-radius: 12px; border: 1px solid var(--line-2); gap: 0; overflow-x: auto; overflow-y: hidden; }
+#notmeter-site #character-daevanion .daev-board-tab:active { translate: none; }
 #character-daevanion .ct-float .ct-nav button { display: flex; justify-content: center; min-width: 88px; }
 #character-daevanion .ct-float .ct-nav :is(.mono,.ct-progress) { display: none; }
 #character-daevanion .ct-float .ct-editor { background: none; position: relative; }
