@@ -1858,19 +1858,21 @@ body.character-view .ranking-panel { display: none !important; }
 .gear-chevron { width: 8px; height: 8px; flex: none; display: inline-block; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 [aria-expanded=true] .gear-chevron { transform: translateY(2px) rotate(225deg); }
 .gear-totals { display: grid; grid-template-columns: 1.04fr 1fr; background: var(--gear-surface); padding: 20px 0; border-bottom: 1px solid var(--gear-line); }
-.gear-total { background: none; color: var(--gear-text); display: grid; gap: 14px; min-width: 0; border: 0; padding: 0 var(--gear-inset); text-align: left; }
+.gear-total { background: none; color: var(--gear-text); display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: max-content; grid-auto-rows: 1fr; min-width: 0; border: 0; padding: 0 var(--gear-inset); text-align: left; }
 .gear-total + .gear-total { border-left: 1px solid var(--gear-line); }
-.gear-total-head, .gear-total-preview, .gear-total-preview > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gear-total-head, .gear-total-preview > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .gear-total-head strong { font-size: 15px; font-weight: 680; }
 .gear-total-head small, .gear-total-head > span, .gear-total-head i { font-size: 13px; font-weight: 550; color: var(--gear-muted); }
 .gear-total-head > span { margin-left: auto; }
 .gear-total:is(:hover,[aria-expanded=true]) .gear-total-head :is(span,i) { color: #ff9687; }
-.gear-total-preview { justify-content: space-between; gap: 12px; }
-.gear-total-preview > span { font-size: 13px; font-weight: 550; color: #cbd6e2; gap: 6px; }
-.gear-total-preview > span > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.gear-total-preview img { width: 28px; height: 28px; border-radius: 6px; }
-.gear-total-preview b { color: #72dce6; font: 650 14px var(--gear-mono); letter-spacing: -.045em; }
-[data-gear-summary=stones] .gear-total-preview b { font-size: 18px; color: var(--gear-gold); }
+.gear-total-preview { display: grid; min-width: 0; gap: 4px; align-content: center; }
+[data-gear-summary=skills] .gear-total-preview { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 28px; }
+.gear-total-preview > span { font-size: 13.5px; font-weight: 550; color: #cbd6e2; line-height: 1.35; }
+.gear-total-preview > span > span { min-width: 0; word-break: normal; overflow-wrap: anywhere; }
+.gear-total-preview img { flex: none; width: 28px; height: 28px; border-radius: 6px; }
+.gear-total-preview b { flex: none; white-space: nowrap; margin-left: auto; color: #72dce6; font: 650 15px/1.25 var(--gear-mono); letter-spacing: -.045em; }
+[data-gear-summary=stones] .gear-total-preview > span::after { content: ""; flex: 1; border-top: 1px dotted var(--summary-rule); }
+[data-gear-summary=stones] .gear-total-preview b { order: 1; font-size: 17px; color: var(--gear-gold); }
 #character-equipment :is(.equipment-soul-skill-summary,.equipment-stone-summary) { border: 0; border-bottom: 1px solid var(--gear-line); border-radius: 0; padding: 16px var(--gear-inset); margin: 0; }
 #character-equipment .equipment-summary-heading span { font-size: 12px; }
 #character-equipment .equipment-list { padding: 18px; gap: 14px; }
@@ -1984,8 +1986,7 @@ dialog.equipment-inspector {
 #character-equipment .gear-inspector-options .equipment-stone { min-height: 39px; font-size: 13.5px; }
 @container (max-width: 1140px) {
   #character-equipment :is(.equipment-sticky-controls,.gear-totals,.equipment-list) { --gear-inset: 16px; }
-  .gear-total-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-  .gear-total-preview b { margin-left: auto; }
+  [data-gear-summary=skills] .gear-total-preview { column-gap: 16px; }
   .gear-rack { padding: 12px; gap: 6px; }
   .gear-choice img { height: 56px; }
   .gear-choice b { top: 42px; font-size: 13px; }
@@ -2011,6 +2012,10 @@ dialog.equipment-inspector {
   .gear-choice span { font-size: 12px; }
   .gear-choice img { height: 46px; }
   .gear-choice b { top: 34px; right: 4px; }
+}
+@container (max-width: 960px) {
+  [data-gear-summary=skills] .gear-total-preview { grid-template-columns: minmax(0,1fr); row-gap: 4px; }
+  [data-gear-summary=stones] .gear-total-preview { align-content: space-around; }
 }
 @container (max-width: 760px) {
   .gear-totals { padding: 0; grid-template-columns: 1fr 1fr; }
@@ -2383,9 +2388,9 @@ body:has(.skill-ledger-detail[open]) { overflow: hidden; }
 .gear-summaries .gear-totals { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0; }
 .gear-summaries .gear-total {
   --summary-accent: #71ded5;
-  padding: 18px var(--summary-inset);
+  padding: 16px var(--summary-inset);
   min-height: 58px;
-  gap: 16px;
+  gap: 10px;
   border-radius: 0;
   background: #121a24;
 }
@@ -2483,6 +2488,7 @@ body:has(.skill-ledger-detail[open]) { overflow: hidden; }
 #gear-total-skills .gear-soul-featured .equipment-soul-skill-item small { color: #c1cbda; }
 #character-equipment .gear-soul-rest .equipment-soul-skill-item { min-height: 60px; border-bottom: 1px solid var(--summary-rule); }
 #gear-total-skills .gear-soul-rest .equipment-soul-skill-item img { width: 33px; height: 33px; flex: none; }
+#gear-total-skills .equipment-soul-skill-item small { white-space: nowrap; }
 #gear-total-skills .gear-soul-rest .equipment-soul-skill-item small { margin-left: auto; }
 #gear-total-skills .gear-soul-rest .equipment-soul-skill-item b { min-width: 52px; text-align: right; font-size: 16px; }
 #character-equipment #gear-total-stones { padding: 0 var(--summary-inset) 20px; }
@@ -2618,10 +2624,29 @@ dialog.gear-effect-detail::backdrop { background: #04080de0; }
   .gear-effect-option:has(img) :is(strong,small) { grid-column: 2; }
   .gear-effect-option b { font-size: 15px; }
 }
+@container (max-width: 480px) {
+  .gear-soul-featured { grid-template-columns: minmax(0,1fr); row-gap: 0; padding: 6px var(--summary-inset); }
+  #character-equipment .gear-soul-featured .equipment-soul-skill-item {
+    padding: 10px 0;
+    border-right: 0;
+    gap: 12px;
+  }
+  #character-equipment .gear-soul-featured .equipment-soul-skill-item + .equipment-soul-skill-item { border-top: 1px solid var(--summary-rule); }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item > span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 2px 8px;
+    align-items: center;
+  }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item strong { font-size: 14px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item b { grid-area: 1/2/3; font-size: 17px; }
+  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item small { font-size: 11.5px; }
+  #gear-total-skills .gear-soul-rest .equipment-soul-skill-item b { min-width: 3ch; }
+}
 @container (max-width: 350px) {
   .gear-summaries .gear-total { padding-inline: 7px; }
   .gear-summaries .gear-total-head strong { font-size: 12.5px; }
-  #gear-total-skills .gear-soul-featured .equipment-soul-skill-item > span { min-width: 0; }
-  #character-equipment .gear-soul-featured .equipment-soul-skill-item { padding-inline: 8px; }
   .gear-effect-title h4 { font-size: 17px; }
 }
