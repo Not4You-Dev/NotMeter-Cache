@@ -222,8 +222,9 @@
     return `<slot name="${slot}"></slot>`;
   }
   const gridIcon = '<span class="nv-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+  const panoramaIcon = name => standalone ? "" : `<svg class="panorama-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/ranking-icons.svg?v=20261228-panorama#${name}"/></svg>`;
   const brand = '<a class="nm-logo" href="./"><img src="./assets/notmeter-icon.png" alt=""><span>NotMeter</span></a>';
-  const download = () => `<a class="hd-dl" href="?download=1" data-action="download">${esc(label("미터기 다운로드", "Download NotMeter"))}</a>`;
+  const download = (withIcon = false) => `<a class="hd-dl" href="?download=1" data-action="download">${withIcon ? panoramaIcon("download") : ""}${esc(label("미터기 다운로드", "Download NotMeter"))}</a>`;
   const navLabel = route => route.key === "character-qr" ? qrName[locale] || qrName.en : locale === "ko" ? route.label : route.key === "ranking" ? words()[2] :
     (navKeys[route.key] && tr(navKeys[route.key])) ||
     shellText({
@@ -264,6 +265,7 @@
   root.innerHTML = `
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -277,7 +279,7 @@
         <div class="hd-row1"><div class="hd-in">
           ${navigationSlot("brand", brand)}
           <form class="hs" role="search" autocomplete="off">
-            <div class="hs-scope"></div><span class="glass"></span>
+            <div class="hs-scope"></div><span class="glass"></span>${standalone ? "" : panoramaIcon("search")}
             <input class="hs-input" type="search" maxlength="20" spellcheck="false">
             <kbd class="hs-shortcut">/</kbd>
             <div class="hs-drop" hidden><div class="hs-suggestions"></div><slot name="character-results"></slot></div>
@@ -293,14 +295,26 @@
       </header>
       <main class="nm-wrap nm-ranking">
         <section class="nm-hero">
-          <div class="hero-copy"></div>
-          <div class="nm-streams" hidden></div>
+          <div class="hero-art" aria-hidden="true"></div>
+          <div class="hero-intro">
+            <div class="hero-copy"></div>
+            <div class="nm-streams" hidden></div>
+          </div>
           <div class="nm-status">
-            <div class="st-block"><span class="st-label st-reset"></span><span class="st-val mono st-remaining">—</span>
-              <span class="st-bar"><i></i></span><span class="st-sub st-schedule"></span></div><div class="st-sep"></div>
-            <div class="st-block"><span class="st-label st-updated"></span><span class="st-val mono"><span class="live"></span><time class="st-timestamp">—</time></span>
-              <span class="st-sub st-cadence"></span></div><div class="st-sep"></div>
-            <div class="st-block"><span class="st-label st-daily-label"></span><span class="st-val mono st-daily">—</span></div>
+            <div class="st-block st-week">
+              <span class="st-label">${panoramaIcon("reset")}<span class="st-reset"></span></span>
+              <span class="st-val st-remaining">—</span>
+              <span class="st-bar"><i></i></span><span class="st-sub st-schedule"></span>
+            </div>
+            <div class="st-block st-latest">
+              <span class="st-label">${panoramaIcon("clock")}<span class="st-updated"></span><span class="live"></span></span>
+              <time class="st-val st-timestamp">—</time>
+              <span class="st-sub st-cadence"></span>
+            </div>
+            <div class="st-block">
+              <span class="st-label">${panoramaIcon("users")}<span class="st-daily-label"></span></span>
+              <span class="st-val st-daily">—</span>
+            </div>
           </div>
         </section>
         <div class="nm-rail" role="tablist"></div>
@@ -365,10 +379,11 @@
   function revealWhenStyled() {
     const content = surface === "classTop10" ? host.querySelector(".t10-host") :
       surface === "classPerformance" ? host.querySelector("notmeter-performance") : null;
-    const styles = [shellStyle, content?.shadowRoot?.querySelector('link[rel="stylesheet"]')];
+    const styles = [shellStyle, surface === "ranking" && $('link[href*="ranking-panorama"]'), content?.shadowRoot?.querySelector('link[rel="stylesheet"]')];
     const waiting = styles.filter(style => style && !style.sheet);
     if (!waiting.length) revealShell();
     else for (const style of waiting) {
+      style.addEventListener("error", revealShell, { once: true });
       style.addEventListener("load", () => {
         if (waiting.every(link => link.sheet)) revealShell();
       }, { once: true });
@@ -377,7 +392,8 @@
 
   function navLink(route, className = "") {
     const live = ["field-boss", "artifact"].includes(route.key);
-    return `<a href="${route.href}" class="${className}${sameNav(route) ? " on" : ""}"${currentLink(route)}>${navIcon(route.icon)}
+    const icon = surface === "ranking" && className === "nv" && !live ? panoramaIcon(route.icon) : navIcon(route.icon);
+    return `<a href="${route.href}" class="${className}${sameNav(route) ? " on" : ""}"${currentLink(route)}>${icon}
       <span>${esc(navLabel(route))}</span>${live ? '<span class="nv-live"></span>' : ""}</a>`;
   }
 
@@ -399,12 +415,14 @@
     const current = availableLanguages().find(language => language.code === locale);
     $(".hd-rank-region").hidden = !hasRankingScope();
     $(".hd-rank-region").innerHTML = hasRankingScope() ? regionButtons() : "";
+    const ranking = surface === "ranking";
     $(".hd-pop").innerHTML = `<button class="hd-chip" type="button" data-action="languages" aria-expanded="${langOpen}">
-      <span class="globe"></span>${esc(current?.name)}<span class="caret"></span></button>
+      ${ranking ? panoramaIcon("globe") : '<span class="globe"></span>'}${esc(current?.name)}<span class="caret"></span></button>
       <div class="hd-menu" ${langOpen ? "" : "hidden"}>${languages()}</div>`;
-    $(".nv-all span:last-child").textContent = words()[9];
+    $(".nv-all").innerHTML = (ranking ? panoramaIcon("menu") : gridIcon) + `<span>${esc(words()[9])}</span>`;
+    $(".nv-all").setAttribute("aria-label", words()[9]);
     $(".hd-burger").setAttribute("aria-label", words()[9]);
-    $(".hd-download").innerHTML = download();
+    $(".hd-download").innerHTML = download(ranking);
     $(".hd-row2 .hd-in").innerHTML = menu.map((group, index) => `<div class="nv-group" role="group" aria-label="${esc(menuGroup(group))}">
       <div class="nv-items">${navigationSlot("desktop-" + index, group[2].filter(route => route.key !== "boss-resistance").map(route => navLink(route, "nv")).join(""))}</div></div>`).join("");
     $(".mtabs").innerHTML = navigationSlot("mobile", ["ranking", "class-top10", "field-boss", "setup-guide"].map((key, index) => {
@@ -456,11 +474,14 @@
     const archived = snapshot?.archived;
     const paused = snapshot?.paused;
     $(".st-bar").hidden = Boolean(archived || paused);
-    $(".st-remaining").textContent = archived ? tr("allPeriod") : paused ? label("준비 중", "Pending") : reset.remaining(+date, locale, global);
+    const remaining = archived ? tr("allPeriod") : paused ? label("준비 중", "Pending") : reset.remaining(+date, locale, global);
+    setMarkup($(".st-remaining"), esc(remaining).replace(/\d[\d:]*/g, "<b>$&</b>"));
     $(".st-bar i").style.width = (100 * (1 - (reset.nextReset(+date, global) - +date) / (7 * 86400000))) + "%";
-    $(".st-schedule").textContent = archived ? label("챕터 종료 시점의 보관 기록", "Records saved at the chapter cutoff") : paused ? label("새 랭킹 던전 공개 예정", "New ranking dungeons will be announced") : (source("weekly-reset").querySelector("[data-reset-schedule]").textContent || "") +
-      (global ? "" : " · " + label("전체 기간 기록 유지", "All-time records retained"));
-    $(".st-daily").textContent = source("daily-user-count").textContent;
+    const schedule = archived ? label("챕터 종료 시점의 보관 기록", "Records saved at the chapter cutoff") : paused ? label("새 랭킹 던전 공개 예정", "New ranking dungeons will be announced") : source("weekly-reset").querySelector("[data-reset-schedule]").textContent;
+    const retention = archived || paused || global ? "" : `<span class="st-retention"> · ${esc(label("전체 기록 유지", "All-time records retained"))}</span>`;
+    setMarkup($(".st-schedule"), esc(schedule) + retention);
+    const daily = source("daily-user-count").textContent;
+    setMarkup($(".st-daily"), `<b>${esc(daily)}</b>${locale === "ko" && /\d/.test(daily) ? "명" : ""}`);
     $(".st-daily").title = source("daily-user-count").title;
     const timestamp = $(".st-timestamp");
     const generatedAt = snapshot?.generatedAt;
@@ -470,23 +491,42 @@
     if (generatedAt > 0) {
       timestamp.dateTime = new Date(generatedAt).toISOString();
       const today = locale === "ko" && statusDay.format(date) === statusDay.format(generatedAt);
-      timestamp.textContent = today ? "오늘 " + statusTime.format(generatedAt) : statusDate.format(generatedAt);
+      timestamp.innerHTML = today ? `오늘 <b>${esc(statusTime.format(generatedAt))}</b>` : esc(statusDate.format(generatedAt));
     } else {
       timestamp.removeAttribute("datetime");
       timestamp.textContent = "—";
     }
   }
 
+  const panoramaMaps = {
+    "sorrow-snowfield": "FrozenLament", "arcanis-party": "VoidArkanis", "arcanis-solo": "VoidArkanis",
+    "frostwind-canyon-3": "FrostValley", "fire-temple-stages": "FireTemple", "fire-temple-trial": "FireTemple",
+    "training-dummy-60s": "LegionHideout", "deus-research-hard": "BlasphemyLab", "noiran-legacy-4": "LegacyNoiran",
+    "fallen-deva-hard": "DaevaCitadel", "abyss-horn-4": "FafniteGully", "musphel-hard": "MusphelGrail",
+    "bakron-trial": "BakronIsland", "global-cradle-difficulty": "CradleNihility", "global-dramata-difficulty": "DeadDramataNest",
+    "global-sunken-temple-stages": "SunkenTemple", "global-fire-temple-hard": "FireTemple",
+    "global-ferocious-horn-hard": "HornCave", "global-erosion-purifier": "ErosionPurifier",
+    "global-rudra-difficulty": "ReforgedAbyss", "global-urugugu-hard": "UruguguCanyon", "global-bakron-hard": "BakronIsland",
+    "global-krao-hard": "KraoCave", "global-draupnir-hard": "Draupnir", "global-deus-4": "DeusCenter",
+    "global-arkanis-4": "Arkanis", "global-training-dummy-60s": "LegionHideout",
+  };
+
+  function renderPanorama(dungeon) {
+    const key = dungeon?.key || "";
+    const map = /^(?:global-)?nightmare-/.test(key) ? "BossChallenge" : panoramaMaps[key];
+    setMarkup($(".hero-art"), map ? `<img src="./assets/ranking-maps/${map}.webp" alt="" data-map="${map}" class="${key === "arcanis-solo" ? "solo" : ""}" draggable="false">` : "");
+    const detail = dungeon?.diff || dungeon?.selectedDiff;
+    const description = label("보스와 직업, 25K CP 구간별로 DPS를 비교합니다.\n상위 10%·25% 기준선과 개인 최고 기록 TOP 20을 확인하세요.",
+      "Compare class percentiles and the top 20 personal bests by dungeon, boss and combat power.");
+    setMarkup($(".hero-copy"), `<div class="crumb"><span>${esc(words()[2])}</span>${detail ? panoramaIcon("next") + esc(detail) : ""}</div>
+      <h1>${esc(dungeon?.text || words().slice(0, 2).join(" "))}</h1>
+      <p>${esc(description)}</p>`);
+  }
+
   function renderCopy() {
-    const [first, second] = words();
-    const split = locale === "ko" ? first.indexOf("같은") : -1;
-    $(".hero-copy").innerHTML = `<div class="crumb"><span>${esc(menuGroup(menu[0]))}</span><i></i>${esc(words()[2])}</div>
-      <h1>${split < 0 ? esc(first) : esc(first.slice(0, split)) + "<em>" + esc(first.slice(split)) + "</em>"}<br>${esc(second)}</h1>
-      <p>${esc(label("캐릭터별 대표값을 보스·직업·25K CP 구간으로 나눕니다. 상위 10%·25% 기준선과 개인 최고 기록 TOP 20을 한 화면에서 확인하세요.",
-        "Compare class percentiles and the top 20 personal bests by dungeon, boss and combat power."))}</p>`;
     $(".st-reset").textContent = snapshot?.archived ? label("챕터 1-1", "Chapter 1-1") : snapshot?.paused ? label("챕터 1-2", "Chapter 1-2") : source("weekly-reset").querySelector("[data-reset-title]").textContent;
     $(".st-updated").textContent = snapshot?.archived ? label("마감 시각", "Chapter cutoff") : label("마지막 집계", "Last updated");
-    $(".st-cadence").textContent = snapshot?.archived ? label("전체 기간 보관본", "All-time archive") : snapshot?.paused ? label("새 던전 등록 대기", "Awaiting the new dungeon catalog") : globalGuideCopy()?.items[6][0] || label("매시 정각·30분 집계 시작", "Aggregation starts on the hour and half hour");
+    $(".st-cadence").textContent = snapshot?.archived ? label("전체 기간 보관본", "All-time archive") : snapshot?.paused ? label("새 던전 등록 대기", "Awaiting the new dungeon catalog") : globalGuideCopy()?.items[6][0] || label("매시 정각·30분 갱신", "Aggregation starts on the hour and half hour");
     $(".st-daily-label").textContent = label("일일 활성 사용자", "Daily active users");
     renderHelp();
   }
@@ -568,11 +608,19 @@
     const rail = snapshot.service === "Global" ? dungeons : dungeons.filter(dungeon => dungeon.runScoreDungeon || order.includes(dungeon.key));
     const dungeonRail = $(".nm-rail");
     dungeonRail.style.setProperty("--rail-columns", Math.max(1, Math.min(8, rail.length)));
-    setMarkup(dungeonRail, rail.map((dungeon, index) => `<button class="dg" type="button"
+    const previousDungeon = dungeonRail.querySelector(".on")?.dataset.value;
+    setMarkup(dungeonRail, rail.map(dungeon => `<button class="dg" type="button"
       role="tab" data-action="dungeon" data-value="${esc(dungeon.key)}">
-      <span class="dg-no mono">${pad(index + 1)}</span><span class="dg-name">${esc(dungeon.text)}</span>
+      <span class="dg-name">${esc(dungeon.text)}</span>
       <span class="dg-diff">${esc(dungeon.diff)}</span>${dungeon.tag ? '<span class="dg-tag">' + esc(dungeon.tag) + '</span>' : ""}</button>`).join(""));
     updateChoices(dungeonRail, rail.map(dungeon => ({ value: dungeon.key, active: dungeon.active })), "dungeon");
+    if (currentDungeon && previousDungeon !== currentDungeon.key) {
+      const tab = dungeonRail.querySelector(".on");
+      if (tab && dungeonRail.scrollWidth > dungeonRail.clientWidth) {
+        const end = tab.offsetLeft + tab.offsetWidth;
+        dungeonRail.scrollLeft = end <= dungeonRail.clientWidth ? 0 : tab.offsetLeft - (dungeonRail.clientWidth - tab.offsetWidth) / 2;
+      }
+    }
     const group = (name, body) => `<div class="f-group" role="group" aria-label="${esc(name)}">${body}</div>`;
     const groupOptions = (id, key) => Array.from(source(id).children, element => [element.dataset[key], esc(element.textContent)]);
     $(".nm-filters notmeter-ranking-chapter").update?.(snapshot.chapter, snapshot.upcomingChapter, locale, snapshot.availableChapters);
@@ -954,6 +1002,7 @@
     const cpFocused = active?.classList.contains("cp-input");
     const dungeons = dungeonOptions();
     const dungeon = dungeons.find(item => item.active);
+    renderPanorama(dungeon);
     const bossOptions = bosses();
     const currentBoss = bossOptions.find(item => item.active)?.name || tr("allBosses");
     renderFilters(dungeons, bossOptions, dungeon);
@@ -1153,7 +1202,7 @@
     if (!region) return;
     const scope = $(".hs-scope");
     if (!scope.firstElementChild) scope.innerHTML = `<button class="hs-scope-btn" type="button" data-action="scope">
-      <b></b><span class="hs-dot"></span><span class="hs-selected-server"></span><span class="caret"></span></button>
+      <b></b><span class="hs-dot"></span><span class="hs-selected-server"></span><span class="caret"></span>${panoramaIcon("down")}</button>
       <div class="hs-pop" hidden><div class="hs-pop-head"><span></span><div class="hd-region"></div></div>
       <div class="hd-region hs-global-worlds"></div>
       <button class="hs-all" type="button" data-action="search-server" data-value="">
@@ -1268,6 +1317,7 @@
     if (!host.dataset.surfaceReady) host.dataset.surfaceReady = "true";
     document.body.classList.add("notmeter-shared-shell");
     document.body.classList.toggle("notmeter-homepage", active);
+    $(".nm-app").classList.toggle("rank-home", active);
     $(".nm-ranking").hidden = !active;
     showStreams?.(active ? snapshot?.service : null, locale);
     const serviceSlot = $('slot[name="service"]');
@@ -1374,7 +1424,7 @@
     "close-menu"() {
       menuOpen = false;
       renderMenu();
-      (matchMedia("(max-width: 860px)").matches ? $(".hd-burger") : $(".nv-all")).focus();
+      ($(".nv-all").getClientRects().length ? $(".nv-all") : $(".hd-burger")).focus();
     },
     languages() {
       langOpen = !langOpen;
@@ -1601,6 +1651,15 @@
   });
   document.addEventListener("keydown", event => {
     if (host.hidden || event.isComposing) return;
+    if (root.activeElement?.matches(".dg") && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const tabs = [...root.querySelectorAll(".nm-rail .dg")];
+      const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+      const index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
+        (tabs.indexOf(root.activeElement) + step + tabs.length) % tabs.length;
+      tabs[index].focus({ preventScroll: true });
+      tabs[index].click();
+    }
     if (event.key === "/" && standalone !== "tutorial" && !event.ctrlKey && !event.metaKey && !event.altKey && !(root.activeElement || document.activeElement)?.matches("input,textarea,select,[contenteditable]")) {
       event.preventDefault();
       $(".hs-input").focus();
