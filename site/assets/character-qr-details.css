@@ -40,10 +40,6 @@
   white-space: nowrap;
 }
 .cqd-content .cqd-value { color: var(--fg); font-size: 15px; font-weight: 600; }
-.cqr-content > .cqr-pane:has(.cqd-stat-content, .cqd-insight-content),
-.cqd-content:has(> .cqd-stat-content, > .cqd-insight-content) { height: 100%; }
-.cqd-content:has(> .cqd-stat-content, > .cqd-insight-content) { display: flex; flex-direction: column; min-height: 240px; }
-.cqd-stat-content, .cqd-insight-content { flex: 1 1 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .cqd-pages { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .cqd-current { font-size: 12px; color: var(--accent); font-weight: 600; }
 .cqd-segments { display: flex; gap: 4px; }
@@ -70,7 +66,7 @@
 .cqd-pair { display: flex; gap: 10px; align-items: center; min-height: 35px; border-bottom: 1px solid var(--line); }
 .cqd-name { min-width: 0; flex: 1; color: var(--fg-2); overflow-wrap: anywhere; }
 .cqd-content .cqd-note { padding: 8px 0; font-size: 13px; color: var(--fg-2); line-height: 1.4; }
-.cqd-buffs { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 110px; overflow-y: auto; margin-bottom: 10px; }
+.cqd-buffs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 10px; }
 .cqd-buff, .cqd-global-buff { width: 30px; height: 30px; box-shadow: inset 0 0 0 1px var(--line); }
 .cqd-stat-bar .cqd-segments { gap: 0; }
 .cqd-stat-bar .cqd-segments .cqd-mode {
@@ -116,6 +112,12 @@
 .cqd-glyph { background-image: url("./character-qr-details/stats.webp"); width: 39%; aspect-ratio: 1; }
 .cqd-divine .cqd-glyph { width: 62%; }
 .cqd-dial .cqd-value { font-size: 3.02cqw; text-shadow: 0 1px 4px var(--bg), 0 0 4px var(--bg); }
+@container (min-width: 820px) {
+  .cqd-main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .cqd-main > .cqd-rows { grid-template-columns: minmax(0,1fr); }
+  .cqd-dial-frame { display: grid; align-items: center; }
+  .cqd-dial { width: min(100%,clamp(456px,calc((100dvh - 356px) * 696 / 609),584px)); margin-block: 0; }
+}
 .cqd-divine .cqd-value { position: absolute; bottom: 0; right: 16%; }
 .cqd-basic .cqd-name { font-size: 2.7cqw; color: var(--sky); text-align: center; font-weight: 700; line-height: 1.1; }
 .cqd-families { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; margin: 10px 0; }
