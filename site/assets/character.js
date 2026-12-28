@@ -93,7 +93,7 @@
       rankingEmpty: "현재 PVE 장비 전투력이 속한 동일 직업·25K 구간에 공개 TOP 20 기록이 없습니다.",
       rankingError: "랭킹 정보를 불러오지 못했습니다.", rank: "순위", dungeon: "던전", boss: "보스", dps: "DPS",
       combatPower: "전투력", itemLevel: "아이템 레벨", legion: "레기온", none: "없음",
-      updatedAt: "최근 갱신", refreshProfile: "정보 새로고침", refreshingProfile: "갱신 중",
+      updatedAt: "최근 갱신", refreshProfile: "정보 갱신", refreshingProfile: "갱신 중",
       refreshComplete: "최신 정보로 갱신했습니다.", refreshCooldown: "최근 갱신 후 5분부터 다시 갱신할 수 있습니다.",
       refreshFailed: "공식 정보 갱신에 실패해 기존 정보를 유지합니다.",
       refreshPartial: "기본 정보는 갱신했지만 일부 장비 옵션을 불러오지 못했습니다.",
@@ -1170,10 +1170,7 @@
         }
       }
       const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
-      const status = refresh?.querySelector("span");
-      const button = refresh?.querySelector("button");
-      if (status) status.textContent = currentCopy().refreshFailed;
-      if (button) button.disabled = false;
+      if (refresh) updateProfileRefresh(refresh, currentCopy().refreshFailed);
     }
     return false;
   }
@@ -1236,7 +1233,7 @@
 
     document.title = `${profile.characterName || copy.heading} · NotMeter`;
     const hero = renderHero(profile, itemLevel, visibleData?.equipment?.petwing || {}, info.title || {},
-      visibleData?.fetchedAt, visibleData?.complete !== false);
+      visibleData === data ? data?.fetchedAt : loadoutView.capturedAt, visibleData?.complete !== false, visibleData !== data);
     ensureCharacterBuilds(data);
     // Ranking selections are the fallback when no submitted build exists.
     const rankings = renderCharacterRankings(data);
@@ -1288,6 +1285,7 @@
     const rootInfo = data?.info || {};
     return {
       type: selectedType,
+      capturedAt: snapshot.capturedAt,
       data: {
         ...data,
         fetchedAt: snapshot.capturedAt || data?.fetchedAt,
@@ -1402,14 +1400,17 @@
     });
   }
 
-  function renderHero(profile, itemLevel, petwing, titles, fetchedAt, profileComplete) {
+  function renderHero(profile, itemLevel, petwing, titles, fetchedAt, profileComplete, saved = false) {
     const copy = currentCopy();
     const hero = node("section", "character-hero");
     const avatar = node("div", "character-profile-avatar");
     avatar.append(createImage(profile.profileImage || jobIcon(profile.className), profile.characterName || ""));
+    const portrait = node("div", "character-hero-portrait");
+    portrait.append(avatar, renderProfileRefresh(fetchedAt, profileComplete, saved));
     const copyBox = node("div", "character-hero-copy");
+    const identity = node("div", "character-hero-identity");
     const appearanceTitle = window.NotMeterCharacterTitles?.create(profile, currentOfficialRegion(), state.locale);
-    if (appearanceTitle) copyBox.append(appearanceTitle);
+    if (appearanceTitle) identity.append(appearanceTitle);
     const nameRow = node("div", "character-hero-name");
     const heroJobIcon = createImage(jobIcon(profile.className), "");
     heroJobIcon.className = "character-hero-job-icon";
@@ -1431,7 +1432,7 @@
       item.append(document.createTextNode(`${label} `), textNode("b", String(value || "—")));
       meta.append(item);
     }
-    copyBox.append(nameRow, meta);
+    identity.append(nameRow, meta);
     const equippedItems = [
       [copy.mount, localizeOfficialText(petwing?.pet?.name) || copy.none,
         petwing?.pet?.level ? `Lv.${petwing.pet.level}` : "", ""],
@@ -1453,71 +1454,140 @@
     }
     if (!equippedTitles.length) equippedItems.push([`${copy.equipped} ${copy.title}`, copy.none, "", ""]);
     const collection = node("div", "character-equipped-collection");
+    const rides = node("div", "character-hero-rides");
+    const equipped = node("div", "character-hero-titles");
     for (const [index, [label, value, suffix, detail]] of equippedItems.entries()) {
       const isTitle = index >= 2;
       const item = node("span", `character-equipped-item${isTitle ? " character-equipped-title-item" : ""}${index === 2 ? " title-row-start" : ""}`);
       item.append(textNode("small", label), textNode("strong", value));
       if (suffix) item.append(textNode("em", suffix));
       if (detail) item.append(textNode("i", detail));
-      collection.append(item);
+      (isTitle ? equipped : rides).append(item);
     }
-    copyBox.append(collection);
+    collection.append(rides, equipped);
     const cp = node("div", "character-cp-card");
-    const cpValue = node("span", "character-profile-cp-badge cp-badge");
+    const cpValue = node("span", "character-profile-cp-badge");
     cpValue.title = `${formatNumber(profile.combatPower)} CP`;
     cpValue.append(createImage("./assets/combat-power.png", ""),
       textNode("strong", formatCompactCombatPower(profile.combatPower)));
-    cp.append(textNode("span", copy.combatPower), cpValue,
-      textNode("small", `${formatNumber(profile.combatPower)} CP · ${copy.itemLevel} ${formatNumber(itemLevel)}`));
-    const refresh = node("div", "character-profile-refresh");
-    const refreshStatus = textNode("span", profileComplete
-      ? `${copy.updatedAt} ${formatDateTime(fetchedAt)}`
-      : copy.loadingDetails);
-    const refreshButton = textNode("button", copy.refreshProfile, "character-profile-refresh-button");
-    refreshButton.type = "button";
-    if (state.profileRefreshPending) {
-      refreshButton.disabled = true;
-      refreshButton.textContent = copy.refreshingProfile;
-      refreshStatus.textContent = profileComplete ? copy.refreshingProfile : copy.loadingDetails;
+    const cpInfo = node("small");
+    cpInfo.append(textNode("span", `${formatNumber(profile.combatPower)} CP`),
+      textNode("span", `${copy.itemLevel} ${formatNumber(itemLevel)}`));
+    cp.append(textNode("span", copy.combatPower), cpValue, cpInfo);
+    copyBox.append(identity, cp, collection);
+    hero.append(portrait, copyBox);
+    return hero;
+  }
+
+  const profileClockLabels = {
+    ko: ["방금", "{age} 갱신", "{age} 저장", "{time} 후 가능"],
+    en: ["just now", "Updated {age}", "Saved {age}", "Retry in {time}"],
+    "zh-TW": ["剛剛", "{age}更新", "{age}儲存", "{time} 後可更新"],
+    "ja-JP": ["たった今", "{age}に更新", "{age}に保存", "あと {time}"],
+    "de-DE": ["gerade eben", "Aktualisiert {age}", "Gespeichert {age}", "In {time}"],
+    "fr-FR": ["à l’instant", "Mis à jour {age}", "Enregistré {age}", "Dans {time}"],
+    "es-ES": ["ahora mismo", "Actualizado {age}", "Guardado {age}", "En {time}"],
+    "pt-BR": ["agora", "Atualizado {age}", "Salvo {age}", "Em {time}"],
+    "ru-RU": ["только что", "Обновлено {age}", "Сохранено {age}", "Через {time}"],
+    vi: ["vừa xong", "Cập nhật {age}", "Đã lưu {age}", "Sau {time}"],
+  };
+  let profileRefreshTimer;
+
+  function profileClockText(fetchedAt, now, saved) {
+    const locale = state.locale;
+    const at = Date.parse(fetchedAt);
+    if (!Number.isFinite(at)) return { age: currentCopy().updatedAt, stamp: "—" };
+    const time = new Date(at);
+    const [justNow, updated, captured] = profileClockLabels[locale] || profileClockLabels.en;
+    const minutes = Math.floor((now - at) / 60_000);
+    const [unit, step] = minutes >= 1440 ? ["day", 1440] : minutes >= 60 ? ["hour", 60] : ["minute", 1];
+    const relative = minutes < 1 ? justNow :
+      new Intl.RelativeTimeFormat(locale).format(-Math.floor(minutes / step), unit);
+    const today = time.toDateString() === new Date(now).toDateString();
+    const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(time);
+    const stamp = today && locale === "ko" ? `오늘 ${clock}` : today ? clock :
+      new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(time);
+    const age = at - now > 60_000 ? currentCopy().updatedAt : (saved ? captured : updated).replace("{age}", relative);
+    return { age, stamp };
+  }
+
+  function updateProfileRefresh(refresh, error = "") {
+    window.clearTimeout(profileRefreshTimer);
+    const copy = currentCopy();
+    const { fetchedAt, complete, saved } = refresh.dataset;
+    const now = Date.now();
+    const ageMs = now - Date.parse(state.profile?.fetchedAt);
+    const pending = state.profileRefreshPending;
+    const waiting = !pending && !error && complete === "true" && state.profile?.complete !== false &&
+      ageMs >= 0 && ageMs < 5 * 60_000;
+    const { age, stamp } = profileClockText(fetchedAt, now, saved === "true");
+    const status = refresh.querySelector("strong");
+    const time = refresh.querySelector("time");
+    const button = refresh.querySelector("button");
+    const note = refresh.querySelector("small");
+    const label = pending ? copy.refreshingProfile : age;
+    if (status.textContent !== label) status.textContent = label;
+    if (time.textContent !== stamp) time.textContent = stamp;
+    note.textContent = error || (complete === "false" ? copy.loadingDetails : "");
+    note.hidden = !note.textContent;
+    refresh.dataset.state = pending ? "pending" : error ? "error" : waiting ? "cooldown" : "ready";
+    button.disabled = Boolean(pending || waiting);
+    if (waiting) {
+      const left = Math.ceil((5 * 60_000 - ageMs) / 1000);
+      const minutes = Math.floor(left / 60);
+      const seconds = String(left % 60).padStart(2, "0");
+      const remaining = state.locale === "ko" ? `${minutes ? minutes + "분 " : ""}${seconds}초` : `${minutes}:${seconds}`;
+      button.textContent = (profileClockLabels[state.locale] || profileClockLabels.en)[3].replace("{time}", remaining);
+      button.title = copy.refreshCooldown;
+    } else {
+      button.textContent = pending ? copy.refreshingProfile : error ? copy.retry : copy.refreshProfile;
+      button.title = button.textContent;
     }
+    if (pending || !fetchedAt && !waiting) return;
+    const interval = waiting ? 1000 : 60_000;
+    const delta = waiting ? ageMs : now - Date.parse(fetchedAt);
+    if (!Number.isFinite(delta)) return;
+    profileRefreshTimer = window.setTimeout(() => {
+      if (refresh.isConnected) updateProfileRefresh(refresh, error);
+    }, interval - Math.max(0, delta) % interval);
+  }
+
+  function renderProfileRefresh(fetchedAt, profileComplete, saved) {
+    const refresh = node("div", "character-profile-refresh");
+    refresh.dataset.fetchedAt = fetchedAt || "";
+    refresh.dataset.complete = String(profileComplete);
+    refresh.dataset.saved = String(saved);
+    const refreshStatus = node("span");
+    refreshStatus.setAttribute("role", "status");
+    const time = node("time");
+    if (Number.isFinite(Date.parse(fetchedAt))) {
+      time.dateTime = fetchedAt;
+      time.title = formatDateTime(fetchedAt);
+    }
+    refreshStatus.append(node("strong"), time);
+    const note = node("small");
+    note.setAttribute("role", "status");
+    const refreshButton = node("button", "character-profile-refresh-button");
+    refreshButton.type = "button";
+    refresh.append(refreshStatus, note, refreshButton);
+    updateProfileRefresh(refresh, state.profileDetailsUnavailable ? currentCopy().refreshFailed : "");
     refreshButton.addEventListener("click", async () => {
+      if (refreshButton.disabled || state.profileRefreshPending) return;
       const previousFetchedAt = state.profile?.fetchedAt || "";
       globalThis.NotMeterDaevanion?.refresh?.();
-      refreshButton.disabled = true;
-      refreshButton.textContent = copy.refreshingProfile;
-      refreshStatus.textContent = copy.refreshingProfile;
-      // Shared settings do not need to wait for the official profile request.
       void globalThis.NotMeterCharacterSettings?.refresh();
       const loading = loadProfile(true, true);
       const requestId = state.profileRequest;
+      updateProfileRefresh(refresh);
       const succeeded = await loading;
       if (requestId !== state.profileRequest) return;
-      const visibleRefresh = elements["character-profile-content"]
-        ?.querySelector(".character-profile-refresh");
-      const visibleStatus = visibleRefresh?.querySelector("span");
-      const visibleButton = visibleRefresh?.querySelector("button");
-      if (visibleButton) {
-        visibleButton.disabled = Boolean(state.profileRefreshPending);
-        visibleButton.textContent = copy.refreshProfile;
-      }
-      if (!succeeded) {
-        if (visibleStatus) visibleStatus.textContent = state.profile?.complete === false &&
-          state.profile.fetchedAt !== previousFetchedAt ? copy.refreshPartial : copy.refreshFailed;
-        return;
-      }
-      const refreshedAt = state.profile?.fetchedAt || "";
-      if (visibleStatus) {
-        visibleStatus.textContent = state.profileRefreshPending
-          ? copy.refreshingProfile
-          : refreshedAt === previousFetchedAt
-          ? copy.refreshCooldown
-          : copy.refreshComplete;
-      }
+      const visibleRefresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
+      if (!visibleRefresh) return;
+      const partial = state.profile?.complete === false && state.profile.fetchedAt !== previousFetchedAt;
+      const copy = currentCopy();
+      updateProfileRefresh(visibleRefresh, succeeded ? "" : partial ? copy.refreshPartial : copy.refreshFailed);
     });
-    refresh.append(refreshStatus, refreshButton);
-    cp.append(refresh);
-    hero.append(avatar, copyBox, cp);
-    return hero;
+    return refresh;
   }
 
   function renderSectionFallback(tabs) {
