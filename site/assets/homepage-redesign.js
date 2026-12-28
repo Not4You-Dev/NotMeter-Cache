@@ -281,7 +281,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-nightmare-stage">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-ranking-fit">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -1156,7 +1156,8 @@
     for (const { key, names } of regions) {
       const prefix = (names[locale] || names.en) + " – ";
       if (rankRegionCodes[key] && name.startsWith(prefix)) {
-        return rankRegionCodes[key] + " · " + name.slice(prefix.length);
+        const region = locale === "ko" ? names.ko : rankRegionCodes[key];
+        return region + " · " + name.slice(prefix.length);
       }
     }
     return name;
@@ -1178,6 +1179,7 @@
     const targets = [panel.querySelector(".t20-hero"), ...list.children];
     const dialog = document.createElement("dialog");
     dialog.className = "t20-map";
+    if (snapshot.service === "Global") dialog.classList.add("global");
     dialog.setAttribute("aria-labelledby", "t20-map-title");
     const job = panel.querySelector(".t20-head h3").textContent;
     const rows = records.map((record, i) => {
