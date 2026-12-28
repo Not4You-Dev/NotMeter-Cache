@@ -79,8 +79,8 @@
     }
     function open() {
       if (tip?.isConnected) return;
-      const dialog = box.closest("dialog");
-      if (!dialog) return;
+      const pane = box.closest(".cqr-pane");
+      if (!pane) return;
       tip = el("aside","tooltip");
       tip.setAttribute("role","tooltip");
       const title = el("div","title");
@@ -104,20 +104,25 @@
           tip.append(line);
         }
       }
-      const previous = dialog.querySelector(".cqs-tooltip");
+      const previous = pane.querySelector(".cqs-tooltip");
       previous?.cleanup();
       previous?.remove();
-      box.closest(".cqr-pane").append(tip);
+      pane.append(tip);
       const scroller = box.closest(".cqr-content");
       function place() {
         const rect = box.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
-        if (!box.isConnected || rect.bottom <= viewport.top || rect.top >= viewport.bottom) return hide();
+        if (!box.isConnected || rect.bottom <= Math.max(0,viewport.top) || rect.top >= Math.min(innerHeight,viewport.bottom)) return hide();
         const left = rect.right + 10 + tip.offsetWidth < innerWidth ? rect.right + 10 : rect.left - tip.offsetWidth - 10;
         tip.style.left = Math.max(8,left)+"px";
         tip.style.top = Math.max(8,Math.min(rect.top-8,innerHeight-tip.offsetHeight-8))+"px";
       }
-      scroller.addEventListener("scroll",place,{passive:true});
-      tip.cleanup = () => scroller.removeEventListener("scroll",place);
+      const observer = new MutationObserver(() => { if (!box.isConnected || !tip?.isConnected) hide(); });
+      observer.observe(document.getElementById("character-qr-root"),{childList:true,subtree:true});
+      window.addEventListener("scroll",place,true);
+      tip.cleanup = () => {
+        observer.disconnect();
+        window.removeEventListener("scroll",place,true);
+      };
       place();
     }
     box.onpointerenter = open;

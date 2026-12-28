@@ -248,7 +248,6 @@ body.notmeter-shared-shell .guide-option {
   .nv-qr i:nth-child(2) { right: 0; }
   .nv-qr i:nth-child(3) { bottom: 0; }
   .nv-qr::after { content: ""; position: absolute; left: 8px; top: 8px; width: 3px; height: 3px; background: currentColor; box-shadow: 3px 3px; }
-  @media (max-width: 860px) and (pointer: coarse) { a[href*="view=character-qr"] { display: none; } }
   .nv-paw i:nth-child(1) { left: 3px; top: 6px; width: 8px; height: 7px; border-radius: 50% 50% 45% 45%; background: currentColor; }
   .nv-paw i:nth-child(2) { display: block; left: 1px; top: 1px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 4px -1px 0 currentColor; }
   .nv-paw i:nth-child(3) { display: block; left: 10px; top: 2px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }

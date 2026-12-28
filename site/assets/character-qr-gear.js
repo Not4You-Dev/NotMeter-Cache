@@ -517,7 +517,7 @@
       card.style.top = Math.max(12, Math.min(innerHeight - height - 12, y)) + "px";
     }
     function reposition(event) {
-      if (card.contains(event.target)) return;
+      if (event.target instanceof Node && card.contains(event.target)) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(place);
     }
