@@ -202,6 +202,11 @@
   const cpIcon = alt => `<img class="nm-cp-icon" src="./assets/combat-power.png" alt="${alt}" width="14" height="14">`;
   const filterIcon = name => {
     const paths = {
+      question: '<circle cx="12" cy="12" r="10"/><path d="M9.2 9a3 3 0 1 1 4.1 2.8c-.9.5-1.3 1-1.3 2M12 17h.01"/>',
+      pin: '<path d="M8 15H5l-3 7h20l-3-7h-3M18 8c0 4-6 10-6 10S6 12 6 8a6 6 0 0 1 12 0Z"/><circle cx="12" cy="8" r="2"/>',
+      close: '<path d="m6 6 12 12M6 18 18 6"/>',
+      inspect: '<path d="M14 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9l-7-7ZM14 2v7h7M13 16l2.5 2.5"/><circle cx="11" cy="14" r="3"/>',
+      arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/>',
       metric: '<path d="M2 12h4l3-9 5 18 3-9h5"/>',
       time: '<circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 13l3-3M18 7l2-2"/>',
@@ -283,7 +288,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-header-locales">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-ranking-guide">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261229-header-locales">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
@@ -1508,6 +1513,456 @@
   previewMotion.addEventListener("change", syncRankerPreview);
   document.addEventListener("visibilitychange", syncRankerPreview);
 
+  const guideWords = {
+    ko: {
+      title: "랭커 마크 대상 던전",
+      subtitle: "던전별로 인정되는 난이도와 보스를 확인하세요.",
+      globalSubtitle: "난이도별로 집계하며, 1분 훈련용 허수아비도 포함합니다.",
+      faq: "자주 묻는 질문",
+      bosses: "대상 보스",
+      record: "대상 기록",
+      order: "순위 기준",
+      weekly: "주간 순위 혜택",
+      details: "판정 기준 전체 보기",
+      criteria: "랭커 마크 판정 기준",
+      missing: "내 기록이 보이지 않나요?",
+      check: "집계 조건 4가지",
+      domesticCP: "800K 이상",
+      globalCP: "150K 이상 1000K 미만",
+      brackets: "25K 단위 · 2M 이상 단일 구간",
+      globalBrackets: "25K 단위",
+      metric: "주간 DPS·nDPS 중 높은 순위",
+      globalMetric: "주간 DPS 순위",
+      gold: "금색 다이아몬드",
+      animated: "움직이는 테두리 · 닉네임 효과",
+      blue: "하늘색 테두리",
+      purple: "보라색 테두리",
+      fixed: "고정 테두리",
+      benefits: "순위별 혜택",
+      snow: "델트라스는 2페이즈 기록만 인정합니다.",
+      party: "파티와 1인 기록은 따로 집계합니다. 보통 난이도는 혜택에서 제외합니다.",
+      solo: "1인 기록끼리 비교합니다. 보통 난이도는 혜택에서 제외합니다.",
+      canyon: "3단계에서 처치한 보스별 기록을 비교합니다.",
+      nightmare: "더 높은 단계를 우선하고, 단계가 같으면 처치 시간이 짧을수록 앞섭니다.",
+      trial: "더 높은 단계를 우선하고, 단계가 같으면 DPS가 높은 기록이 앞섭니다.",
+      globalBoss: "보스와 난이도별로 같은 직업·CP 구간에서 캐릭터별 최고 DPS를 비교합니다.",
+    },
+    en: {
+      title: "Dungeons with rank markers",
+      subtitle: "Check which bosses and difficulties count in each dungeon.",
+      globalSubtitle: "Rankings are separate by difficulty and include the 1-minute Training Scarecrow.",
+      faq: "FAQ",
+      bosses: "Eligible bosses",
+      record: "Eligible record",
+      order: "Ranked by",
+      weekly: "Weekly rank rewards",
+      details: "View all rules",
+      criteria: "Rank marker eligibility",
+      missing: "Missing a record?",
+      check: "4 eligibility checks",
+      domesticCP: "800K+",
+      globalCP: "150K to under 1000K",
+      brackets: "25K brackets · One bracket at 2M+",
+      globalBrackets: "25K brackets",
+      metric: "Better weekly DPS or nDPS rank",
+      globalMetric: "Weekly DPS rank",
+      gold: "Gold diamond",
+      animated: "Animated frame · Nickname effects",
+      blue: "Sky-blue frame",
+      purple: "Purple frame",
+      fixed: "Static frame",
+      benefits: "Rewards by rank",
+      snow: "Only phase 2 counts for the final boss.",
+      party: "Party and solo runs are ranked separately. Normal difficulty gives no rewards.",
+      solo: "Only solo runs are compared. Normal difficulty gives no rewards.",
+      canyon: "Stage 3 clears are ranked separately for each boss.",
+      nightmare: "Higher stages rank first. On the same stage, the fastest clear wins.",
+      trial: "Higher stages rank first. On the same stage, higher DPS wins.",
+      globalBoss: "For each boss and difficulty, we compare each character’s best DPS within the same class and CP bracket.",
+    },
+    "zh-TW": {
+      title: "可獲得排名標記的副本",
+      subtitle: "查看各副本採計的難度與首領。",
+      globalSubtitle: "依難度分開統計，也包含 1 分鐘訓練用稻草人。",
+      faq: "FAQ",
+      bosses: "採計首領",
+      record: "採計紀錄",
+      order: "排名依據",
+      weekly: "每週排名獎勵",
+      details: "查看完整規則",
+      criteria: "排名標記判定規則",
+      missing: "找不到自己的紀錄嗎？",
+      check: "4 項統計條件",
+      domesticCP: "800K 以上",
+      globalCP: "150K 以上、未滿 1000K",
+      brackets: "每 25K 一區間 · 2M 以上合併",
+      globalBrackets: "每 25K 一區間",
+      metric: "每週 DPS、nDPS 取較高名次",
+      globalMetric: "每週 DPS 排名",
+      gold: "金色菱形",
+      animated: "動態外框 · 暱稱特效",
+      blue: "天藍色外框",
+      purple: "紫色外框",
+      fixed: "靜態外框",
+      benefits: "各名次獎勵",
+      snow: "德爾特拉斯僅採計第 2 階段的紀錄。",
+      party: "組隊與單人紀錄分開統計。普通難度不發放獎勵。",
+      solo: "僅比較單人紀錄。普通難度不發放獎勵。",
+      canyon: "依第 3 階段擊敗的首領分別比較紀錄。",
+      nightmare: "階段越高，排名越前。同階段以討伐時間較短者優先。",
+      trial: "階段越高，排名越前。同階段以 DPS 較高者優先。",
+      globalBoss: "依首領與難度分組，比較相同職業、相同 CP 區間內各角色的最高 DPS。",
+    },
+    "ja-JP": {
+      title: "ランカーマーク対象ダンジョン",
+      subtitle: "ダンジョンごとに対象の難易度とボスを確認できます。",
+      globalSubtitle: "難易度別に集計します。訓練用カカシ（1分）も対象です。",
+      faq: "FAQ",
+      bosses: "対象ボス",
+      record: "対象記録",
+      order: "順位の基準",
+      weekly: "週間ランキング特典",
+      details: "判定基準をすべて見る",
+      criteria: "ランカーマークの判定基準",
+      missing: "記録が見つかりませんか？",
+      check: "4つの集計条件",
+      domesticCP: "800K以上",
+      globalCP: "150K以上1000K未満",
+      brackets: "25K刻み · 2M以上は同一区分",
+      globalBrackets: "25K刻み",
+      metric: "週間DPS・nDPSのうち高い順位",
+      globalMetric: "週間DPS順位",
+      gold: "金色のダイヤ",
+      animated: "動くフレーム · ニックネーム効果",
+      blue: "水色のフレーム",
+      purple: "紫色のフレーム",
+      fixed: "静止フレーム",
+      benefits: "順位別の特典",
+      snow: "最終ボスは第2フェーズの記録のみが対象です。",
+      party: "パーティーとソロの記録は別々に集計します。難易度「普通」は特典の対象外です。",
+      solo: "ソロの記録のみを比較します。難易度「普通」は特典の対象外です。",
+      canyon: "第3段階で討伐したボスごとに記録を比較します。",
+      nightmare: "段階が高い順に並び、同じ段階では討伐時間が短いほど上位になります。",
+      trial: "段階が高い順に並び、同じ段階ではDPSが高いほど上位になります。",
+      globalBoss: "ボスと難易度ごとに、同じクラス・CP帯の各キャラクターの最高DPSを比較します。",
+    },
+    "de-DE": {
+      title: "Dungeons mit Rangabzeichen",
+      subtitle: "Prüfe, welche Bosse und Schwierigkeitsgrade je Dungeon zählen.",
+      globalSubtitle: "Die Wertung erfolgt je Schwierigkeitsgrad. Auch die Trainingspuppe (1 Min.) zählt.",
+      faq: "FAQ",
+      bosses: "Gewertete Bosse",
+      record: "Gewerteter Kampf",
+      order: "Rangkriterium",
+      weekly: "Wochenbelohnungen",
+      details: "Alle Regeln anzeigen",
+      criteria: "Regeln für Rangabzeichen",
+      missing: "Dein Eintrag fehlt?",
+      check: "4 Voraussetzungen",
+      domesticCP: "Ab 800K",
+      globalCP: "150K bis unter 1000K",
+      brackets: "25K-Schritte · Eine Gruppe ab 2M",
+      globalBrackets: "25K-Schritte",
+      metric: "Besserer Wochenrang aus DPS und nDPS",
+      globalMetric: "DPS-Wochenrang",
+      gold: "Goldene Raute",
+      animated: "Animierter Rahmen · Namenseffekte",
+      blue: "Hellblauer Rahmen",
+      purple: "Violetter Rahmen",
+      fixed: "Statischer Rahmen",
+      benefits: "Belohnungen nach Rang",
+      snow: "Beim letzten Boss zählt nur die zweite Phase.",
+      party: "Gruppen- und Sololäufe werden getrennt gewertet. Auf „Mittel“ gibt es keine Belohnungen.",
+      solo: "Nur Sololäufe werden verglichen. Auf „Mittel“ gibt es keine Belohnungen.",
+      canyon: "Auf Stufe 3 wird jeder besiegte Boss einzeln gewertet.",
+      nightmare: "Die höhere Stufe zählt zuerst. Bei gleicher Stufe gewinnt die kürzere Kampfzeit.",
+      trial: "Die höhere Stufe zählt zuerst. Bei gleicher Stufe gewinnt der höhere DPS-Wert.",
+      globalBoss: "Pro Boss und Schwierigkeit zählt der beste DPS-Wert jedes Charakters derselben Klasse und CP-Gruppe.",
+    },
+    "fr-FR": {
+      title: "Donjons avec insigne de rang",
+      subtitle: "Consultez les boss et les difficultés retenus pour chaque donjon.",
+      globalSubtitle: "Le classement distingue les difficultés et inclut le mannequin d’entraînement (1 min).",
+      faq: "FAQ",
+      bosses: "Boss retenus",
+      record: "Résultat retenu",
+      order: "Classement",
+      weekly: "Récompenses hebdomadaires",
+      details: "Voir toutes les règles",
+      criteria: "Attribution des insignes",
+      missing: "Un résultat manque ?",
+      check: "4 conditions à vérifier",
+      domesticCP: "Dès 800K",
+      globalCP: "De 150K à moins de 1000K",
+      brackets: "Par 25K · Tranche unique dès 2M",
+      globalBrackets: "Par 25K",
+      metric: "Meilleur rang hebdo entre DPS et nDPS",
+      globalMetric: "Rang DPS hebdomadaire",
+      gold: "Losange doré",
+      animated: "Cadre animé · Effets de pseudo",
+      blue: "Cadre bleu ciel",
+      purple: "Cadre violet",
+      fixed: "Cadre fixe",
+      benefits: "Récompenses par rang",
+      snow: "Seule la phase 2 du dernier boss compte.",
+      party: "Les groupes et les joueurs solo sont classés séparément. Le mode Normal ne donne aucune récompense.",
+      solo: "Seuls les résultats en solo sont comparés. Le mode Normal ne donne aucune récompense.",
+      canyon: "Les résultats du niveau 3 sont comparés par boss vaincu.",
+      nightmare: "Le niveau le plus élevé passe en premier. À niveau égal, le temps le plus court l’emporte.",
+      trial: "Le niveau le plus élevé passe en premier. À niveau égal, le meilleur DPS l’emporte.",
+      globalBoss: "Pour chaque boss et difficulté, on compare le meilleur DPS de chaque personnage de même classe et de même tranche de CP.",
+    },
+    "es-ES": {
+      title: "Mazmorras con insignia de rango",
+      subtitle: "Consulta qué jefes y dificultades cuentan en cada mazmorra.",
+      globalSubtitle: "Hay una clasificación por dificultad. También cuenta el muñeco de entrenamiento (1 min).",
+      faq: "FAQ",
+      bosses: "Jefes válidos",
+      record: "Registro válido",
+      order: "Criterio",
+      weekly: "Premios semanales",
+      details: "Ver todas las reglas",
+      criteria: "Requisitos de la insignia",
+      missing: "¿Falta tu registro?",
+      check: "4 requisitos",
+      domesticCP: "Desde 800K",
+      globalCP: "De 150K a menos de 1000K",
+      brackets: "Tramos de 25K · Uno solo desde 2M",
+      globalBrackets: "Tramos de 25K",
+      metric: "Mejor puesto semanal entre DPS y nDPS",
+      globalMetric: "Puesto semanal de DPS",
+      gold: "Rombo dorado",
+      animated: "Marco animado · Efectos de nombre",
+      blue: "Marco celeste",
+      purple: "Marco morado",
+      fixed: "Marco fijo",
+      benefits: "Premios por puesto",
+      snow: "Solo cuenta la segunda fase del jefe final.",
+      party: "Las partidas en grupo e individuales se clasifican por separado. La dificultad Normal no da premios.",
+      solo: "Solo se comparan partidas individuales. La dificultad Normal no da premios.",
+      canyon: "Se comparan los registros de la fase 3 por cada jefe derrotado.",
+      nightmare: "Prima la fase más alta. En la misma fase, gana el menor tiempo de combate.",
+      trial: "Prima la fase más alta. En la misma fase, gana el DPS más alto.",
+      globalBoss: "Por jefe y dificultad, se compara el mejor DPS de cada personaje de la misma clase y tramo de CP.",
+    },
+    "pt-BR": {
+      title: "Masmorras com insígnia de ranking",
+      subtitle: "Confira quais chefes e dificuldades contam em cada masmorra.",
+      globalSubtitle: "O ranking separa as dificuldades e inclui o Espantalho de Treinamento (1 min).",
+      faq: "FAQ",
+      bosses: "Chefes válidos",
+      record: "Registro válido",
+      order: "Critério",
+      weekly: "Prêmios semanais",
+      details: "Ver todas as regras",
+      criteria: "Regras da insígnia",
+      missing: "Seu registro não aparece?",
+      check: "4 requisitos",
+      domesticCP: "A partir de 800K",
+      globalCP: "De 150K a menos de 1000K",
+      brackets: "Faixas de 25K · Faixa única a partir de 2M",
+      globalBrackets: "Faixas de 25K",
+      metric: "Melhor posição semanal entre DPS e nDPS",
+      globalMetric: "Posição semanal de DPS",
+      gold: "Losango dourado",
+      animated: "Moldura animada · Efeitos de apelido",
+      blue: "Moldura azul-clara",
+      purple: "Moldura roxa",
+      fixed: "Moldura fixa",
+      benefits: "Prêmios por posição",
+      snow: "Só a segunda fase do chefe final conta.",
+      party: "Grupos e jogadores solo têm rankings separados. A dificuldade Médio não dá prêmios.",
+      solo: "Só comparamos registros solo. A dificuldade Médio não dá prêmios.",
+      canyon: "Os registros da etapa 3 são comparados por chefe derrotado.",
+      nightmare: "A etapa mais alta vem primeiro. Na mesma etapa, vence o menor tempo de combate.",
+      trial: "A etapa mais alta vem primeiro. Na mesma etapa, vence o maior DPS.",
+      globalBoss: "Para cada chefe e dificuldade, comparamos o melhor DPS de cada personagem da mesma classe e faixa de CP.",
+    },
+    vi: {
+      title: "Phó bản có huy hiệu xếp hạng",
+      subtitle: "Xem độ khó và boss được tính trong từng phó bản.",
+      globalSubtitle: "Xếp hạng riêng theo độ khó, bao gồm cả thử thách 1 phút với hình nộm luyện tập.",
+      faq: "FAQ",
+      bosses: "Boss được tính",
+      record: "Thành tích hợp lệ",
+      order: "Tiêu chí xếp hạng",
+      weekly: "Thưởng xếp hạng tuần",
+      details: "Xem toàn bộ quy tắc",
+      criteria: "Điều kiện nhận huy hiệu",
+      missing: "Không thấy thành tích của bạn?",
+      check: "4 điều kiện cần kiểm tra",
+      domesticCP: "Từ 800K",
+      globalCP: "Từ 150K đến dưới 1000K",
+      brackets: "Mỗi nhóm 25K · Từ 2M tính chung",
+      globalBrackets: "Mỗi nhóm 25K",
+      metric: "Hạng tuần cao hơn giữa DPS và nDPS",
+      globalMetric: "Hạng DPS tuần",
+      gold: "Hình thoi vàng",
+      animated: "Khung động · Hiệu ứng biệt danh",
+      blue: "Khung xanh da trời",
+      purple: "Khung tím",
+      fixed: "Khung tĩnh",
+      benefits: "Thưởng theo hạng",
+      snow: "Chỉ tính giai đoạn 2 của boss cuối.",
+      party: "Xếp hạng tổ đội và cá nhân riêng. Độ khó thường không có thưởng.",
+      solo: "Chỉ so sánh thành tích cá nhân khi chơi một mình. Độ khó thường không có thưởng.",
+      canyon: "So sánh thành tích theo từng boss đã hạ ở tầng 3.",
+      nightmare: "Ưu tiên tầng cao hơn. Cùng tầng thì ai hạ boss nhanh hơn sẽ xếp trên.",
+      trial: "Ưu tiên tầng cao hơn. Cùng tầng thì ai có DPS cao hơn sẽ xếp trên.",
+      globalBoss: "Với từng boss và độ khó, so sánh DPS cao nhất của mỗi nhân vật cùng lớp và nhóm CP.",
+    },
+    "ru-RU": {
+      title: "Подземелья со знаком рейтинга",
+      subtitle: "Проверьте, какие боссы и уровни сложности учитываются в каждом подземелье.",
+      globalSubtitle: "Для каждой сложности свой рейтинг. Бой с тренировочным чучелом (1 мин) тоже учитывается.",
+      faq: "FAQ",
+      bosses: "Боссы",
+      record: "Результат",
+      order: "Критерий",
+      weekly: "Награды за неделю",
+      details: "Все правила",
+      criteria: "Условия получения знака",
+      missing: "Нет вашего результата?",
+      check: "4 условия зачёта",
+      domesticCP: "От 800K",
+      globalCP: "От 150K до 1000K, не включая 1000K",
+      brackets: "Шаг 25K · От 2M одна группа",
+      globalBrackets: "Шаг 25K",
+      metric: "Лучшее место недели по DPS или nDPS",
+      globalMetric: "Место за неделю по DPS",
+      gold: "Золотой ромб",
+      animated: "Анимированная рамка · Эффекты имени",
+      blue: "Голубая рамка",
+      purple: "Фиолетовая рамка",
+      fixed: "Статичная рамка",
+      benefits: "Награды по местам",
+      snow: "У последнего босса учитывается только вторая фаза.",
+      party: "Групповые и одиночные бои учитываются отдельно. На средней сложности наград нет.",
+      solo: "Учитываются только одиночные бои. На средней сложности наград нет.",
+      canyon: "На этапе 3 результаты сравниваются отдельно по каждому побеждённому боссу.",
+      nightmare: "Сначала учитывается самый высокий этап. На одном этапе побеждает тот, кто быстрее убил босса.",
+      trial: "Сначала учитывается самый высокий этап. На одном этапе побеждает тот, у кого выше DPS.",
+      globalBoss: "Для каждого босса и уровня сложности сравнивается лучший DPS каждого персонажа одного класса и диапазона CP.",
+    },
+  };
+
+  let guide, guideJob = "검성";
+
+  function guideDungeons(global, text) {
+    if (!global) {
+      const details = {
+        "sorrow-snowfield-hard": ["sorrow-snowfield", tr("difficultyHard"), text.snow],
+        "arcanis-hard": ["arcanis-party", tr("difficultyHard"), text.party],
+        "arcanis-hard-solo": ["arcanis-solo", tr("difficultyHard"), text.solo],
+        "frostwind-canyon-3": ["frostwind-canyon-3", api.trialStageLabel(3), text.canyon],
+        "nightmare-armael-10": ["nightmare-armael-10", api.trialStageLabel("1–10"), text.nightmare],
+        "fire-temple-trial": ["fire-temple-stages", api.fireTempleRankingLabel(), text.trial],
+      };
+      return api.domesticRankerDungeons().map(entry => {
+        const [key, level, detail] = details[entry.key] || [entry.key, "", ""];
+        const name = key === "nightmare-armael-10" ? tr("rankerDungeonNightmareTitle")
+          : entry.name.replace(/\s*[（(][^）)]+[）)]$/, "");
+        return { name, level, detail, map: panoramaMap(key), bosses: entry.bossList, order: entry.order || text.metric };
+      });
+    }
+    const ranking = globalThis.NotMeterGlobalRanking;
+    const { catalog } = ranking;
+    const groups = new Map();
+    for (const dungeon of catalog.dungeons) {
+      if (dungeon.available === false) continue;
+      const key = api.rankerDungeonGroup(dungeon.key);
+      const time = dungeon.kind === "nightmare10";
+      const dummy = dungeon.kind === "dummy60";
+      const level = time ? tr("rankerDungeonNightmareTitle") + " " + api.trialStageLabel("1–10")
+        : key === "global-sunken-temple-stages" ? api.trialStageLabel("1–3")
+        : dungeon.kind === "raidNormal" ? ranking.label(catalog.raidDifficultyNames.normal)
+        : dungeon.kind === "raidHard" ? ranking.label(catalog.raidDifficultyNames.hard)
+        : dungeon.kind === "expeditionNormal" ? ranking.label(catalog.normalDifficultyNames)
+        : dungeon.kind === "expeditionHard" ? ranking.label(catalog.hardDifficultyNames) : ranking.t(dungeon.kind);
+      const group = groups.get(key);
+      if (group) {
+        if (group.level !== level) group.level += " · " + level;
+        continue;
+      }
+      groups.set(key, {
+        name: ranking.label(dungeon.names), level, map: panoramaMap(key), dummy,
+        bosses: dungeon.bosses.map(boss => ranking.label(boss.names)),
+        order: time ? api.stageRankingLabel(true, dungeon.key) : text.globalMetric,
+        detail: time ? text.nightmare : dummy ? global.dummy : text.globalBoss,
+      });
+    }
+    return [...groups.values()];
+  }
+
+  function guideArt(dungeon) {
+    return dungeon.map ? `<img src="${panoramaPath(dungeon.map)}" alt="" loading="lazy" decoding="async">` : "";
+  }
+
+  function guideProfile(dungeon) {
+    const { text } = guide;
+    return `<div class="panorama ${esc(dungeon.map)}">${guideArt(dungeon)}
+        <div><div class="eyeline">${filterIcon("pin")}${esc(dungeon.level)}</div><h2>${esc(dungeon.name)}</h2></div>
+      </div><div class="dBody"><h3>${esc(dungeon.dummy ? text.record : text.bosses)}</h3>
+        <div class="bosslist">${dungeon.bosses.map((boss, i) => `<div><em class="mono">${String(i + 1).padStart(2, "0")}</em><b>${esc(boss)}</b></div>`).join("")}</div>
+        <div class="order"><span>${filterIcon(dungeon.map === "BossChallenge" ? "time" : "chart")}${esc(text.order)}</span><strong>${esc(dungeon.order)}</strong></div>
+        <p>${esc(dungeon.detail)}</p></div>`;
+  }
+
+  function guideMark(tier, large = false) {
+    const diamond = tier.color === "gold";
+    const effect = "./assets/ranker-previews/effect-" + (diamond ? "diamond" : tier.color);
+    const motion = diamond && !large ? `data-still="${effect}.png" data-motion="${effect}-animated.png"` : "";
+    return `<span class="rk rk-${tier.color}${diamond ? " rk-diamond" : ""}" aria-hidden="true">
+      <img class="rk-job" src="./assets/jobs/${esc(guideJob)}.png" alt="" width="32" height="32" loading="lazy">
+      <picture class="rk-effect">${diamond && large ? `<source media="(prefers-reduced-motion: no-preference)" srcset="${effect}-animated.png">` : ""}
+        <img src="${effect}.png" ${motion} alt="" width="144" height="144" loading="lazy">
+      </picture><span class="rk-n mono">${tier.rank}</span></span>`;
+  }
+
+  function guideJobLabel(job) {
+    const { jobNames } = globalThis.NotMeterGlobalRanking.catalog;
+    return jobNames[locale]?.[job] || jobNames.en[job] || job;
+  }
+
+  function guideDialog(view) {
+    const { text, global, faqs, rules, tiers, ruleLine } = guide;
+    const dialog = $(".guide-dialog");
+    const tier = tiers.find(item => item.color === view);
+    let title, body;
+    if (view === "faq") {
+      title = text.faq;
+      body = faqs.map(([question, answer], i) => `<div class="fq${i === 0 ? " open" : ""}">
+        <button type="button" data-action="faq" aria-expanded="${i === 0}"><span>${esc(question)}</span><span class="el-plus sm"></span></button>
+        <div class="fq-a"><div><p>${esc(answer)}</p></div></div></div>`).join("");
+    } else if (view === "records") {
+      title = text.missing;
+      body = `<ol class="record">${rules.map(([, heading, explanation], i) => `<li class="el-card"><b>${i + 1}</b>
+        <div><h4>${esc(heading)}</h4><p>${esc(explanation)}</p></div></li>`).join("")}</ol>
+        <p class="el-foot">${esc(global ? global.items[7][1] : tr("rankingEntryRankerDisplay"))}</p>`;
+    } else {
+      title = tier ? text.benefits : text.criteria;
+      body = tier ? `<div class="tierHead ${tier.color}">${guideMark(tier, true)}
+          <div><strong><span class="guide-job-name">${esc(guideJobLabel(guideJob))}</span> · ${esc(tier.range)}</strong>
+          <h2>${esc(tier.title)}</h2></div></div><p>${esc(global ? tier.extra : tr("rankerPreview" + tier.copy + "Body"))}</p>
+        <div class="jobs">${globalThis.NotMeterGlobalRanking.catalog.jobs.map(job => `<button type="button"
+          data-action="guide-job" data-value="${esc(job)}" aria-pressed="${job === guideJob}" title="${esc(guideJobLabel(job))}">
+          <img src="./assets/jobs/${esc(job)}.png" alt="${esc(guideJobLabel(job))}"></button>`).join("")}</div>` : "";
+      const introduction = global ? global.guideIntro : locale === "ko"
+        ? "대상 보스별로 같은 직업과 현재 CP 구간에서 이번 주 순위를 확인하세요. 전체 기간·전체 CP·전체 보스 순번은 혜택에서 제외합니다. 유효한 쿠폰 혜택은 별도로 유지됩니다."
+        : tr("rankerDungeonGuideMarkerBody");
+      body += `<div class="detailsRules g-intro">${ruleLine}<p>${esc(introduction)}</p>
+        <p>${esc(global ? global.dummy : tr("rankerDungeonGuideDummy"))}</p>
+        <p>${esc(global ? global.effectUse : locale === "ko"
+          ? "기록이 홈페이지에 올라오고 미터기가 자격을 확인하면 사용할 수 있습니다. 미터기 환경설정에서 ‘랭커 표시’를 켜고, 사용 가능한 닉네임 효과를 선택해 저장하세요."
+          : tr("rankerDungeonGuideUseBody"))}</p><p>${esc(tr("rankingEntrySpread"))}</p></div>`;
+    }
+    dialog.innerHTML = `<div class="sheet"><div class="sheetHead"><h2 id="guide-title">${esc(title)}</h2>
+      <button type="button" data-action="guide-close" aria-label="${esc(words()[13])}" autofocus>${filterIcon("close")}</button></div>
+      <div class="sheetMain">${body}</div></div>`;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+
   function renderHelp() {
     if (standalone) return;
     const inactive = surface === "ranking" && (snapshot?.archived || snapshot?.paused);
@@ -1525,17 +1980,6 @@
     domesticFaqs.push([tr("rankerPreviewCombinedTitle"), tr("rankerPreviewCombinedBody")],
       [label("CP가 올라 구간이 바뀌면?", "What if my CP bracket changes?"), label("현재 CP 구간에서 자격을 다시 판정합니다. 기록은 원래 구간에 남습니다.", "Eligibility is checked in your current CP bracket. Records stay in their original bracket.")]);
     const faqs = global ? [...global.faq, [global.effectTitle, global.effectUse], [global.dummyTitle, global.dummy]] : domesticFaqs;
-    const tiers = [
-      ["gold", "alltime-rank-1-5", "Alltime", label("움직이는 금색 다이아몬드", "Animated gold diamond"), label("닉네임 효과 자격 포함", "Includes nickname effect eligibility")],
-      ["sky", "rank-6-10", "Ten", label("하늘색 테두리", "Sky-blue frame"), label("정지 테두리", "Static frame")],
-      ["purple", "rank-11-20", "Twenty", label("보라색 테두리", "Purple frame"), label("정지 테두리", "Static frame")],
-    ];
-    const ranking = globalThis.NotMeterGlobalRanking;
-    const guideDungeons = global ? ranking.catalog.dungeons.map(dungeon => ({
-      name: `${ranking.label(dungeon.names)} (${ranking.t(dungeon.kind)})`,
-      bosses: dungeon.bosses.map(boss => ranking.label(boss.names)).join(" · "),
-      order: dungeon.kind === "nightmare10" ? tr("combatTimeOrder") : "",
-    })) : api.domesticRankerDungeons();
     const spreadRule = ["200K", tr("rankingEntrySpreadTitle"), tr(global ? "rankingEntryCalculationGlobal" : "rankingEntryCalculation")];
     const rules = global ? [
       ["150K–<1000K", ...global.items[0]],
@@ -1548,28 +1992,48 @@
       [":00 :30", label("집계 주기", "Aggregation schedule"), label("통계 집계는 매시 정각과 30분에 시작합니다.", "Aggregation starts on the hour and half hour.")],
       ["TOP 20", label("상세 보관", "Combat details"), label("상위 기록의 전투 상세를 확인할 수 있습니다.", "Combat details are available for published top records.")],
     ];
-    $(".help").innerHTML = `<section class="nm-guide"><div class="g-top"><div class="g-intro">
-      <span class="eyebrow">${esc(global ? label("글로벌", "Global") : label("랭커 마크 · 닉네임 효과", "Ranker marks · Nickname effects"))}</span>
-      <h2>${global ? esc(global.guideTitle) : esc(label("주간 순위가", "Weekly ranks")) + "<br>" + esc(label("미터기 위에 표시됩니다", "appear in the meter"))}</h2>
-      <p>${esc(global ? global.guideIntro : locale === "ko" ? "CP 800K 이상, 현재 25K 구간(2M 이상은 단일 구간)에서 주간 DPS·nDPS 중 더 높은 순위로 판정합니다. 전체 기간 순위는 혜택에 포함되지 않으며, 유효한 쿠폰 혜택은 별도로 유지됩니다." : tr("rankerDungeonGuideMarkerBody"))}</p>
-      <p>${esc(tr("rankingEntrySpread"))}</p></div><div class="g-tiers">
-        ${tiers.map(([color, image, key, title, desc]) => `<div class="g-tier ${color}"><img src="./assets/ranker-previews/${image}.png" ${color === "gold"
-          ? `data-still="./assets/ranker-previews/${image}.png" data-motion="./assets/ranker-previews/${image}.gif"` : ""} alt="" width="96" height="96" loading="lazy">
-          <span class="g-k mono">${esc(tr("rankerPreview" + key + "Title"))}</span><b>${esc(title)}</b><small>${esc(desc)}</small></div>`).join("")}
-      </div></div><div class="g-bottom"><div class="g-faq"><h4>${esc(global?.faqTitle || label("자주 묻는 질문", "Frequently asked questions"))}</h4>
-        ${faqs.map(([q, a]) => `<div class="fq"><button type="button" data-action="faq" aria-expanded="false"><span>${esc(q)}</span><span class="el-plus sm"></span></button>
-          <div class="fq-a"><div><p>${esc(a)}</p></div></div></div>`).join("")}
-      </div><div class="g-dgs"><h4>${esc(global?.dungeons || tr("rankerDungeonGuideDungeonTitle"))}</h4><ul>${guideDungeons.map(entry => `<li>
-        <b>${esc(entry.name)}</b><span>${esc(entry.bosses)}</span>
-        ${entry.order ? "<em>" + esc(entry.order) + "</em>" : ""}</li>`).join("")}</ul>
-        ${global ? "" : `<p class="g-ex">${esc(tr("rankerDungeonGuideDummy"))}</p>`}</div></div></section>
-      <section class="nm-elig"><button class="el-toggle" type="button" data-action="eligibility" aria-expanded="false">
-        <span><b>${esc(label("내 기록이 보이지 않나요?", "Can't find your record?"))}</b><small>${esc(label("랭킹 집계 조건 4가지를 확인하세요", "Check the four ranking eligibility rules"))}</small></span><span class="el-plus"></span></button>
-        <div class="el-body"><div><div class="el-grid">${rules.map(([number, title, text]) => `<div class="el-card"><span class="el-n mono">${esc(number)}</span><b>${esc(title)}</b><p>${esc(text)}</p></div>`).join("")}</div>
-        <p class="el-foot">${esc(global ? global.items[7][1] : tr("rankingEntryRankerDisplay"))}</p></div></div></section>`;
+    const text = guideWords[locale] || guideWords.en;
+    const metric = global ? text.globalMetric : text.metric;
+    const ruleLine = `<p class="rulesline"><span>${cpIcon("CP")}${esc(global ? text.globalCP : text.domesticCP)}</span>
+      <span>${esc(global ? text.globalBrackets : text.brackets)}</span><span>${esc(metric)}</span></p>`;
+    const tiers = [
+      { color: "gold", rank: 5, copy: "Alltime", range: "1–5", title: text.gold, extra: text.animated },
+      { color: "sky", rank: 10, copy: "Ten", range: "6–10", title: text.blue, extra: text.fixed },
+      { color: "purple", rank: 20, copy: "Twenty", range: "11–20", title: text.purple, extra: text.fixed },
+    ];
+    for (const tier of tiers) if (locale === "ko") tier.range += "위";
+    const dungeons = guideDungeons(global, text);
+    const current = guide?.global === global && dungeons[guide.index] ? guide.index : 0;
+    guide = { global, text, faqs, rules, tiers, ruleLine, dungeons, index: current };
+    const note = locale === "ko"
+      ? "1분 훈련용 허수아비는 주간 TOP 5 닉네임 효과만 적용합니다. 실시간 마크와 전투 후 순위·상위 % 배지는 표시하지 않습니다."
+      : tr("rankerDungeonGuideDummy");
+    $(".help").innerHTML = `<section class="nm-guide" aria-labelledby="guide-heading">
+      <div class="head"><div><h2 id="guide-heading">${esc(text.title)}</h2><p>${esc(global ? text.globalSubtitle : text.subtitle)}</p></div>
+        <button class="outline" type="button" data-action="guide-open" data-value="faq" aria-haspopup="dialog">${filterIcon("question")}${esc(text.faq)}</button>
+      </div>
+      <div class="box atlas"><div class="dIndex">${dungeons.map((dungeon, index) => `<button type="button"
+        data-action="guide-dungeon" data-value="${index}" aria-pressed="${index === current}" aria-controls="guide-profile">
+        ${guideArt(dungeon)}<span><strong>${esc(dungeon.name)}</strong><small>${esc(dungeon.level)}</small></span>${filterIcon("right")}</button>`).join("")}</div>
+        <div id="guide-profile" class="dProfile" aria-live="polite" aria-atomic="true">${guideProfile(dungeons[current])}</div>
+      </div>
+      <div class="box summaryBand"><div><h2>${esc(text.weekly)}</h2>${ruleLine}
+        <button class="trigger" type="button" data-action="guide-open" data-value="rules" aria-haspopup="dialog">${esc(text.details)}${filterIcon("right")}</button></div>
+        <div class="ranks">${tiers.map(tier => `<button type="button" class="g-tier ${tier.color}" data-action="guide-open" data-value="${tier.color}" aria-haspopup="dialog">
+          ${guideMark(tier)}<span class="rankWords"><strong>${esc(tier.range)}</strong><b>${esc(tier.title)}</b><small>${esc(tier.extra)}</small></span></button>`).join("")}</div>
+      </div>
+      ${global ? "" : `<div class="note">${filterIcon("info")}<span>${esc(note)}</span></div>`}</section>
+      <section class="nm-elig"><button class="el-toggle" type="button" data-action="guide-open" data-value="records" aria-haspopup="dialog">
+        ${filterIcon("inspect")}<b>${esc(text.missing)}</b><span>${esc(text.check)}</span>${filterIcon("arrow")}</button></section>
+      <dialog class="guide-dialog" aria-labelledby="guide-title"></dialog>`;
+    const dialog = $(".guide-dialog");
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => dialog.replaceChildren());
     previewObserver.disconnect();
     previewVisible = false;
-    rankerPreview = $(".g-tier.gold img");
+    rankerPreview = $(".g-tier.gold .rk-effect img");
     previewObserver.observe(rankerPreview);
   }
 
@@ -2077,8 +2541,23 @@
         item.querySelector("button").setAttribute("aria-expanded", String(item.classList.contains("open")));
       }
     },
-    eligibility(value, control) {
-      control.setAttribute("aria-expanded", String(control.closest(".nm-elig").classList.toggle("open")));
+    "guide-dungeon"(value, control) {
+      const index = Number(value);
+      if (index === guide.index || !guide.dungeons[index]) return;
+      guide.index = index;
+      $(".dIndex [aria-pressed=true]").setAttribute("aria-pressed", "false");
+      control.setAttribute("aria-pressed", "true");
+      $(".dProfile").innerHTML = guideProfile(guide.dungeons[index]);
+    },
+    "guide-open": guideDialog,
+    "guide-close"() { $(".guide-dialog").close(); },
+    "guide-job"(job, control) {
+      if (job === guideJob || !globalThis.NotMeterGlobalRanking.catalog.jobs.includes(job)) return;
+      guideJob = job;
+      $(".guide-dialog .jobs [aria-pressed=true]").setAttribute("aria-pressed", "false");
+      control.setAttribute("aria-pressed", "true");
+      $(".guide-job-name").textContent = guideJobLabel(job);
+      for (const img of root.querySelectorAll(".help .rk-job")) img.src = "./assets/jobs/" + job + ".png";
     },
   };
 
@@ -2170,7 +2649,7 @@
         ((scopeOpen || searchSuggestion || source("character-search-popover")?.hidden === false) && !inside.includes($(".hs")))) closeTransient();
   });
   document.addEventListener("keydown", event => {
-    if (host.hidden || event.isComposing || $(".t20-map[open]")) return;
+    if (host.hidden || event.isComposing || $(".t20-map[open], .guide-dialog[open]")) return;
     const inSearch = event.composedPath().includes($(".hs"));
     if (root.activeElement?.closest(".hd-pop") && !event.altKey && !event.ctrlKey && !event.metaKey) {
       if (event.key === "Escape" && langOpen) {

@@ -11039,6 +11039,7 @@
 
   globalThis.NotMeterHomepage = Object.freeze({
     domesticRankerDungeons,
+    rankerDungeonGroup: key => GLOBAL_DIFFICULTY_GROUPS.find(group => group.keys.includes(key))?.key || key,
     stageDuration: milliseconds => formatDuration(milliseconds / 1000, true),
     fireTempleRankingLabel,
     stageRankingLabel,
@@ -11107,15 +11108,30 @@
 
   function domesticRankerDungeons() {
     // The two Fire Temple cache keys share the same bosses and stage ranking.
+    const temple = globalThis.NotMeterGlobalRanking?.catalog.dungeons.find(row => row.key === "global-fire-temple-hard");
+    const translated = names => names[state.locale] || names.en;
+    const missing = value => state.locale !== "ko" && /[가-힣]/u.test(value);
     return DOMESTIC_NOVEMBER_DUNGEONS.filter(dungeon =>
       dungeon.key !== "training-dummy-60s" &&
       !ARCANIS_GROUPS.some(group => group.keys[0] === dungeon.key) &&
       dungeon.key !== FIRE_TEMPLE_STATISTICS_KEYS[1]).map(dungeon => {
       const names = dungeon.key === "sorrow-snowfield-hard" ? SNOWFIELD_BOSS_NAMES : dungeon.bossNames;
       const staged = dungeon.key === ARMAEL_KEY || dungeon.key === FIRE_TEMPLE_STATISTICS_KEYS[0];
+      let name = dungeonName(dungeon);
+      if (missing(name) && temple) name = name.replace(temple.names.ko, translated(temple.names));
+      if (missing(name)) name = DUNGEON_NAMES_EN[dungeon.key] || name;
+      const bossList = names.map(boss => {
+        const value = localizeGameName(boss, "mob");
+        if (!missing(value)) return value;
+        const match = temple?.bosses.find(row => row.names.ko === boss);
+        if (match) return translated(match.names);
+        return value.replace("귀환자 트리톤", "Triton the Returned").replace("델트라스", "Deltras");
+      });
       return {
-        name: dungeonName(dungeon),
-        bosses: names.map(name => localizeGameName(name, "mob")).join(" · "),
+        key: dungeon.key,
+        name,
+        bossList,
+        bosses: bossList.join(" · "),
         order: staged ? stageRankingLabel(true, dungeon.key) : "",
       };
     });
