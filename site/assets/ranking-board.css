@@ -183,21 +183,47 @@
   display: block; position: relative; isolation: isolate; overflow: hidden;
   margin: 0; padding: 13px var(--pad); background: #131c26; border-width: 1px 0;
   border-color: var(--board-line); border-radius: 0; width: 100%; text-align: left;
+  border-top-color: color-mix(in srgb,var(--crest-tint) 85%,var(--board-line));
+  box-shadow: inset 3px 0 var(--crest-tint);
 }
 .nm-main .t20-hero::after { content: none; }
 .nm-main .t20-hero > div { display: block; }
-.nm-main .t20-hero > div:has(> .rk) {
-  display: grid; grid-template-columns: 39px minmax(0,1fr); gap: 0 10px; align-items: center;
+.t20-scenery, .t20-crest {
+  position: absolute; pointer-events: none; user-select: none;
 }
-.t20-hero .rk { grid-row: 1 / span 3; max-width: 39px; pointer-events: none; }
-.t20-hero .rk-diamond :is(.rk-job,.rk-effect) { top: 50%; }
-@media (max-width: 379px), (min-width: 913px) and (max-width: 1060px) {
-  .t20-hero .rk { grid-row: 1 / span 2; }
-  .t20-hero .t20-meta { grid-column: 1 / -1; }
+.t20-scenery {
+  z-index: -3; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%;
+  mask-image: linear-gradient(90deg,transparent 3%,#0002 32%,#0008 43%,#000 52%,#0008 68%,#0005);
+  opacity: .58;
+}
+.t20-scenery[src$="/BossChallenge.webp"] {
+  width: 78%; object-position: 70% 84%; opacity: .8;
+  mask-image: linear-gradient(90deg,transparent 8%,#000 64%,transparent);
+}
+.t20-crest {
+  z-index: -2; left: 59%; top: 50%; transform: translate(-50%,-50%); width: min(23%,96px);
+  aspect-ratio: 1; object-fit: contain; opacity: .78;
+}
+.t20-hero:has(.nmask) .t20-crest { left: 84%; }
+@media (prefers-reduced-motion: no-preference) {
+  .nm-app:not(.still) .t20-crest { animation: t20-stamp .74s cubic-bezier(.23,1,.32,1) both; }
+  .nm-app:not(.still) .t20-hero::before {
+    content: ""; position: absolute; top: 0; left: 0; height: 1px; width: 25%; pointer-events: none;
+    background: linear-gradient(90deg,transparent,#fff9de,transparent);
+    animation: t20-trace 1.4s cubic-bezier(.23,1,.32,1) .28s both;
+  }
+}
+@keyframes t20-stamp {
+  from { opacity: 0; transform: translate(-50%,-50%) scale(1.065); }
+}
+@keyframes t20-trace {
+  from { opacity: 0; transform: translateX(0); }
+  20%,60% { opacity: 1; }
+  to { opacity: 0; transform: translateX(300%); }
 }
 .nm-main .t20-portrait {
   position: absolute; inset: 0 0 0 auto; width: min(46%,255px);
-  mask-image: linear-gradient(90deg,transparent,#000 50%);
+  mask-image: linear-gradient(90deg,transparent 8%,#000 44%);
 }
 .nm-main .t20-portrait img { width: 100%; object-position: 50% 38%; filter: none; }
 .nm-main .t20-portrait::after { content: none; }
@@ -212,7 +238,7 @@
 .t20-identity slot { display: contents; }
 .t20-identity .nmask { max-width: 100%; }
 .t20-big { display: flex; align-items: baseline; font-weight: 700; color: #fff; font-size: 25px; line-height: 1.16; margin-top: 8px; gap: 6px; }
-.t20-big small { color: #bcc7d3; font-weight: 620; font-size: 12px; }
+.t20-big small { color: var(--crest-tint); font-weight: 620; font-size: 12px; }
 .nm-main .t20-ctx { padding: 12px var(--pad); margin: 0; border: 0; border-bottom: 1px solid var(--board-edge); border-radius: 0; }
 .t20-ctx small { display: none; }
 .nm-main .t20-ctx:not(.all) { min-height: 56px; align-content: center; }
@@ -478,7 +504,8 @@
   .nm-main .by-stage:lang(vi) { --cols: 16px 68px minmax(0,1fr) 73px 73px 8px; }
   .nm-main .by-stage .dist-row .c-num { font-size: 11.5px; }
   .nm-main .by-stage .dist-row .c-num small { font-size: 11px; }
-  .nm-main .t20-portrait { width: 56%; }
+  .nm-main .t20-portrait { width: 43%; }
+  .t20-scenery { opacity: .4; }
   .nm-main .t20-hero .t20-k { max-width: 66%; }
   .t20-entry { gap: 7px; }
   .t20-head img { width: 28px; height: 28px; }
@@ -488,6 +515,7 @@
 }
 @media (max-width: 379px) {
   .nm-stage, .nm-main { --pad: 10px; }
+  .t20-hero:has(.t20-portrait) .t20-crest { top: 35%; width: 19%; }
   .nm-stage .boss { font-size: 12.5px; gap: 4px; padding-inline: 7px; }
   .nm-stage .boss svg, .nm-stage .boss .bn { display: none; }
   .nm-main .nm-dist { --cols: 16px 68px minmax(0,1fr) 48px 45px 8px; }

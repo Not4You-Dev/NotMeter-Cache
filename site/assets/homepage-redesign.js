@@ -71,6 +71,10 @@
     "fallen-deva-hard", "abyss-horn-4", "nightmare-atheron-10", "training-dummy-60s"];
   const hues = { 마도성: 300, 살성: 15, 호법성: 70, 궁성: 150, 검성: 200, 수호성: 240, 정령성: 180, 치유성: 95, 권성: 28 };
   const hue = job => 'oklch(0.74 0.12 ' + (hues[job] ?? 28) + ')';
+  const crestTints = {
+    검성: "#78c6d7", 수호성: "#8baee9", 살성: "#a5c77c", 궁성: "#76c19e", 마도성: "#b8a1e7",
+    정령성: "#d69ad6", 치유성: "#e6c477", 호법성: "#d5a86b", 권성: "#e69787",
+  };
   const bossColor = index => 'oklch(0.78 0.11 ' + ([205, 35, 140, 310][(index - 1 + 4) % 4]) + ')';
   const pad = number => String(number).padStart(2, "0");
   let locale = i18n.read();
@@ -281,7 +285,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-rank-overview">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -1289,6 +1293,7 @@
       snapshot.rankingJobs?.find(row => row.job === selectedJob) || snapshot.unadjustedJobs?.find(row => row.job === selectedJob) : null;
     const panel = $(".nm-top20");
     panel.style.setProperty("--tint", hue(job?.job));
+    panel.style.setProperty("--crest-tint", crestTints[job?.job] || "var(--tint)");
     const byScore = snapshot.scoreEligible && scoreOrder;
     const labels = scoreLabels[locale] || scoreLabels[locale.split("-")[0]] || scoreLabels.en;
     const sourceRecords = byScore ? snapshot.scoreRecords : snapshot.records;
@@ -1333,9 +1338,9 @@
          ${snapshot.boss && bossOptions.some(boss => !boss.index) ? `<button class="t20-ctx-x" type="button" data-action="boss" data-value="0">${esc(label("전체 보스로", "Back to all bosses"))}</button>` : ""}`}</div>`;
     const scoreEmpty = cpNoMatch === null && byScore && ["class", "empty"].includes(snapshot.name);
     const rank = record => record.rank || records.indexOf(record) + 1;
-    const badge = (record, leader = false) => {
+    const badge = record => {
       const place = rank(record);
-      if (!job?.icon) return leader ? "" : `<span class="t20-score-rank mono">${place}</span>`;
+      if (!job?.icon) return `<span class="t20-score-rank mono">${place}</span>`;
       const tier = place <= 5 ? "gold" : place <= 10 ? "sky" : "purple";
       const diamond = tier === "gold" && snapshot.period === "Weekly";
       const effect = "./assets/ranker-previews/effect-";
@@ -1344,7 +1349,7 @@
         <picture class="rk-effect" aria-hidden="true">
           ${diamond ? `<source media="(prefers-reduced-motion: reduce)" srcset="${effect}diamond.png">` : ""}
           <img src="${effect}${diamond ? "diamond-animated" : tier}.png" alt="" width="144" height="144">
-        </picture>${leader ? "" : `<span class="rk-n t20-score-rank mono">${place}</span>`}</span>`;
+        </picture><span class="rk-n t20-score-rank mono">${place}</span></span>`;
     };
     const body = () => {
       if (!top) return context + (scoreEmpty ? `<div class="nm-message" role="status">${esc(labels[2])}</div>`
@@ -1353,7 +1358,10 @@
       const rest = visible.slice(1);
       const startLabel = rankStartLabels[locale.split("-")[0]] || rankStartLabels.en;
       const caption = bossName(top) || (byScore ? bosses.at(-1)?.name : "") || currentBoss;
-      return `<div class="t20-hero">${openRecord(top)}<div>${badge(top,true)}
+      const map = panoramaMap(dungeon?.key || "");
+      const scenery = map ? `<img class="t20-scenery" src="${esc(panoramaPath(map))}" alt="" draggable="false">` : "";
+      const crest = job?.icon ? `<img class="t20-crest" src="${esc(job.icon)}" alt="" draggable="false">` : "";
+      return `<div class="t20-hero">${scenery}${crest}${openRecord(top)}<div>
         <span class="t20-k">${filterIcon("crown")}${esc(locale === "ko" ? rank(top) + "위" : "#" + rank(top))}<i></i>${esc(caption)}</span>${identity(top, "span", "t20-name")}
         <span class="t20-meta">${meta(top, byTime ? "" : top.durationText)}</span></div>
         <span class="t20-big mono">${esc(byTime ? top.durationText : byScore ? measure(top) : integer(top.value))}<small>${esc(byScore || byTime ? "" : metric)}</small></span></div>
