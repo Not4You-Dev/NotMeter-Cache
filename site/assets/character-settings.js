@@ -58,11 +58,29 @@
     ...viewerLabels.map((key, i) => [key, (viewerWords[locale] || viewerWords.en)[i]]),
     ...importLabels.map((key, i) => [key, (importWords[locale] || importWords.en)[i]]),
   ]);
+  const privateLabels = {
+    ko: "미공개", en: "Not shared", "zh-TW": "未公開", "ja-JP": "非公開",
+    "de-DE": "Nicht geteilt", "fr-FR": "Non partagé", "es-ES": "Sin compartir",
+    "pt-BR": "Não compartilhado", "ru-RU": "Не опубликовано", vi: "Chưa chia sẻ", "th-TH": "ไม่ได้แชร์",
+  };
+  const shareStepTitles = {
+    ko: ["환경설정 열기", "공개 항목 선택", "환경설정 갱신"],
+    en: ["Open Settings", "Choose what to share", "Update settings"],
+    "zh-TW": ["開啟設定", "選擇公開項目", "更新設定"],
+    "ja-JP": ["設定を開く", "公開する項目を選択", "設定を更新"],
+    "de-DE": ["Einstellungen öffnen", "Freigaben auswählen", "Einstellungen aktualisieren"],
+    "fr-FR": ["Ouvrir les paramètres", "Choisir les éléments à partager", "Mettre à jour les paramètres"],
+    "es-ES": ["Abrir los ajustes", "Elegir qué compartir", "Actualizar los ajustes"],
+    "pt-BR": ["Abrir configurações", "Escolher o que compartilhar", "Atualizar configurações"],
+    "ru-RU": ["Откройте настройки", "Выберите, чем поделиться", "Обновите настройки"],
+    vi: ["Mở cài đặt", "Chọn nội dung chia sẻ", "Cập nhật cài đặt"],
+    "th-TH": ["เปิดการตั้งค่า", "เลือกสิ่งที่จะแชร์", "อัปเดตการตั้งค่า"],
+  };
   const sessions = new Map();
   let active = null;
   const node = (tag, text, className) => { const e = document.createElement(tag); if (text) e.textContent = text; if (className) e.className = className; return e; };
   const hex = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2,"0")).join("");
-  function icon(kind) {
+  function icon(kind, size) {
     const paths = {
       display: "M3 4h18v13H3z M8 21h8 M12 17v4 M6 8h7 M6 12h11",
       refresh: "M20 7a9 9 0 1 0 1 9 M20 3v5h-5",
@@ -71,9 +89,17 @@
       close: "M6 6l12 12 M18 6L6 18",
       copy: "M9 9h12v12H9z M5 15H3V3h12v2",
       check: "m5 12 4 4L19 6",
+      monitor: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM12 17v4M8 21h8",
+      reload: "M3 12a9 9 0 0 1 9-9 9 9 0 0 1 6.74 3L21 8m0-5v5h-5M21 12a9 9 0 0 1-9 9 9 9 0 0 1-6.74-3L3 16m5 0H3v5",
+      enlarge: "M15 3h6v6m-6 0 6-6M9 21H3v-6m6 0-6 6M21 15v6h-6m0-6 6 6M3 9V3h6m0 6L3 3",
+      right: "m9 18 6-6-6-6", down: "m6 9 6 6 6-6",
+      minus: "M5 12h14", plus: "M5 12h14M12 5v14",
+      fit: "M4 7V5a1 1 0 0 1 1-1h2m10 0h2a1 1 0 0 1 1 1v2m0 10v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2",
+      duplicate: "M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
     };
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    if (size) { svg.setAttribute("width", size); svg.setAttribute("height", size); }
     const path = document.createElementNS(svg.namespaceURI, "path"); path.setAttribute("d", paths[kind]);
     svg.append(path); return svg;
   }
@@ -224,24 +250,39 @@
     dialog.addEventListener("pointercancel",() => { start = null; });
   }
   function previewViewer(preview, c) {
-    const element = node("div", "", "character-settings-viewer"), toolbar = node("div", "", "character-settings-tools");
-    const stage = node("div", "", "character-settings-stage"), hint = node("p", c.gesture, "character-settings-gesture");
+    const inGallery = !preview;
+    const element = node("div", "", inGallery ? "ct-zoom meter" : "character-settings-viewer");
+    const toolbar = node("div", "", inGallery ? "ct-mag" : "character-settings-tools");
+    const stage = node("div", "", inGallery ? "ct-lens character-settings-stage" : "character-settings-stage");
+    const hint = node("p", c.gesture, "character-settings-gesture");
     stage.tabIndex = 0; stage.setAttribute("aria-label", `${c.preview}. ${c.gesture}`);
     let image = null, width = 0, height = 0, x = 0, y = 0, scale = 1, fitted = true, disposed = false;
     let dialog = null, placeholder = null, initialScale = 0;
     const pointers = new Map(), controls = [];
     function button(label, text, action, kind) {
       const b = node("button", text); b.type = "button"; b.title = label; b.setAttribute("aria-label", label);
-      if (kind) b.prepend(icon(kind)); b.onclick = action; toolbar.append(b); return b;
+      if (kind) b.prepend(icon(kind, inGallery ? 16 : null));
+      if (inGallery) b.className = "ct-ico";
+      b.onclick = action; toolbar.append(b); return b;
     }
-    const minus = button(c.zoomOut, "−", () => zoom(scale / 1.25));
-    const percent = button(c.actualSize, "100%", () => zoom(1)); percent.className = "character-settings-zoom";
-    const plus = button(c.zoomIn, "+", () => zoom(scale * 1.25));
-    const fitButton = button(c.fit, c.fit, fit);
-    const expand = button(c.expand, c.expand, toggleExpanded, "expand"); expand.className = "character-settings-expand";
-    expand.setAttribute("aria-expanded", "false"); controls.push(minus, percent, plus, fitButton);
-    element.append(toolbar, stage, hint);
-    function fitScale() { return Math.min((width - 48) / image.naturalWidth, (height - 48) / image.naturalHeight); }
+    const minus = button(c.zoomOut, inGallery ? "" : "−", () => zoom(scale / 1.25), inGallery && "minus");
+    const percent = button(c.actualSize, "100%", () => zoom(1));
+    percent.className = inGallery ? "ct-z mono" : "character-settings-zoom";
+    const plus = button(c.zoomIn, inGallery ? "" : "+", () => zoom(scale * 1.25), inGallery && "plus");
+    if (inGallery) toolbar.append(node("span"));
+    const fitButton = button(c.fit, inGallery ? "" : c.fit, fit, inGallery && "fit");
+    controls.push(minus, percent, plus, fitButton);
+    let expand;
+    if (inGallery) {
+      element.append(stage, toolbar);
+    } else {
+      expand = button(c.expand, c.expand, toggleExpanded, "expand"); expand.className = "character-settings-expand";
+      expand.setAttribute("aria-expanded", "false"); element.append(toolbar, stage, hint);
+    }
+    function fitScale() {
+      if (inGallery) return Math.min(width * (width <= 740 ? .9 : .76) / image.naturalWidth, height * .82 / image.naturalHeight);
+      return Math.min((width - 48) / image.naturalWidth, (height - 48) / image.naturalHeight);
+    }
     function ready() { return image?.naturalWidth > 0 && width > 48 && height > 48; }
     function draw() {
       if (!ready()) return;
@@ -338,19 +379,211 @@
       dispose() { disposed = true; observer.disconnect(); restore(); image = null; },
     };
   }
-  function create({ identity, locale }) {
+  function importPanel(c, data, isCurrent, gallery) {
+    const aside = node("section", "", gallery ? "ct-import" : "character-settings-apply");
+    const button = node("button", "", gallery ? "ct-btn primary full" : "character-settings-copy");
+    button.type = "button";
+    const copyIcon = () => icon(gallery ? "duplicate" : "copy", gallery ? 16 : null);
+    button.append(copyIcon(), node("span", c.copy));
+    const steps = node("ol", "", gallery ? "ct-guide" : "character-settings-import-steps");
+    for (const [title, help] of [[c.copy, c.copyStep], [c.openStep, c.openPath], [c.restoreStep, c.restoreHelp]]) {
+      const step = node("li"), stepText = node("div");
+      stepText.append(node(gallery ? "strong" : "h4", title), node("p", help));
+      if (gallery) step.append(node("span", String(steps.childElementCount + 1), "mono"));
+      step.append(stepText); steps.append(step);
+    }
+    const feedback = node("p", "", "character-settings-import-feedback");
+    feedback.setAttribute("role", "status"); feedback.setAttribute("aria-atomic", "true"); feedback.hidden = true;
+    const code = node("textarea", "", gallery ? "ct-codebox mono" : "");
+    code.value = data.settingsCode; code.readOnly = true; code.setAttribute("aria-label", c.copy);
+    const details = node("details"), summary = node("summary", c.code);
+    if (gallery) {
+      summary.className = "ct-code";
+      summary.append(icon("down", 15));
+      if (c.hideCode) details.ontoggle = () => { summary.firstChild.textContent = details.open ? c.hideCode : c.code; };
+    }
+    details.append(summary, code);
+    button.onclick = async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        await navigator.clipboard.writeText(data.settingsCode);
+        if (isCurrent()) {
+          button.replaceChildren(icon("check", gallery ? 16 : null), node("span", c.copied));
+          aside.dataset.copied = "true"; feedback.dataset.state = "success";
+          feedback.hidden = false; feedback.textContent = c.afterCopy;
+        }
+      } catch {
+        if (isCurrent()) {
+          button.replaceChildren(copyIcon(), node("span", c.copy));
+          delete aside.dataset.copied; feedback.dataset.state = "error";
+          feedback.hidden = false; feedback.textContent = c.copyError;
+          details.open = true; code.focus(); code.select();
+        }
+      } finally { button.disabled = false; }
+    };
+    if (gallery) {
+      aside.append(node("h3", c.apply), steps, button, feedback, details);
+    } else {
+      const applyHeading = node("div", "", "character-settings-apply-heading"), applyTitle = node("div");
+      applyTitle.append(node("h3", c.apply), node("p", c.applyIntro, "character-settings-import"));
+      applyHeading.append(applyTitle, button);
+      aside.append(applyHeading, steps, feedback, details);
+    }
+    return aside;
+  }
+
+  function profileGuide(locale) {
+    const guide = globalThis.NotMeterSettingsShareGuide?.create(locale);
+    if (!guide) return null;
+    const headings = shareStepTitles[locale] || shareStepTitles.en;
+    const list = guide.querySelector("ol");
+    guide.className = "ct-share";
+    list.className = "ct-guide";
+    Array.from(list.children).forEach((item, i) => {
+      const description = node("div");
+      description.append(node("strong", headings[i]), node("p", item.textContent));
+      item.replaceChildren(node("span", String(i + 1), "mono"), description);
+    });
+    return guide;
+  }
+
+  function create({ identity, locale, gallery = false }) {
     const entry = session(identity);
-    if (active?.key === entry.key && active.locale === locale) return active.root;
-    active?.close(); const urls = []; let observer, viewer, closed = false, rendered = null;
-    const c = copy(locale), root = node("section", "", "character-settings"), header = node("div", "", "character-settings-heading");
-    const heading = node("div", "", "character-settings-title"), mark = node("span", "", "character-settings-mark"); mark.append(icon("display"));
-    const headingText = node("div"); headingText.append(node("h2",c.title),node("p",c.subtitle)); heading.append(mark,headingText);
-    const refresh = node("button", "", "character-settings-refresh"), refreshText = node("span",c.refresh);
-    refresh.type = "button"; refresh.append(icon("refresh"),refreshText); refresh.onclick = () => start(true);
-    const body = node("div","","character-settings-body"), status = node("p","","character-settings-status"), footer = node("footer","","character-settings-footer");
-    status.setAttribute("role","status"); const checked = node("span","","character-settings-checked");
-    header.append(heading,refresh); footer.append(status,checked); root.append(header,body,footer);
-    const close = () => { closed = true; observer?.disconnect(); viewer?.dispose(); urls.splice(0).forEach(url => URL.revokeObjectURL(url)); };
+    if (active?.key === entry.key && active.locale === locale && active.gallery === gallery) return active.root;
+    active?.close();
+    const urls = [];
+    let observer, viewer, closed = false, rendered = null, dialog;
+    const c = copy(locale);
+    if (gallery && locale === "ko") Object.assign(c, {
+      applyIntro: "공유 코드를 복사해 복원할 항목을 선택합니다.",
+      copyStep: "이 화면에서 공유된 설정 코드를 복사합니다.",
+      openStep: "복원하기 열기", openPath: "NotMeter 환경설정에서 백업·복원 → 복원하기를 엽니다.",
+      restoreStep: "원하는 항목 적용", restoreHelp: "코드를 붙여넣고 복원할 항목 확인을 누른 뒤 선택한 설정을 복원합니다.",
+      hideCode: "설정 코드 접기", sharedTitle: "공유 설정",
+      emptyHint: "설정을 공유하면 이곳에서 미터기 화면과 설정 코드를 볼 수 있습니다.",
+      manual: "45레벨 이상부터 공유할 수 있습니다. 갱신 후 반영까지 약 5~10분이 걸립니다.",
+    });
+    const root = node("section", "", gallery ? "character-settings-gallery ct-page" : "character-settings");
+    const header = node("div", "", gallery ? "ct-head" : "character-settings-heading");
+    const heading = node("div", "", gallery ? "ct-hgroup" : "character-settings-title");
+    const refresh = node("button", "", gallery ? "character-settings-refresh ct-ico" : "character-settings-refresh");
+    const refreshText = node("span", c.refresh);
+    refresh.type = "button"; refresh.onclick = () => start(true);
+    const body = node("div", "", gallery ? "ct-settings-body" : "character-settings-body");
+    const status = node("span", "", "character-settings-status"), checked = node("span", "", "character-settings-checked");
+    status.setAttribute("role", "status");
+    if (gallery) {
+      const panel = node("section", "", "ct-settings"), actions = node("div", "", "ct-actions");
+      const note = node("span", "", "ct-note");
+      note.append(checked, status); heading.append(node("h2", c.title), note);
+      refresh.append(icon("reload", 17)); actions.append(refresh);
+      header.append(heading, actions); panel.append(header, body); root.append(panel);
+    } else {
+      const mark = node("span", "", "character-settings-mark"); mark.append(icon("display"));
+      const headingText = node("div"); headingText.append(node("h2", c.title), node("p", c.subtitle)); heading.append(mark, headingText);
+      refresh.append(icon("refresh"), refreshText); header.append(heading, refresh);
+      const footer = node("footer", "", "character-settings-footer");
+      footer.append(status, checked); root.append(header, body, footer);
+    }
+
+    function dismiss() {
+      if (!dialog) return;
+      dialog.close(); dialog.remove(); dialog = null;
+      viewer?.dispose(); viewer = null;
+    }
+    function open(title, content, big = false) {
+      dismiss();
+      const modal = dialog = node("dialog", "", "ct-dialog" + (big ? " big" : ""));
+      const bar = node("div", "", "ct-dialog-title"), closeButton = node("button", "", "ct-ico");
+      closeButton.type = "button"; closeButton.setAttribute("aria-label", c.collapse); closeButton.title = c.collapse;
+      closeButton.append(icon("close", 17)); closeButton.onclick = dismiss;
+      bar.append(node("h3", title), closeButton);
+      const inner = node("div", "", "ct-dialog-body");
+      inner.append(content); modal.append(bar, inner); modal.setAttribute("aria-label", title);
+      dismissOnBackdrop(modal);
+      modal.addEventListener("close", () => { if (dialog === modal) dismiss(); }, { once: true });
+      root.append(modal); modal.showModal();
+    }
+    function reset() {
+      dismiss(); viewer?.dispose(); viewer = null;
+      urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+    }
+    const close = () => { closed = true; observer?.disconnect(); reset(); };
+    async function source(data, scene) {
+      const original = data.previews?.[scene];
+      if (!original) return null;
+      await globalThis.NotMeterPreviewLocale?.load?.(locale);
+      let svg = globalThis.NotMeterPreviewLocale?.render(original, locale) ?? original;
+      if (!svg) return null;
+      if (typeof svg !== "string" || svg.length > 524288 || !/^<svg[\s>]/.test(svg)) throw new Error("Invalid preview");
+      if (globalThis.NotMeterPreviewIcons) svg = await globalThis.NotMeterPreviewIcons.restore(svg);
+      if (closed || rendered !== data) return null;
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      urls.push(url); return url;
+    }
+    function card(scene, data) {
+      const button = node("button", "", "scene-" + scene), art = node("div"), label = node("strong", c[scene]);
+      label.append(icon("enlarge", 16)); button.append(art, label);
+      button.disabled = true; button.type = "button"; button.setAttribute("aria-haspopup", "dialog");
+      const alt = c.title + " — " + c[scene];
+      const unavailable = message => {
+        art.replaceChildren(node("span", message));
+        button.disabled = true; label.querySelector("svg")?.remove();
+        button.setAttribute("aria-busy", "false");
+      };
+      button.setAttribute("aria-busy", "true");
+      source(data, scene).then(url => {
+        if (closed || rendered !== data) return;
+        if (!url) { unavailable(c.hidden); return; }
+        const img = node("img"); img.alt = ""; img.draggable = false;
+        img.onerror = () => unavailable(c.error);
+        img.onload = () => { button.disabled = false; button.setAttribute("aria-busy", "false"); };
+        img.src = url; art.append(img);
+        button.onclick = () => {
+          const zoom = previewViewer(null, c);
+          zoom.element.classList.add("scene-" + scene);
+          const caption = node("p", scene === "assist" ? c.selectionNote : c.note, "ct-caption");
+          const content = document.createDocumentFragment();
+          content.append(zoom.element, caption);
+          open(locale === "ko" ? c[scene] + " 화면" : c[scene], content, true);
+          viewer = zoom; viewer.show(url, alt);
+        };
+      }).catch(() => unavailable(c.error));
+      return button;
+    }
+    function showGallery(data) {
+      const guide = profileGuide(locale);
+      const after = node("div", "", "ct-after");
+      after.append(node("span", c.manual));
+      if (data) {
+        const grid = node("div", "", "ct-setgrid");
+        grid.setAttribute("role", "group"); grid.setAttribute("aria-label", c.preview);
+        for (const scene of ["combat", "idle", "assist"]) grid.append(card(scene, data));
+        const banner = node("div", "", "ct-banner"), intro = node("div");
+        intro.append(node("h3", c.apply), node("p", c.applyIntro));
+        const apply = node("button", c.apply, "ct-btn primary");
+        apply.type = "button"; apply.prepend(icon("duplicate", 16)); apply.setAttribute("aria-haspopup", "dialog");
+        apply.onclick = () => open(c.sharedTitle || c.title, importPanel(c, data, () => !closed && rendered === data, true));
+        banner.append(intro, apply); body.append(grid, banner);
+        if (guide) {
+          const title = guide.querySelector("h3"); title.remove();
+          const button = node("button", title.textContent, "ct-text");
+          button.type = "button"; button.append(icon("right", 15)); button.setAttribute("aria-haspopup", "dialog");
+          button.onclick = () => open(title.textContent, guide);
+          after.append(button);
+        }
+      } else {
+        const empty = node("div", "", "ct-unshared"), message = node("div");
+        message.append(icon(entry.error ? "unavailable" : "monitor", 40));
+        message.append(node("h3", entry.error ? c.error : entry.checked ? c.empty : c.loading));
+        if (entry.checked) message.append(node("p", entry.error ? c.errorHint : c.emptyHint));
+        empty.append(message);
+        if (guide) empty.append(guide);
+        body.append(empty);
+      }
+      body.append(after);
+    }
     function paint() {
       if (closed) return;
       const data = entry.data;
@@ -359,8 +592,17 @@
       root.dataset.state = entry.error ? "error" : data ? "ready" : entry.checked ? "empty" : "loading";
       checked.textContent = entry.checked ? `${c.checked}: ${new Date(entry.checked).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"})}` : "";
       status.textContent = entry.error ? data ? c.retained : c.error : data ? `${c.updated}: ${new Date(data.updatedAt*1000).toLocaleString(locale)}` : entry.checked ? c.empty : c.loading;
+      if (gallery) {
+        if (root.dataset.state === "empty") status.textContent = privateLabels[locale] || privateLabels.en;
+        refresh.setAttribute("aria-label", refreshText.textContent);
+        refresh.title = [refreshText.textContent, checked.textContent].filter(Boolean).join(" · ");
+        checked.hidden = !entry.pending;
+        if (entry.pending) checked.textContent = c.refreshing;
+        status.hidden = !!entry.pending;
+      }
       if (data && rendered === data) return;
-      viewer?.dispose(); viewer = null; urls.splice(0).forEach(url => URL.revokeObjectURL(url)); body.replaceChildren(); rendered = data;
+      reset(); body.replaceChildren(); rendered = data;
+      if (gallery) { showGallery(data); return; }
       if (data) {
         const workspace = node("div","","character-settings-workspace"), preview = node("div","","character-settings-preview");
         const previewHeader = node("div","","character-settings-preview-heading"); previewHeader.append(node("h3",c.preview));
@@ -377,52 +619,15 @@
           entry.scene = scene;
           for (const [key,tab] of buttons) tab.setAttribute("aria-pressed", String(key === scene));
           sceneNote.textContent = scene === "assist" ? c.selectionNote : ""; sceneNote.hidden = scene !== "assist";
-          const original = data.previews?.[scene];
-          if (original) await globalThis.NotMeterPreviewLocale?.load?.(locale);
-          let svg = globalThis.NotMeterPreviewLocale?.render(original,locale) ?? original;
-          if (!svg) { viewer.show(null); return; }
-          if (typeof svg !== "string" || svg.length > 524288 || !/^<svg[\s>]/.test(svg)) throw new Error("Invalid preview");
-          if (globalThis.NotMeterPreviewIcons) svg = await globalThis.NotMeterPreviewIcons.restore(svg);
+          if (!scenes.has(scene)) scenes.set(scene, source(data, scene));
+          const url = await scenes.get(scene);
           if (selected !== selection || closed || rendered !== data) return;
-          if (!scenes.has(scene)) { const url = URL.createObjectURL(new Blob([svg],{ type:"image/svg+xml" })); scenes.set(scene,url); urls.push(url); }
-          viewer.show(scenes.get(scene), `${c.title} — ${c[scene]}`, scene === "assist");
+          viewer.show(url, `${c.title} — ${c[scene]}`, scene === "assist");
         }
         select(entry.scene);
         previewHeader.append(navigation); preview.append(previewHeader,viewer.element,sceneNote,node("p",c.note,"character-settings-note"));
-        const aside = node("section","","character-settings-apply"), button = node("button","","character-settings-copy"); button.type = "button";
-        const applyHeading = node("div","","character-settings-apply-heading"), applyTitle = node("div");
-        applyTitle.append(node("h3",c.apply),node("p",c.applyIntro,"character-settings-import"));
-        button.append(icon("copy"),node("span",c.copy)); applyHeading.append(applyTitle,button);
-        const steps = node("ol","","character-settings-import-steps");
-        for (const [title,help] of [[c.copy,c.copyStep],[c.openStep,c.openPath],[c.restoreStep,c.restoreHelp]]) {
-          const step = node("li"), stepText = node("div");
-          stepText.append(node("h4",title),node("p",help)); step.append(stepText); steps.append(step);
-        }
-        const feedback = node("p","","character-settings-import-feedback");
-        feedback.setAttribute("role","status"); feedback.setAttribute("aria-atomic","true"); feedback.hidden = true;
-        const code = node("textarea"); code.value = data.settingsCode; code.readOnly = true; code.hidden = true; code.setAttribute("aria-label",c.copy);
-        const details = node("details"), summary = node("summary",c.code); code.hidden = false; details.append(summary,code);
-        button.onclick = async () => {
-          if (button.disabled) return;
-          button.disabled = true;
-          try {
-            await navigator.clipboard.writeText(data.settingsCode);
-            if (!closed && rendered === data) {
-              button.replaceChildren(icon("check"),node("span",c.copied));
-              aside.dataset.copied = "true"; feedback.dataset.state = "success";
-              feedback.hidden = false; feedback.textContent = c.afterCopy;
-            }
-          } catch {
-            if (!closed && rendered === data) {
-              button.replaceChildren(icon("copy"),node("span",c.copy));
-              delete aside.dataset.copied; feedback.dataset.state = "error";
-              feedback.hidden = false; feedback.textContent = c.copyError;
-              details.open = true; code.focus(); code.select();
-            }
-          } finally { button.disabled = false; }
-        };
-        aside.append(applyHeading,steps,feedback,details);
-        workspace.append(aside,preview); body.append(workspace,node("p",c.manual,"character-settings-note"));
+        workspace.append(importPanel(c, data, () => !closed && rendered === data, false), preview);
+        body.append(workspace,node("p",c.manual,"character-settings-note"));
       } else {
         const empty = node("div","","character-settings-message"), symbol = node("span","","character-settings-message-icon"), text = node("div");
         symbol.append(icon(entry.error ? "unavailable" : "display"));
@@ -436,7 +641,7 @@
       if (closed || entry.pending && force) return;
       observer?.disconnect(); const pending = query(entry,force); paint(); await pending; paint();
     }
-    active = { key: entry.key, locale, root, close, refresh: () => start(true) };
+    active = { key: entry.key, locale, gallery, root, close, refresh: () => start(true) };
     paint();
     if (entry.pending) void entry.pending.then(paint);
     if (!entry.checked && !entry.pending) {

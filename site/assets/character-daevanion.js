@@ -179,33 +179,90 @@
     }
     return [...groups.values()];
   }
+
+  const controls = {
+    ko:['활성 노드','전체 효과','전체','스킬·스탯 찾기','보드 효과','활성만','전체 주신의 효과','효과 검색','검색 지우기','주신 {b}명 · 활성 노드 {n}개'],
+    en:['Active nodes','All effects','All','Find skills or stats','Board effects','Active only','Effects across boards','Find effects','Clear search','Boards {b} · Active nodes {n}'],
+    'zh-TW':['已啟用節點','全部效果','全部','搜尋技能或能力值','面板效果','僅已啟用','所有主神的效果','搜尋效果','清除搜尋','主神 {b} 位 · 已啟用節點 {n} 個'],
+    'ja-JP':['有効ノード','全効果','すべて','スキル・ステータス検索','ボード効果','有効のみ','全主神の効果','効果を検索','検索を消去','主神 {b}人 · 有効ノード {n}個'],
+    'de-DE':['Aktive Knoten','Alle Effekte','Alle','Werte und Fertigkeiten','Bretteffekte','Nur aktive','Effekte aller Bretter','Effekt suchen','Suche löschen','Bretter {b} · Aktive Knoten {n}'],
+    'fr-FR':['Nœuds actifs','Tous les effets','Tout','Stat ou compétence','Effets du plateau','Actifs uniquement','Effets des plateaux','Chercher un effet','Effacer la recherche','Plateaux {b} · Nœuds actifs {n}'],
+    'es-ES':['Nodos activos','Todos los efectos','Todo','Estadística o habilidad','Efectos del tablero','Solo activos','Efectos de todos los tableros','Buscar efectos','Borrar búsqueda','Tableros {b} · Nodos activos {n}'],
+    'pt-BR':['Nós ativos','Todos os efeitos','Tudo','Atributo ou habilidade','Efeitos do tabuleiro','Só ativos','Efeitos de todos os tabuleiros','Buscar efeitos','Limpar busca','Tabuleiros {b} · Nós ativos {n}'],
+    'ru-RU':['Активные узлы','Все эффекты','Все','Навыки и параметры','Эффекты доски','Только активные','Эффекты всех досок','Поиск эффектов','Очистить поиск','Доски {b} · Активные узлы {n}'],
+    'vi-VN':['Nút hoạt động','Mọi hiệu ứng','Tất cả','Tìm kỹ năng, chỉ số','Hiệu ứng bảng','Chỉ đã bật','Hiệu ứng các bảng','Tìm hiệu ứng','Xóa tìm kiếm','Bảng {b} · Nút hoạt động {n}'],
+    'th-TH':['โหนดที่เปิด','เอฟเฟกต์ทั้งหมด','ทั้งหมด','ค้นหาสกิลหรือค่าสถานะ','เอฟเฟกต์บอร์ด','เฉพาะที่เปิด','เอฟเฟกต์ทุกบอร์ด','ค้นหาเอฟเฟกต์','ล้างการค้นหา','บอร์ด {b} · โหนดที่เปิด {n}']
+  };
+  const paths = {
+    chart:'M5 21v-6 M12 21V3 M19 21V9', chevron:'m9 18 6-6-6-6',
+    search:'M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM21 21l-4.34-4.34',
+    close:'M18 6 6 18 M6 6l12 12', check:'M20 6 9 17l-5-5',
+    plus:'M5 12h14 M12 5v14', minus:'M5 12h14',
+    fit:'M4 7V5a1 1 0 0 1 1-1h2 M17 4h2a1 1 0 0 1 1 1v2 M20 17v2a1 1 0 0 1-1 1h-2 M7 20H5a1 1 0 0 1-1-1v-2',
+    expand:'M8 3H3v5 M3 3l6 6 M16 3h5v5 M21 3l-6 6 M3 16v5h5 M3 21l6-6 M21 16v5h-5 M21 21l-6-6',
+    maximize:'M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7'
+  };
+  function glyph(key, size = 16) {
+    const svg = mark('Start');
+    svg.firstChild.setAttribute('d', paths[key]);
+    for (const [k,v] of Object.entries({width:size,height:size,fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round'})) svg.setAttribute(k,v);
+    return svg;
+  }
+  function iconButton(key, label, action, size) {
+    const b = button('', 'ct-ico', action);
+    b.title = label; b.setAttribute('aria-label', label);
+    b.append(glyph(key, size));
+    return b;
+  }
+  const num = (value, cls = '') => element('span', 'mono '+cls, value);
   function create(options) {
     const signature = JSON.stringify([identity(options), options.locale, options.boards, options.skills?.map(s => [s.name, s.icon])]);
     if (options.profile?.characterId && activeBoardView?.section.isConnected && activeBoardView.signature === signature &&
         Date.now() - activeBoardView.createdAt < ttl) return activeBoardView.section;
+    activeBoardView?.close?.();
     dismissTooltip?.();
     disposeViewport?.();
     activeObserver?.disconnect(); activeObserver = null;
     const locale = words[options.locale] ? options.locale : 'en', w = words[locale], sw = searchWords[locale];
     const catalog = globalThis.NotMeterDaevanionCatalog?.[options.region === 'ww' ? 'ww' : 'kr']?.[locale];
     const section = element('section', 'character-section character-daevanion'); section.id = 'character-daevanion';
-    activeBoardView = {signature, section, createdAt: Date.now()};
-    const heading = element('div', 'character-section-head');
-    const headingText = element('div'); headingText.append(element('h4', '', catalog?.title || 'Daevanion'), element('p', '', w[0]));
-    heading.append(headingText); section.append(heading);
+    const title = catalog?.title || 'Daevanion', c = controls[options.locale] || controls.en;
+    section.lang = options.locale || locale;
+    const page = element('div', 'ct-page'), view = element('section','ct-dev');
+    section.append(page); page.append(view);
     const boards = (options.boards || []).filter(b => Number.isInteger(b.id) && b.id > 0);
-    if (!boards.length) { section.append(element('p', 'daev-empty', w[14])); return section; }
-    const body = element('div', 'daev-layout'), rail = element('div', 'daev-boards'), panel = element('div', 'daev-workspace');
-    rail.setAttribute('role', 'tablist'); rail.setAttribute('aria-label', catalog?.title || 'Daevanion');
-    panel.id = 'daev-board-panel'; panel.setAttribute('role', 'tabpanel');
-    body.append(rail, panel); section.append(body);
-    const footer = element('p', 'daev-source', w[17]); section.append(footer);
+    const localized = {...options, locale};
+    const heading = element('div','ct-head'), titles = element('div','ct-hgroup'), actions = element('div','ct-actions');
+    titles.append(element('h2','',title)); heading.append(titles, actions); view.append(heading);
+    const totals = element('span','ct-note');
+    totals.title = w[17];
+    const number = v => Number(v || 0).toLocaleString(locale, {maximumFractionDigits: 3});
+    const counts = new Map(boards.map(b => [b.id, [Number(b.openNodeCount) || 0, Number(b.totalNodeCount) || 0]]));
+    function updateTotals() {
+      const [active,total] = [...counts.values()].reduce(([a,t],[x,y])=>[a+x,t+y], [0,0]);
+      const value = num(number(active));
+      value.append(' ',element('i','','/ '+number(total)));
+      totals.replaceChildren(element('b','',c[0]), ' ', value);
+      totals.hidden = !total;
+    }
+    let modal = null, disposed = false;
+    const current = () => !disposed && section.isConnected;
+    activeBoardView = {signature, section, createdAt: Date.now(), close: () => { disposed = true; closeDialog(); }};
+    if (!boards.length) { view.append(element('p','daev-empty ct-empty',w[14])); return section; }
+    updateTotals(); titles.append(totals);
+    const all = button(c[1],'ct-btn',showAll);
+    all.prepend(glyph('chart')); actions.append(all);
+    const body = element('div','daev-layout ct-float'), rail = element('div','daev-boards ct-nav'), panel = element('div','daev-workspace');
+    rail.setAttribute('role','tablist'); rail.setAttribute('aria-label',title);
+    panel.id = 'daev-board-panel'; panel.setAttribute('role','tabpanel');
+    body.append(rail,panel); view.append(body);
     const key = identity(options);
     let prefetchStarted = false;
-    let boardId = selections.get(key), serial = 0, nodeNames = {}, iconData = null, data = null, chosen = null, filter = 'all', searchQuery = '';
+    let boardId = selections.get(key), serial = 0, nodeNames = {}, iconData = null, data = null;
     let refreshOnOpen = false;
     activeBoardView.refresh = () => {
-      if (!section.isConnected) return;
+      if (!current()) return;
+      closeDialog();
       for (const id of cache.keys()) if (id.startsWith(key + ':')) cache.delete(id);
       const board = boards.find(b => b.id === boardId);
       if (!serial || !board) refreshOnOpen = true;
@@ -225,35 +282,227 @@
       return skill?.icon && /^https:\/\/assets\.playnccdn\.com\//.test(skill.icon) ? skill.icon : '';
     };
     const boardButtons = new Map();
-    function draw() {
-      if (!data) return;
-      dismissTooltip?.();
-      disposeViewport?.();
-      const realNodes = data.nodes.filter(n => n.type !== 'Start');
-      const active = realNodes.filter(n => n.open).length;
-      boardButtons.get(boardId).querySelector('small').textContent = `${active} / ${realNodes.length}`;
-      const content = document.createDocumentFragment(), stage = element('div', 'daev-stage');
-      const toolbar = element('div', 'daev-toolbar'), filters = element('div', 'daev-filters');
-      for (const [value, label] of [['all', w[8]], ['skill', w[5]], ['stat', w[6]]]) {
-        const control = button(label, '', () => { filter = value; applyFilter(); });
-        control.dataset.filter = value; filters.append(control);
+    function closeDialog() {
+      if (!modal) return;
+      const previous = modal;
+      modal = null;
+      dismissTooltip?.(); previous.dispose?.(); previous.el.close(); previous.el.remove();
+    }
+    function dialog(label, big = false) {
+      closeDialog(); dismissTooltip?.();
+      const el = element('dialog',big ? 'ct-dialog big':'ct-dialog'), inside = element('div','ct-in');
+      const header = element('div','ct-dialog-title'), content = element('div','ct-dialog-body');
+      el.setAttribute('aria-label',label);
+      header.append(element('h3','',label),iconButton('close',w[10],closeDialog,17));
+      inside.append(header,content); el.append(inside);
+      el.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
+      el.addEventListener('click',e=>{if(e.target===el)closeDialog();});
+      page.append(el);
+      modal = {el, content}; el.showModal();
+      return modal;
+    }
+    function field(label, update) {
+      const wrap = element('div','ct-field'), input = element('input');
+      input.type = 'search'; input.placeholder = label;
+      input.setAttribute('aria-label',label);
+      input.autocomplete = 'off'; input.maxLength = 80;
+      const clear = iconButton('close',c[8],()=>{input.value='';apply();input.focus();},14);
+      clear.hidden = true;
+      function apply() {clear.hidden = !input.value;update(input.value);}
+      input.addEventListener('input',apply);
+      wrap.append(glyph('search'),input,clear);
+      return {wrap,input,apply};
+    }
+    function tabs(labels, update) {
+      const wrap = element('div','ct-seg');
+      wrap.setAttribute('role','group'); wrap.setAttribute('aria-label',title);
+      labels.forEach((label,i)=>{
+        const b = button(label,'',()=>{
+          for(const other of wrap.children) other.setAttribute('aria-pressed',String(other===b));
+          update(i);
+        });
+        b.setAttribute('aria-pressed',String(i===0)); wrap.append(b);
+      });
+      return wrap;
+    }
+    function progress(parent, active, total) {
+      const text = num(number(active), active === total ? 'up' : '');
+      text.append(element('i','','/'+number(total)));
+      const line = element('div','ct-progress'), fill = element('span');
+      fill.style.width = (total ? 100 * active / total : 0)+'%';
+      line.append(fill); parent.append(text,line);
+    }
+    const kindOf = n => n.type === 'Start' ? 'start' : n.type === 'SkillLevel' ? 'skill' : 'stat';
+    function nodeIcon(n, id) {
+      const kind = kindOf(n);
+      const slot = element('span','ct-nicon '+kind+(!n.open && kind !== 'start' ? ' off' : ''));
+      const frame = assetIcon(iconData.frames?.[kind === 'start' ? 'Start' : n.grade]?.[n.open ? 0 : 1]);
+      const image = kind === 'start' ? startIcon(iconData,n,id) || options.jobIcon : nodeSkillIcon(n);
+      if (frame) slot.append(iconImage(frame,'daev-frame',n.type));
+      if (image) slot.append(iconImage(image,'ct-inside daev-'+kind+'-image',n.type));
+      if (!frame && !image) slot.append(mark(n.type));
+      return slot;
+    }
+    function effectIcon(board,effect) {
+      const first = board.nodes.find(n=>n.nodeId===effect.nodes[0]);
+      const icon = nodeSkillIcon(first);
+      return icon ? iconImage(icon,'daev-effect-icon',first.type) : nodeIcon(first,board.boardId);
+    }
+    function makeGrid(board, mini = false, highlighted = []) {
+      const grid = element('div',mini?'ct-grid mini':'daev-grid ct-grid');
+      const nodes = [...board.nodes].sort((a,b)=>a.row-b.row||a.col-b.col);
+      const minRow = Math.min(...nodes.map(n=>n.row)), minCol = Math.min(...nodes.map(n=>n.col));
+      const rows = Math.max(...nodes.map(n=>n.row))-minRow+1, cols = Math.max(...nodes.map(n=>n.col))-minCol+1;
+      grid.style.setProperty('--daev-cols',cols);
+      grid.style.setProperty('--daev-rows',rows);
+      grid.style.setProperty('--daev-ratio',cols/rows);
+      const buttons = new Map();
+      for(const n of nodes) {
+        const cls = 'ct-node '+(mini ? highlighted.includes(n.nodeId) ? 'hit':'dim' : 'daev-node '+(n.open?'is-active':'is-inactive')+' type-'+kindOf(n));
+        const b = element(mini?'span':'button',cls);
+        b.style.gridRow = n.row-minRow+1; b.style.gridColumn = n.col-minCol+1;
+        b.append(nodeIcon(n,board.boardId));
+        if(!mini) {
+          b.type='button'; b.dataset.kind=kindOf(n); b.dataset.grade=n.grade;
+          const status = n.type==='Start' ? w[3] : n.open ? w[1]:w[2];
+          const label = n.type==='Start' ? w[3] : [nodeName(n), ...n.effects.map(translate),status].join(' · ');
+          b.setAttribute('aria-label',label); buttons.set(n.nodeId,b);
+        }
+        grid.append(b);
       }
-      toolbar.append(filters); content.append(toolbar);
-      const columns = element('div', 'daev-columns'); content.append(columns);
-      columns.append(stage);
-      const viewport = element('div', 'daev-viewport'), grid = element('div', 'daev-grid');
-      let moving = false;
-      const finder = element('div', 'daev-finder'), search = element('input'), resultCount = element('span', 'daev-search-count');
-      search.type = 'search'; search.placeholder = sw[0]; search.setAttribute('aria-label', sw[0]);
-      search.value = searchQuery;
-      search.autocomplete = 'off'; search.maxLength = 80; resultCount.setAttribute('aria-live', 'polite');
-      finder.append(search, resultCount); stage.append(finder);
-      const minRow = Math.min(...data.nodes.map(n => n.row)), minCol = Math.min(...data.nodes.map(n => n.col));
-      const rows = Math.max(...data.nodes.map(n => n.row)) - minRow + 1, cols = Math.max(...data.nodes.map(n => n.col)) - minCol + 1;
-      grid.style.setProperty('--daev-cols', cols); grid.style.setProperty('--daev-rows', rows);
-      const nodeButtons = new Map();
+      return {grid,buttons,nodes};
+    }
+    function showBoard(board, marked = null, initial = null) {
+      const info = boards.find(b=>b.id===board.boardId);
+      const popup = dialog(title+' · '+boardName(info),true);
+      const target = element('div','ct-board-layout dialog');
+      popup.content.append(target);
+      popup.dispose = draw(board,target,true,marked,initial);
+    }
+    function effectsList(board, groups, state, choose, quick) {
+      const effectBox = element('div','ct-effects'), header = element('div','ct-subhead'), list = element('div','ct-efflist daev-effects');
+      const only = button(c[5],'ct-only',()=>{state.active=!state.active;update();});
+      only.prepend(glyph('check',14)); header.append(element('h4','',c[4]),only); effectBox.append(header,list);
+      const rows = groups.map(row=>{
+        const item = button('','ct-ef daev-effect'+(!row.activeNodes.length?' faint':''),()=>{
+          choose(row);
+          if(quick)closeDialog();
+          else update();
+        });
+        item.title=sw[4];
+        item.append(effectIcon(board,row),element('span','daev-effect-label',row.name),num(row.activeNodes.length+'/'+row.nodes.length,'ct-part'));
+        if (row.numeric) item.append(num('+'+number(row.value)+row.unit,'cp'));
+        return {row,item};
+      });
+      function update() {
+        only.setAttribute('aria-pressed',String(state.active));
+        const shown=rows.filter(({row})=>(!state.active||row.activeNodes.length)&&(!state.kind||row.kind===state.kind)&&row.name.toLocaleLowerCase(locale).includes(state.query));
+        for(const {row,item} of shown)item.setAttribute('aria-pressed',String(row===state.marked));
+        if (list.contains(document.activeElement) && list.children.length===shown.length) return;
+        list.replaceChildren(...shown.map(({item})=>item));
+        if(!shown.length)list.append(element('p','ct-empty',sw[2]));
+      }
+      update();
+      return {effectBox,update};
+    }
+
+
+    async function showAll() {
+      const popup = dialog(c[6],true), target=popup.content;
+      const valid=()=>current()&&modal===popup;
+      target.append(element('p','daev-empty',w[11]));
+      let results;
+      try {
+        const openBoards=boards.filter(b=>Number(b.open)===1);
+        const [dictionary,images,loaded]=await Promise.all([names(options.region,locale),icons(options.region),
+          Promise.all(openBoards.map(b=>load(localized,b.id,false,current)))]);
+        if(!valid())return;
+        nodeNames=dictionary;iconData=images;
+        results=loaded;
+      }catch{
+        if(valid())target.replaceChildren(element('p','daev-empty',w[12]),button(w[13],'ct-btn daev-retry',showAll));
+        return;
+      }
+      const combined = new Map();
+      for(const board of results) {
+        for(const row of summarize(board.nodes,translate,true)) {
+          const id = JSON.stringify([row.kind,row.name,row.unit]);
+          const group = combined.get(id)||{...row,value:0,from:[],active:0};
+          group.value+=row.value;
+          group.active+=row.activeNodes.length;
+          group.from.push({board,row});
+          combined.set(id,group);
+        }
+      }
+      const entries=[...combined.values()].sort((a,b)=>b.from.length-a.from.length||b.value-a.value);
+      const layout=element('div','ct-searchlayout'),left=element('div','ct-searchleft'),right=element('div','ct-results');
+      const list=element('div','ct-searcheffects');
+      let kind='stat',selected=null;
+      const filters=tabs([w[6],w[5]],i=>{kind=i?'skill':'stat';search.input.value='';search.apply();list.scrollTo(0,0);});
+      const search=field(c[7],refresh);
+      left.append(filters,search.wrap,list);
+      layout.append(left,right);target.replaceChildren(layout);
+      function show(group) {
+        selected=group;
+        for(const row of list.children)row.setAttribute('aria-pressed',String(row===links.get(group)));
+        const first=group.from[0];
+        const head=element('div','ct-effectlead'),names=element('div');
+        names.append(element('small','',c[9].replace('{b}',number(group.from.length)).replace('{n}',number(group.active))),element('h3','',group.name));
+        head.append(effectIcon(first.board,first.row),names);
+        if(group.numeric)head.append(num('+'+number(group.value)+group.unit,'cp'));
+        const maps=element('div','ct-sourcemaps');
+        for (const {board,row} of group.from) {
+          const source=button('','',()=>showBoard(board,row));
+          const name=element('strong','',boardName(boards.find(b=>b.id===board.boardId)));
+          if(row.numeric)name.append(num('+'+number(row.value)+row.unit));
+          const count=element('small','',w[1]+' '+row.activeNodes.length+' / '+row.nodes.length);
+          count.append(glyph('maximize',14));
+          source.append(name,makeGrid(board,true,row.nodes).grid,count);
+          maps.append(source);
+        }
+        right.replaceChildren(head,maps);
+      }
+      const links=new Map(entries.map(group=>{
+        const first=group.from[0], item=button('','',()=>show(group));
+        item.append(effectIcon(first.board,first.row),element('span','',group.name),num(group.numeric?'+'+number(group.value)+group.unit:''),glyph('chevron',15));
+        return [group,item];
+      }));
+      function refresh(value='') {
+        const term=value.trim().toLocaleLowerCase(locale);
+        const hits=entries.filter(e=>e.kind===kind&&e.name.toLocaleLowerCase(locale).includes(term));
+        list.replaceChildren(...hits.map(row=>links.get(row)));
+        if(hits.length)show(hits.includes(selected)?selected:hits[0]);
+        else {list.append(element('p','ct-empty',sw[2]));right.replaceChildren();}
+      }
+      refresh();
+    }
+
+    function draw(board, target, expanded=false, marked=null, initial=null) {
+      const boardId=board.boardId;
+      const info=boards.find(b=>b.id===boardId);
+      const name=boardName(info);
+      const {grid,buttons:nodeButtons,nodes:sorted}=makeGrid(board);
+      const total=sorted.filter(n=>n.type!=='Start').length;
+      const active=sorted.filter(n=>n.type!=='Start'&&n.open).length;
+      counts.set(boardId,[active,total]);updateTotals();
+      const nav=boardButtons.get(boardId);
+      nav.querySelector('small').textContent=active+' / '+total;
+      nav.title=name+' '+active+' / '+total;
+      const groups=summarize(sorted,translate,true).sort((a,b)=>a.kind===b.kind?0:a.kind==='skill'?-1:1);
+      const state={kind:'',query:'',active:false,marked:marked&&groups.find(g=>g.name===marked.name&&g.kind===marked.kind&&g.unit===marked.unit)};
+      let chosen=initial||sorted.find(n=>n.nodeId===state.marked?.nodes[0])||sorted.find(n=>n.open&&n.type==='SkillLevel')||sorted.find(n=>n.open&&n.type!=='Start')||sorted[0];
+      const stage=element('div','ct-editor daev-stage'), toolbar=element('div','ct-stagebar daev-toolbar');
+      const viewport=element('div','ct-lens daev-viewport'), zoom=element('div','ct-zoom board'), trans=element('div','ct-trans');
+      const filters=tabs([c[2],w[5],w[6]],i=>{state.kind=['','skill','stat'][i];state.marked=null;applyFilter();});
+      filters.classList.add('daev-filters');
+      [...filters.children].forEach((b,i)=>{b.dataset.filter=['all','skill','stat'][i];});
+      const search=field(c[3],text=>{state.query=text.trim().toLocaleLowerCase(locale);state.marked=null;applyFilter();});
+      const resultCount=element('span','daev-search-count daev-sr');
+      resultCount.setAttribute('aria-live','polite');
+      toolbar.append(filters,search.wrap,resultCount); stage.append(toolbar,zoom); zoom.append(viewport); viewport.append(trans); trans.append(grid);
+      let moving=false;
       const tooltip = element('div', 'daev-tooltip');
-      tooltip.id = `daev-tooltip-${boardId}`; tooltip.hidden = true; tooltip.setAttribute('role', 'tooltip');
+      tooltip.id = `daev-tooltip-${boardId}`; if(expanded)tooltip.id+='-expanded'; tooltip.hidden = true; tooltip.setAttribute('role', 'tooltip');
       const usesPopover = typeof tooltip.showPopover === 'function';
       if (usesPopover) tooltip.setAttribute('popover', 'manual');
       stage.append(tooltip);
@@ -297,24 +546,13 @@
         window.addEventListener('hashchange', hideTooltip);
         window.addEventListener('popstate', hideTooltip);
       }
-      const sorted = [...data.nodes].sort((a, b) => a.row - b.row || a.col - b.col);
-      chosen = sorted.find(n => n.nodeId === chosen?.nodeId) || sorted.find(n => n.open && n.type === 'SkillLevel') || sorted[0];
-      for (const n of sorted) {
-        const b = button('', `daev-node ${n.open ? 'is-active' : 'is-inactive'} type-${n.type === 'SkillLevel' ? 'skill' : n.type === 'Start' ? 'start' : 'stat'}`, () => choose(n, true));
-        b.style.gridRow = n.row - minRow + 1; b.style.gridColumn = n.col - minCol + 1;
-        b.dataset.kind = n.type === 'SkillLevel' ? 'skill' : 'stat'; b.dataset.grade = n.grade;
-        b.setAttribute('aria-label', `${nodeName(n)} · ${n.type === 'Start' ? w[3] : n.open ? w[1] : w[2]}`);
-        b.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') showTooltip(n, b); });
-        b.addEventListener('pointerleave', () => { if (tooltipAnchor === b) hideTooltip(); });
-        b.addEventListener('focus', () => showTooltip(n, b));
-        b.addEventListener('blur', () => { if (tooltipAnchor === b) hideTooltip(); });
-        const frame = assetIcon(iconData.frames[n.type === 'Start' ? 'Start' : n.grade]?.[n.open ? 0 : 1]);
-        const skillSource = nodeSkillIcon(n);
-        const startSource = startIcon(iconData, n, data.boardId);
-        if (frame) { b.classList.add('has-frame'); b.append(iconImage(frame, 'daev-frame', n.type)); }
-        if (skillSource) b.append(iconImage(skillSource, 'daev-skill-image', n.type));
-        else if (startSource) b.append(iconImage(startSource, 'daev-start-image', n.type));
-        else if (!frame) b.append(mark(n.type));
+      for(const n of sorted){
+        const b=nodeButtons.get(n.nodeId);
+        b.addEventListener('click',()=>choose(n,true));
+        b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showTooltip(n,b);});
+        b.addEventListener('pointerleave',()=>{if(tooltipAnchor===b)hideTooltip();});
+        b.addEventListener('focus',()=>showTooltip(n,b));
+        b.addEventListener('blur',()=>{if(tooltipAnchor===b)hideTooltip();});
         b.addEventListener('keydown', e => {
           const i = sorted.indexOf(n);
           const next = e.key === 'Home' ? sorted[0] : e.key === 'End' ? sorted.at(-1) : e.key === 'ArrowRight' ? sorted[i + 1] : e.key === 'ArrowLeft' ? sorted[i - 1]
@@ -322,27 +560,38 @@
             : e.key === 'ArrowDown' ? sorted.find(x => x.row > n.row && x.col === n.col) : null;
           if (next) { e.preventDefault(); choose(next, true); }
         });
-        nodeButtons.set(n.nodeId, b); grid.append(b);
       }
-      viewport.append(grid); stage.append(viewport);
-      const zoomControls = element('div', 'daev-zoom');
-      const camera = boardCamera(cols * 50 + 10, rows * 50 + 10);
-      const zoomLabel = element('output');
-      function paintCamera() {
-        const {x, y, scale} = camera.view;
-        grid.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-        zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+      const zoomControls=element('div','ct-mag daev-zoom'),camera=boardCamera(1,1,true);
+      const reset=()=>{hideTooltip();camera.fit();paintCamera();};
+      const zoomLabel=button('100%','ct-z mono',reset);zoomLabel.title=w[20];
+      function magnify(by) {
+        hideTooltip();
+        const next=Math.max(.65,Math.min(3,Math.round((camera.view.scale+by)*100)/100));
+        camera.zoomAt(next/camera.view.scale,viewport.clientWidth/2,viewport.clientHeight/2);
+        paintCamera();
       }
-      const hint = element('p', 'daev-gesture-hint', gestureWords[locale]); hint.id = `daev-gesture-${boardId}`;
-      viewport.setAttribute('aria-describedby', hint.id);
-      const fit = button(w[20], '', () => { hideTooltip(); camera.fit(); paintCamera(); });
-      zoomControls.append(zoomLabel, fit, hint); stage.append(zoomControls);
-      const resize = new ResizeObserver(() => {
-        if (!viewport.clientWidth || !viewport.clientHeight) return;
-        hideTooltip(); camera.resize(viewport.clientWidth, viewport.clientHeight); paintCamera();
+      const minus=iconButton('minus',w[22],()=>magnify(-.2),15);
+      const plus=iconButton('plus',w[21],()=>magnify(.2),15);
+      zoomControls.append(minus,zoomLabel,plus,element('span'),iconButton('fit',w[20],reset));
+      if(!expanded)zoomControls.append(iconButton('expand',w[9],()=>showBoard(board,state.marked,chosen)));
+      zoom.append(zoomControls);
+      const hint=element('span','daev-sr',gestureWords[locale]);
+      hint.id='daev-gesture-'+boardId+(expanded?'-expanded':'');stage.append(hint);
+      viewport.setAttribute('aria-describedby',hint.id);
+      function paintCamera(){
+        const {x,y,scale}=camera.view;
+        trans.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+        zoomLabel.textContent=Math.round(scale*100)+'%';
+        minus.disabled=scale<=.6501;plus.disabled=scale>=2.999;
+        viewport.style.touchAction=scale>1?'none':'pan-y';
+        viewport.style.cursor=scale>1?'grab':'auto';
+      }
+      const resize=new ResizeObserver(()=>{
+        if(!viewport.clientWidth||!viewport.clientHeight)return;
+        hideTooltip();camera.resize(viewport.clientWidth,viewport.clientHeight);paintCamera();
       });
-      disposeViewport = () => { resize.disconnect(); disposeViewport = null; };
       viewport.addEventListener('wheel', event => {
+        if (!expanded && !event.ctrlKey && !event.metaKey && !document.fullscreenElement) return;
         event.preventDefault(); hideTooltip();
         const rect = viewport.getBoundingClientRect();
         const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
@@ -392,71 +641,73 @@
         else camera.zoomAt(event.key === '-' ? .8 : 1.25, viewport.clientWidth / 2, viewport.clientHeight / 2);
         paintCamera();
       });
-      const aside = element('aside', 'daev-inspector'), selection = element('div', 'daev-selection');
-      selection.setAttribute('aria-live', 'polite'); aside.append(selection);
-      aside.append(element('h5', 'daev-effects-title', `${sw[3]} · ${boardName(boards.find(b => b.id === boardId))}`));
-      const effects = element('div', 'daev-effects'), groups = summarize(data.nodes, translate, true), effectRows = [];
-      for (const kind of ['skill', 'stat']) {
-        const rows = groups.filter(g => g.kind === kind); if (!rows.length) continue;
-        effects.append(element('h6', '', kind === 'skill' ? w[5] : w[6]));
-        for (const row of rows) {
-          const line = button('', 'daev-effect', () => {
-            const index = row.nodes.indexOf(chosen.nodeId);
-            choose(data.nodes.find(n => n.nodeId === row.nodes[(index + 1) % row.nodes.length]), false);
-          });
-          line.title = sw[4];
-          const icon = row.kind === 'skill' ? nodeSkillIcon(data.nodes.find(n => n.nodeId === row.nodes[0])) : '';
-          if (icon) line.append(iconImage(icon, 'daev-effect-icon', 'SkillLevel'));
-          const label = element('span', 'daev-effect-label', row.name);
-          label.append(element('small', '', `${w[1]} ${row.activeNodes.length} / ${row.nodes.length}`));
-          line.append(label);
-          if (row.numeric) line.append(element('strong', '', `+${Number(row.value.toFixed(3)).toLocaleString(locale)}${row.unit}`));
-          effects.append(line);
-          effectRows.push({line, row});
+      const selection=element('div','ct-picked daev-selection');
+      selection.setAttribute('aria-live','polite');
+      const aside=element('aside','daev-inspector '+(expanded?'ct-side':'ct-spot'));
+      const noMatches=element('p','daev-empty',sw[2]);
+      const side=expanded?effectsList(board,groups,state,chooseGroup,false):null;
+      if(expanded)aside.append(selection,noMatches,side.effectBox);
+      else {
+        const heading=element('div','ct-spothead');
+        heading.append(element('h3','',name));progress(heading,active,total);
+        const quick=button(c[4],'ct-btn',()=>{
+          const popup=dialog(name+' · '+c[4]);
+          const wrap=element('div','ct-quick');
+          wrap.append(effectsList(board,groups,state,chooseGroup,true).effectBox);
+          popup.content.append(wrap);
+        });
+        quick.append(glyph('chevron'));
+        aside.append(heading,selection,noMatches,quick);
+      }
+      function chooseGroup(row) {
+        const id=row.nodes[(row.nodes.indexOf(chosen.nodeId)+1)%row.nodes.length];
+        choose(sorted.find(n=>n.nodeId===id),false,row);
+      }
+      function choose(n,focus,group=null,reveal=true) {
+        chosen=n;state.marked=group;
+        for (const [id,b] of nodeButtons) {
+          const picked=id===n.nodeId;
+          b.setAttribute('aria-pressed',String(picked));b.tabIndex=picked?0:-1;
+          b.classList.toggle('picked',picked);
         }
-      }
-      if (!groups.length) effects.append(element('p', 'daev-empty', w[16]));
-      aside.append(effects); columns.append(aside);
-      function choose(n, focus, reveal = true) {
-        chosen = n;
-        for (const [id, b] of nodeButtons) { b.setAttribute('aria-pressed', String(id === n.nodeId)); b.tabIndex = id === n.nodeId ? 0 : -1; }
-        const state = element('span', `daev-node-status ${n.open ? 'is-active' : ''}`, n.type === 'Start' ? w[3] : n.open ? w[1] : w[2]);
-        const detail = element('div', 'daev-selection-effects');
-        for (const text of n.effects) detail.append(element('p', '', translate(text)));
-        const title = element('div', 'daev-selection-title');
-        const icon = nodeSkillIcon(n);
-        if (icon) title.append(iconImage(icon, 'daev-selection-icon', n.type));
-        title.append(element('h5', '', nodeName(n)));
-        selection.replaceChildren(element('small', '', w[4]), title, state, detail);
-        if (reveal) camera.reveal((n.col - minCol) * 50 + 8, (n.row - minRow) * 50 + 8, 44, 44);
-        paintCamera();
-        if (focus) nodeButtons.get(n.nodeId)?.focus({preventScroll: true});
-      }
-      function applyFilter() {
-        for (const b of filters.children) b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
-        const term = search.value.trim().toLocaleLowerCase(locale);
-        const matches = sorted.filter(n => (filter === 'all' || (filter === 'skill') === (n.type === 'SkillLevel')) &&
-          [nodeName(n), ...n.effects.map(translate)].some(text => text.toLocaleLowerCase(locale).includes(term)));
-        const ids = new Set(matches.map(n => n.nodeId));
-        for (const [id, control] of nodeButtons) control.classList.toggle('is-dimmed', !ids.has(id));
-        resultCount.textContent = term || filter !== 'all' ? `${sw[1]} ${matches.length}` : '';
-        for (const {line, row} of effectRows) line.hidden = !row.nodes.some(id => ids.has(id));
-        for (const title of effects.querySelectorAll('h6')) {
-          let sibling = title.nextElementSibling, visible = false;
-          while (sibling && sibling.tagName !== 'H6') { visible ||= !sibling.hidden; sibling = sibling.nextElementSibling; }
-          title.hidden = !visible;
+        const kind=kindOf(n),text=element('div'),status=element('small','',kind==='start'?w[3]:kind==='skill'?w[5]:w[6]);
+        if(kind!=='start')status.append(element('em',n.open?'up':'',n.open?w[1]:w[2]));
+        const title=element('h5','daev-sr',nodeName(n));
+        text.append(title,status,element('strong','',n.effects.map(translate).join(' · ')||nodeName(n)));
+        selection.replaceChildren(nodeIcon(n,boardId),text);
+        if(reveal){
+          const b=nodeButtons.get(n.nodeId);
+          camera.reveal(grid.offsetLeft+b.offsetLeft,grid.offsetTop+b.offsetTop,b.offsetWidth,b.offsetHeight);
+          paintCamera();
         }
-        if (matches.length && !ids.has(chosen.nodeId)) choose(matches[0], false);
-        selection.hidden = !matches.length;
-        noMatches.hidden = matches.length > 0;
+        if(focus)nodeButtons.get(n.nodeId)?.focus({preventScroll:true});
+        applyFilter(false);
       }
-      const noMatches = element('p', 'daev-empty', sw[2]); aside.prepend(noMatches);
-      search.addEventListener('input', () => { searchQuery = search.value; applyFilter(); });
-      // Swap the complete board once, before measuring its camera.
-      panel.replaceChildren(content); panel.style.removeProperty('min-height');
-      camera.resize(viewport.clientWidth, viewport.clientHeight);
-      choose(chosen, false, false); applyFilter();
+      function applyFilter(auto=true) {
+        const matches=sorted.filter(n=>(!state.kind||kindOf(n)===state.kind)&&(!state.query||
+          [nodeName(n),...n.effects.map(translate)].some(name=>name.toLocaleLowerCase(locale).includes(state.query))));
+        const ids=new Set(matches.map(n=>n.nodeId));
+        for(const [id,b] of nodeButtons) {
+          const hit=!!state.marked?.nodes.includes(id);
+          b.classList.toggle('hit',hit);
+          b.classList.toggle('dim',!ids.has(id)||!!state.marked&&!hit);
+        }
+        resultCount.textContent=state.query||state.kind?sw[1]+' '+matches.length:'';
+        if(auto&&matches.length&&!ids.has(chosen.nodeId))choose(matches[0],false);
+        selection.hidden=!matches.length;
+        noMatches.hidden=!!matches.length;
+        side?.update();
+      }
+      if(expanded)target.replaceChildren(stage,aside);
+      else {
+        const columns=element('div','daev-columns');
+        columns.append(stage,aside);
+        target.replaceChildren(columns);target.style.removeProperty('min-height');
+      }
+      camera.resize(viewport.clientWidth,viewport.clientHeight);
+      choose(chosen,false,state.marked,false);paintCamera();
       resize.observe(viewport);
+      return ()=>{resize.disconnect();hideTooltip();};
     }
     async function select(b, refresh = false) {
       if (refreshOnOpen) { refresh = true; refreshOnOpen = false; }
@@ -465,11 +716,13 @@
       boardId = b.id; selections.set(key, boardId);
       if (selections.size > 24) selections.delete(selections.keys().next().value);
       const version = ++serial;
-      for (const [id, control] of boardButtons) { control.setAttribute('aria-selected', String(id === b.id)); control.tabIndex = id === b.id ? 0 : -1; }
+      for (const [id, control] of boardButtons) { control.setAttribute('aria-selected', String(id === b.id)); control.setAttribute('aria-pressed', String(id === b.id)); control.tabIndex = id === b.id ? 0 : -1; }
+      const tab = boardButtons.get(b.id);
+      if (tab.offsetLeft < rail.scrollLeft || tab.offsetLeft+tab.offsetWidth > rail.scrollLeft+rail.clientWidth) rail.scrollLeft = tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2;
       panel.setAttribute('aria-labelledby', `daev-tab-${b.id}`);
       if (panel.querySelector('.daev-columns')) panel.style.minHeight = `${panel.getBoundingClientRect().height}px`;
       if (Number(b.open) !== 1) {
-        disposeViewport?.(); data = null; chosen = null;
+        disposeViewport?.(); data = null;
         panel.removeAttribute('aria-busy'); panel.replaceChildren(element('p', 'daev-empty', w[15])); return;
       }
       panel.setAttribute('aria-busy', 'true');
@@ -480,18 +733,19 @@
         }
       } else panel.replaceChildren(element('p', 'daev-empty', w[11]));
       try {
-        const localized = {...options, locale};
         const requested = load(localized, b.id, refresh);
         const [payload, dictionary, images] = await Promise.all([requested, names(options.region, locale), icons(options.region)]);
-        if (version !== serial || !section.isConnected) return;
-        data = payload; chosen = null; nodeNames = dictionary; iconData = images; draw();
+        if (version !== serial || !current()) return;
+        disposeViewport?.();
+        data = payload; nodeNames = dictionary; iconData = images;
+        disposeViewport = draw(data,panel);
         if (!prefetchStarted) {
           prefetchStarted = true;
-          void prefetchBoards(localized, boards, b.id, () => section.isConnected).catch(() => {});
+          void prefetchBoards(localized, boards, b.id, current).catch(() => {});
         }
       } catch {
-        if (version !== serial || !section.isConnected) return;
-        disposeViewport?.(); data = null; chosen = null;
+        if (version !== serial || !current()) return;
+        disposeViewport?.(); data = null;
         const error = element('div', 'daev-empty'); error.setAttribute('role', 'status');
         error.append(element('p', '', w[12]), button(w[13], 'daev-retry', () => select(b, true))); panel.replaceChildren(error);
       } finally { if (version === serial) panel.removeAttribute('aria-busy'); }
@@ -499,7 +753,7 @@
     for (const b of boards) {
       const control = button('', 'daev-board-tab', () => select(b));
       control.id = `daev-tab-${b.id}`; control.setAttribute('role', 'tab'); control.setAttribute('aria-controls', panel.id);
-      control.append(element('strong', '', boardName(b)), element('small', '', `${Number(b.openNodeCount) || 0} / ${Number(b.totalNodeCount) || 0}`));
+      control.append(element('strong', '', boardName(b)), element('small', 'daev-sr', `${Number(b.openNodeCount) || 0} / ${Number(b.totalNodeCount) || 0}`));
       control.addEventListener('keydown', e => {
         const index = boards.indexOf(b);
         const next = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? boards[(index + 1) % boards.length]
@@ -509,10 +763,9 @@
       rail.append(control); boardButtons.set(b.id, control);
     }
     const initial = boards.find(b => b.id === boardId) || boards.find(b => Number(b.open) === 1) || boards[0];
-    // Fetch only when this section is about to enter the viewport.
     if ('IntersectionObserver' in globalThis) {
       const observer = new IntersectionObserver(entries => {
-        if (!section.isConnected && serial > 0) { observer.disconnect(); return; }
+        if (!current() && serial > 0) { observer.disconnect(); return; }
         if (entries.some(e => e.isIntersecting)) { observer.disconnect(); if (!serial) void select(initial); }
       }, {rootMargin: '300px'});
       activeObserver = observer;
@@ -520,7 +773,10 @@
     } else queueMicrotask(() => select(initial));
     return section;
   }
-  function boardCamera(boardWidth, boardHeight) {
+
+
+
+  function boardCamera(boardWidth, boardHeight, responsive = false) {
     let width = 0, height = 0, fitScale = 1, edited = false;
     const view = {x: 0, y: 0, scale: 1};
     function clamp() {
@@ -532,7 +788,8 @@
       view,
       resize(w, h) {
         const cx = (width / 2 - view.x) / view.scale, cy = (height / 2 - view.y) / view.scale;
-        width = w; height = h; fitScale = Math.min((w - 16) / boardWidth, (h - 16) / boardHeight, 1.65);
+        if (responsive) { boardWidth = w; boardHeight = h; }
+        width = w; height = h; fitScale = responsive ? 1 : Math.min((w - 16) / boardWidth, (h - 16) / boardHeight, 1.65);
         if (!edited) { view.scale = Math.max(.95, fitScale); view.x = (w - boardWidth * view.scale) / 2; view.y = (h - boardHeight * view.scale) / 2; }
         else { view.x = w / 2 - cx * view.scale; view.y = h / 2 - cy * view.scale; }
         clamp();
@@ -558,5 +815,5 @@
   globalThis.NotMeterDaevanion = Object.freeze({create, validate, summarize, skillIcon, startIcon, assetIcon, boardCamera,
     title: (locale, region) => globalThis.NotMeterDaevanionCatalog?.[region === 'ww' ? 'ww' : 'kr']?.[locale]?.title || 'Daevanion',
     refresh: () => activeBoardView?.refresh?.(),
-    close: () => { dismissTooltip?.(); disposeViewport?.(); activeObserver?.disconnect(); activeObserver = null; activeBoardView = null; }});
+    close: () => { activeBoardView?.close?.(); dismissTooltip?.(); disposeViewport?.(); activeObserver?.disconnect(); activeObserver = null; activeBoardView = null; }});
 })();

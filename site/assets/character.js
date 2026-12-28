@@ -1260,7 +1260,7 @@
       { key: "stats", label: copy.stats, content: renderStats(statList) },
       { key: "arcana", label: copy.arcana, content: renderArcana(arcana, itemDetails) },
       ...(globalThis.NotMeterCharacterSettings ? [{ key: "notmeter-settings", label: globalThis.NotMeterCharacterSettings.copy(state.locale).title,
-        content: globalThis.NotMeterCharacterSettings.create({ locale: state.locale,
+        content: globalThis.NotMeterCharacterSettings.create({ locale: state.locale, gallery: true,
           identity: globalThis.NotMeterCharacterBuilds.identity(data?.info?.profile, new URLSearchParams(window.location.search), currentOfficialRegion()) }) }] : []),
     ];
     content.replaceChildren();
@@ -2557,7 +2557,7 @@
     dialog.showModal();
   }
 
-  function renderSetSummary(items, details) {
+  function renderSetSummary(items, details, forArcana = false) {
     const groups = new Map();
     const missing = [];
     for (const item of items) {
@@ -2570,12 +2570,12 @@
       }
       const resolved = window.NotMeterCharacterQrGear?.resolveSet?.(set.id, set.name, id) || set;
       const key = resolved.id ? "id:" + resolved.id : resolved.name ? "name:" + resolved.name : "slot:" + item.slotPos;
-      if (!groups.has(key)) groups.set(key, { item, ids: new Set(), count: 0, slots: 0, tiers: new Map() });
+      if (!groups.has(key)) groups.set(key, { item, ids: new Set(), count: 0, members: [], tiers: new Map() });
       const group = groups.get(key);
       group.name ||= resolved.name;
       group.fallback ||= resolved.fallback;
       group.count = Math.max(group.count, number(set.equippedCount));
-      group.slots++;
+      group.members.push(item);
       if (id > 0) group.ids.add(id);
       for (const member of Array.isArray(set.items) ? set.items : []) {
         if (number(member?.id) > 0) group.ids.add(number(member.id));
@@ -2590,27 +2590,34 @@
         }
       }
     }
-    if (!groups.size) return document.createDocumentFragment();
+    if (!groups.size) return forArcana ? [] : document.createDocumentFragment();
     const terms = profileTerms?.locale === state.locale ? profileTerms : null;
+    const sets = [...groups.values()].map(group => {
+      const count = Math.max(group.count, group.members.length + missing.filter(id => group.ids.has(id)).length);
+      const source = group.name || group.fallback;
+      const name = source ? terms?.translate(source, "set", "arcana") || localizeOfficialText(source)
+        : localizedItem(group.item);
+      const tiers = [...group.tiers].sort(([a], [b]) => a - b).map(([degree, lines]) => ({
+        active: degree <= count, label: (terms?.ui.pieces || "{0}").replace("{0}", degree), effect: [...lines].join(" · "),
+      }));
+      const members = forArcana ? items.filter(item => group.members.includes(item) ||
+        (!details[item.slotPos]?.set && group.ids.has(number(item.id || item.itemId || details[item.slotPos]?.id)))) : group.members;
+      return { name: name || "—", count, tiers, members };
+    });
+    if (forArcana) return sets;
     const summary = node("section", "equipment-stone-summary character-set-summary");
     const heading = node("div", "equipment-summary-heading");
     heading.append(textNode("strong", terms?.ui.sets || (state.locale === "ko" ? "세트 효과" : "Set bonuses")));
     summary.append(heading);
-    for (const group of groups.values()) {
-      const count = Math.max(group.count, group.slots + missing.filter(id => group.ids.has(id)).length);
+    for (const { name, count, tiers: effects } of sets) {
       const entry = node("div", "character-set-entry");
-      const source = group.name || group.fallback;
-      const name = source ? terms?.translate(source, "set", "arcana") || localizeOfficialText(source)
-        : localizedItem(group.item);
-      const title = textNode("strong", name || "—", "character-set-name");
+      const title = textNode("strong", name, "character-set-name");
       title.append(textNode("span", "×" + count, "character-set-count"));
       entry.append(title);
       const tiers = node("ul", "character-set-tiers");
-      for (const [degree, lines] of [...group.tiers].sort(([a], [b]) => a - b)) {
-        const active = degree <= count;
+      for (const { active, label, effect } of effects) {
         const row = node("li", active ? "is-active" : "");
-        const label = (terms?.ui.pieces || "{0}").replace("{0}", degree);
-        row.append(textNode("b", label), textNode("span", [...lines].join(" · ")));
+        row.append(textNode("b", label), textNode("span", effect));
         tiers.append(row);
       }
       entry.append(tiers);
@@ -3544,49 +3551,201 @@
     return 5;
   }
 
+  const arcanaGalleryCopy = {
+    ko: ["장착 {value}장", "세트 효과", "스킬 합계", "스냅샷", "카드 상세", "스킬 증가 합계", "{value}장"],
+    en: ["Equipped {value}", "Set effects", "Skill totals", "Snapshot", "Card details", "Skill level increases", "{value}"],
+    "zh-TW": ["已裝備 {value} 張", "套裝效果", "技能合計", "快照", "卡片詳情", "技能提升合計", "{value} 張"],
+    "ja-JP": ["装着 {value}枚", "セット効果", "スキル合計", "スナップショット", "カード詳細", "スキル上昇値の合計", "{value}枚"],
+    "de-DE": ["Ausgerüstet {value}", "Setboni", "Fertigkeiten", "Bild", "Kartendetails", "Fertigkeitsstufen gesamt", "{value}"],
+    "fr-FR": ["Équipées {value}", "Bonus", "Compétences", "Capture", "Détails de la carte", "Total des bonus de compétence", "{value}"],
+    "es-ES": ["Equipadas {value}", "Conjuntos", "Habilidades", "Captura", "Detalles de la carta", "Mejoras de habilidades", "{value}"],
+    "pt-BR": ["Equipadas {value}", "Conjuntos", "Habilidades", "Capturar", "Detalhes da carta", "Aumentos de habilidades", "{value}"],
+    "ru-RU": ["Надето {value}", "Комплекты", "Умения", "Снимок", "Сведения о карте", "Суммарный бонус умений", "{value}"],
+    vi: ["Đã trang bị {value}", "Hiệu ứng bộ", "Kỹ năng", "Ảnh chụp", "Chi tiết thẻ", "Tổng cấp kỹ năng tăng thêm", "{value} thẻ"],
+  };
+
   function renderArcana(items, details) {
     const copy = currentCopy();
-    const section = createSection("character-arcana", "ARCANA SET", copy.arcana,
-      copy.arcanaDescription, formatCopy("itemCount", { value: items.length }));
-    appendCharacterSnapshotAction(
-      section,
-      copy.arcanaSnapshot,
-      resolveLoadoutView(state.profile).data?.complete === false,
-      copy.equipmentSnapshotWaiting,
-      openArcanaSnapshot,
-      "arcana-snapshot-button");
-    const grid = node("div", "character-arcana-grid");
-    for (const item of items.slice().sort((a, b) => Number(a.slotPos) - Number(b.slotPos))) {
-      const card = node("article", "character-arcana-card");
-      const itemName = localizedItem(item);
-      card.append(createImage(item.icon, itemName));
-      const body = node("div");
-      const detail = equipmentCardDetail(item, details);
-      body.append(textNode("strong", `+${number(item.enchantLevel)} ${itemName || "—"}`));
+    const [worn, setLabel, skillLabel, snapshotLabel, cardLabel, totalsLabel, countLabel] =
+      arcanaGalleryCopy[state.locale] || arcanaGalleryCopy.en;
+    const cards = items.slice().sort((a, b) => Number(a.slotPos) - Number(b.slotPos));
+    const section = node("section", "ct-page ct-arc");
+    section.id = "character-arcana";
+    section.setAttribute("aria-label", copy.arcana);
+    const head = node("div", "ct-head");
+    const group = node("div", "ct-hgroup");
+    const note = node("span", "ct-note");
+    const [before, after] = worn.split("{value}");
+    note.append(textNode("span", before), textNode("span", cards.length, "mono"), after);
+    group.append(textNode("h2", copy.arcana), note);
 
-      if (!detail) {
+    const ready = cards.length > 0 && cards.every(item => equipmentCardDetail(item, details));
+    const sets = ready ? renderSetSummary(cards, details, true) : [];
+    const actions = node("div", "ct-actions");
+    const action = (label, enabled, run) => {
+      const button = textNode("button", label, "ct-btn");
+      button.type = "button";
+      button.setAttribute("aria-haspopup", "dialog");
+      button.disabled = !enabled;
+      if (!enabled) button.title = !cards.length ? copy.none : state.profileDetailsUnavailable ? copy.refreshPartial : copy.equipmentSnapshotWaiting;
+      button.addEventListener("click", () => run(button));
+      actions.append(button);
+      return button;
+    };
+    action(setLabel, ready, button => openArcanaDialog(button, setLabel, renderArcanaSets(sets)));
+    action(skillLabel, ready, button =>
+      openArcanaDialog(button, totalsLabel, renderArcanaSkillSummary(cards, details, totalsLabel, countLabel)));
+    const snapshot = action("", ready && resolveLoadoutView(state.profile).data?.complete !== false, openArcanaSnapshot);
+    snapshot.classList.add("arcana-snapshot-button");
+    snapshot.setAttribute("aria-label", copy.arcanaSnapshot);
+    snapshot.append(arcanaIcon("camera", 16), textNode("span", snapshotLabel));
+    head.append(group, actions);
+    section.append(head);
+
+    const grid = node("div", "ct-showcase");
+    for (const item of cards) {
+      const card = node("article");
+      const itemName = localizedItem(item);
+      const art = node("button", "ct-art");
+      art.type = "button";
+      art.setAttribute("aria-label", `+${number(item.enchantLevel)} ${itemName || "—"}`);
+      art.setAttribute("aria-haspopup", "dialog");
+      const title = node("div");
+      title.append(textNode("span", "+" + number(item.enchantLevel), "mono"), textNode("strong", itemName || "—"));
+      art.append(createImage(item.icon, ""), title);
+      card.append(art);
+      const detail = equipmentCardDetail(item, details);
+      if (detail) {
+        const stats = renderArcanaStats(detail);
+        card.append(stats);
+        art.addEventListener("click", () => {
+          const body = node("div", "ct-detailcard");
+          const set = sets.find(value => value.members.includes(item));
+          body.append(createImage(item.icon, ""));
+          if (set) body.append(textNode("small", set.name));
+          const label = node("h3");
+          label.append(textNode("span", "+" + number(item.enchantLevel), "mono"), " " + (itemName || "—"));
+          body.append(label, stats.cloneNode(true));
+          openArcanaDialog(art, cardLabel, body);
+        });
+      } else {
         markPendingEquipment(card);
-        card.append(body);
-        grid.append(card);
-        continue;
+        art.disabled = true;
+        card.append(textNode("p", state.profileDetailsUnavailable ? copy.refreshPartial : copy.equipmentSnapshotWaiting, "ct-stat"));
       }
-      const options = node("ul", "arcana-option-list");
-      for (const line of basicItemOptions(detail)) options.append(textNode("li", line));
-      for (const skill of Array.isArray(detail.subSkills) ? detail.subSkills : []) {
-        const option = node("li", "arcana-skill-option");
-        option.append(createImage(characterSkillIcon(skill), ""), textNode("b", `+${number(skill.level)}`),
-          textNode("span", localizeOfficialText(skill.name, skill.id) || "—"));
-        options.append(option);
-      }
-      if (!options.childElementCount) options.append(textNode("li", copy.emptyOption, "empty-detail"));
-      card.append(body, options);
       grid.append(card);
     }
-    if (!items.length) grid.append(textNode("div", copy.none, "character-search-empty"));
-    if (items.every(item => details[item.slotPos])) {
-      section.append(renderSetSummary(items, details), renderArcanaSkillSummary(items, details), grid);
-    } else section.append(grid);
+    if (!cards.length) grid.append(textNode("div", copy.none, "ct-empty"));
+    section.append(grid);
     return section;
+  }
+
+  function arcanaIcon(key, size) {
+    const paths = {
+      camera: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4zM15 13a3 3 0 1 1-6 0 3 3 0 1 1 6 0z",
+      check: "M20 6 9 17l-5-5",
+      close: "M18 6 6 18M6 6l12 12",
+    };
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [name, value] of Object.entries({ width: size, height: size, viewBox: "0 0 24 24",
+      fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true }))
+      svg.setAttribute(name, value);
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", paths[key]);
+    svg.append(path);
+    return svg;
+  }
+
+  function openArcanaDialog(trigger, title, content) {
+    const dialog = node("dialog", "ct-dialog");
+    dialog.setAttribute("aria-label", title);
+    const inner = node("div", "ct-in");
+    const head = node("div", "ct-dialog-title");
+    const close = node("button", "ct-ico");
+    close.type = "button";
+    close.autofocus = true;
+    close.setAttribute("aria-label", currentCopy().snapshotClose);
+    close.append(arcanaIcon("close", 17));
+    head.append(textNode("h3", title), close);
+    const body = node("div", "ct-dialog-body");
+    body.append(content);
+    inner.append(head, body);
+    dialog.append(inner);
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    trigger.closest("#character-arcana").append(dialog);
+    dialog.showModal();
+  }
+
+  function renderArcanaStats(detail) {
+    const stats = node("div", "ct-stats arcana-option-list");
+    for (const line of basicItemOptions(detail)) {
+      const stat = node("div", "ct-stat");
+      const parts = line.match(/^(.+?)\s([-+−]?[\d,.~%]+)(?:\s\((.+)\))?$/);
+      if (parts) {
+        const value = textNode("span", parts[2], "mono");
+        if (parts[3]) value.append(" ", textNode("span", "(" + parts[3] + ")", "cp"));
+        stat.append(textNode("span", parts[1]), value);
+      } else stat.textContent = line;
+      stats.append(stat);
+    }
+    const skills = node("div", "ct-skills");
+    for (const skill of Array.isArray(detail.subSkills) ? detail.subSkills : []) {
+      const row = node("div", "ct-skill");
+      const amount = textNode("b", `+${number(skill.level)}`);
+      amount.className = "mono cp";
+      row.append(createImage(characterSkillIcon(skill), ""),
+        textNode("span", localizeOfficialText(skill.name, skill.id) || "—"), amount);
+      skills.append(row);
+    }
+    if (skills.childElementCount) stats.append(skills);
+    if (!stats.childElementCount) stats.append(textNode("p", currentCopy().emptyOption, "ct-stat"));
+    return stats;
+  }
+
+  function renderArcanaTiers(set) {
+    const tiers = node("div", "ct-tiers");
+    for (const tier of set.tiers) {
+      const row = node("p", tier.active ? "on" : "");
+      const label = node("span");
+      if (tier.active) label.append(arcanaIcon("check", 14));
+      label.append(tier.label);
+      row.append(label, tier.effect);
+      tiers.append(row);
+    }
+    return tiers;
+  }
+
+  function renderArcanaSets(sets) {
+    const list = node("div", "ct-sets long");
+    if (!sets.length) list.append(textNode("p", currentCopy().none, "ct-empty"));
+    for (const set of sets) {
+      const group = node("div");
+      const button = node("button");
+      button.type = "button";
+      button.setAttribute("aria-haspopup", "dialog");
+      const icons = node("span", "ct-seticons");
+      for (const item of set.members) icons.append(createImage(item.icon, ""));
+      button.append(icons, textNode("strong", set.name), textNode("span", "×" + set.count, "mono gold"));
+      button.addEventListener("click", () => {
+        const detail = node("div");
+        const stamps = node("div", "ct-stamps");
+        for (const item of set.members) {
+          const card = node("div");
+          card.append(createImage(item.icon, ""), localizedItem(item) || "—");
+          stamps.append(card);
+        }
+        detail.append(stamps, renderArcanaTiers(set));
+        openArcanaDialog(button, set.name, detail);
+      });
+      group.append(button, renderArcanaTiers(set));
+      list.append(group);
+    }
+    return list;
   }
 
   function collectArcanaSkillTotals(items, details) {
@@ -3608,23 +3767,26 @@
       right.level - left.level || left.name.localeCompare(right.name, "ko"));
   }
 
-  function renderArcanaSkillSummary(items, details) {
+  function renderArcanaSkillSummary(items, details, title, countLabel) {
     const copy = currentCopy();
     const rows = collectArcanaSkillTotals(items, details);
-    const summary = node("section", "arcana-skill-summary");
-    const heading = node("div", "equipment-summary-heading");
-    heading.append(textNode("strong", copy.arcanaSkillTotal), textNode("span", copy.arcanaSkillTotalNote));
-    const grid = node("div", "arcana-skill-summary-grid");
+    const summary = node("div", "ct-total");
+    const heading = node("div", "ct-subhead");
+    const total = rows.reduce((sum, row) => sum + row.level, 0);
+    heading.append(textNode("h4", title), textNode("span", "+" + formatNumber(total), "mono cp"));
+    heading.title = copy.arcanaSkillTotalNote;
+    const grid = node("div", "ct-skills");
     for (const row of rows) {
-      const item = node("div", "arcana-skill-summary-item");
-      item.append(createImage(row.icon, ""));
-      const identity = node("span");
-      identity.append(textNode("strong", row.name),
-        textNode("small", copy.arcanaCards.replace("{value}", row.count)));
-      item.append(identity, textNode("b", copy.soulSkillLevel.replace("{value}", row.level)));
+      const item = node("div", "ct-skill");
+      const count = node("small");
+      const [before, after] = countLabel.split("{value}");
+      count.append(before, textNode("span", row.count, "mono"), after);
+      count.setAttribute("aria-label", copy.arcanaCards.replace("{value}", row.count));
+      item.append(createImage(row.icon, ""), textNode("span", row.name), count,
+        textNode("span", copy.soulSkillLevel.replace("{value}", row.level), "mono cp"));
       grid.append(item);
     }
-    if (!rows.length) grid.append(textNode("span", copy.emptyOption, "empty-detail"));
+    if (!rows.length) grid.append(textNode("p", copy.emptyOption, "ct-empty"));
     summary.append(heading, grid);
     return summary;
   }

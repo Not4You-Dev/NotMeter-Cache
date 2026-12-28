@@ -79,3 +79,169 @@
 .character-settings-dialog::backdrop { background: #060c12dc; }
 .character-settings-dialog .character-settings-stage { height: max(240px,calc(90dvh - 260px)); }
 @media(max-width:600px) { .character-settings-tools { gap: 5px; padding: 8px; } .character-settings-tools button { padding: 8px 10px; } .character-settings-stage { height: 340px; padding: 0; } .character-settings-dialog { margin: auto; padding: 12px; } .character-settings-dialog .character-settings-stage { height: max(240px,calc(90dvh - 320px)); } }
+
+/* Character search uses a three-scene gallery. Meter sharing keeps the single-scene viewer. */
+.ct-settings svg, .character-settings-gallery .ct-dialog svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+.ct-settings .ct-head { flex-wrap: nowrap; }
+.ct-settings .ct-hgroup { flex-wrap: wrap; row-gap: 4px; }
+.ct-settings .ct-note > span { color: inherit; }
+.character-settings-gallery[data-state="error"] .ct-settings .ct-note { color: var(--gold); }
+.ct-settings .ct-setgrid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 16px;
+  padding: var(--g);
+}
+.ct-settings .ct-setgrid button {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  text-align: left;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+}
+.ct-settings .ct-setgrid button:hover { border-color: var(--fg-3); background: var(--panel-2); }
+.ct-settings .ct-setgrid button:disabled { opacity: 1; cursor: default; }
+.ct-settings .ct-setgrid button:disabled strong { color: var(--fg-2); }
+.ct-settings .ct-setgrid .scene-combat { grid-row: span 2; }
+.character-settings-gallery .scene-combat { --scene: url("./backgrounds/tower.webp"); }
+.character-settings-gallery .scene-idle { --scene: url("./backgrounds/cavern.webp"); }
+.character-settings-gallery .scene-assist { --scene: url("./backgrounds/sanctuary.webp"); }
+.ct-settings .ct-setgrid button > div, .character-settings-gallery .ct-zoom.meter {
+  background: var(--bg-2);
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+}
+.ct-settings .ct-setgrid button > div { display: grid; place-items: center; min-height: 180px; }
+.ct-settings .ct-setgrid button > div::before, .character-settings-gallery .ct-zoom.meter::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  /* The approved dimmer uses the page background at two opacities to keep transparent meters legible. */
+  background: linear-gradient(rgba(8,12,18,.21),rgba(8,12,18,.37)), var(--scene) right bottom / cover;
+  z-index: -1;
+}
+.ct-settings .ct-setgrid img {
+  position: absolute;
+  width: 84%;
+  height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 20px var(--bg));
+}
+.ct-settings .ct-setgrid button > div > span { margin: 16px; padding: 8px 12px; border-radius: 8px; background: var(--glass); font-size: 13px; }
+.ct-settings .ct-setgrid strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; }
+.ct-settings .ct-banner, .ct-settings .ct-after { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ct-settings .ct-banner { padding: 18px var(--g); margin: 0 var(--g) var(--g); background: var(--panel-2); border-radius: 12px; }
+.ct-settings .ct-after { padding: 12px var(--g); border-top: 1px solid var(--line); color: var(--fg-2); font-size: 13px; }
+.ct-settings .ct-after .ct-text { color: var(--fg); }
+.ct-settings .ct-unshared { display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px; padding: var(--g); }
+.ct-settings .ct-unshared > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  background: var(--bg-2);
+  padding: 36px 24px;
+}
+.ct-settings .ct-unshared > div:first-child:only-child { grid-column: 1 / -1; }
+.ct-settings .ct-unshared > div:first-child svg { margin-bottom: 8px; color: var(--fg-2); }
+.character-settings-gallery .ct-guide { list-style: none; margin: 0; padding: 0; }
+.character-settings-gallery .ct-guide li { display: flex; align-items: baseline; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.character-settings-gallery .ct-guide li:last-child { border: none; }
+.character-settings-gallery .ct-guide .mono {
+  font-size: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 6px;
+  min-width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+}
+.character-settings-gallery :is(.ct-guide, .ct-banner, .ct-unshared) p { font-size: 14px; line-height: 1.65; margin-top: 4px; color: var(--fg-2); }
+.character-settings-gallery .ct-share > p { color: var(--fg-2); font-size: 13px; }
+.character-settings-gallery .ct-share a { display: inline-flex; margin-top: 12px; font-size: 13.5px; color: var(--fg); }
+.character-settings-gallery .ct-share a:hover { text-decoration: underline; }
+.character-settings-gallery .ct-import > .ct-btn { margin-top: 18px; }
+.character-settings-gallery .ct-import .character-settings-import-feedback { color: var(--up); margin-top: 12px; background: none; border: 0; padding: 0; }
+.character-settings-gallery .ct-import .character-settings-import-feedback[data-state="error"] { color: var(--gold); }
+.character-settings-gallery .ct-code {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 8px auto;
+  min-height: 32px;
+  color: var(--fg-2);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.character-settings-gallery .ct-code::-webkit-details-marker { display: none; }
+.character-settings-gallery .ct-code:hover { background: var(--soft); color: var(--fg); }
+.character-settings-gallery details[open] .ct-code svg { transform: rotate(180deg); }
+.character-settings-gallery .ct-codebox {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  background: var(--bg-2);
+  color: var(--fg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font-size: 13px;
+  resize: vertical;
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.character-settings-gallery .ct-zoom.meter { height: 74dvh; }
+.character-settings-gallery .ct-zoom.meter .ct-lens { position: absolute; inset: 0 0 36px; height: auto; min-height: 0; background: none; }
+.character-settings-gallery .ct-lens img { filter: drop-shadow(0 12px 20px rgba(0,0,0,.44)); }
+.character-settings-gallery .ct-mag .ct-z { text-align: center; }
+.character-settings-gallery .ct-caption { padding: 12px 20px; color: var(--fg-2); font-size: 13px; }
+.character-settings-gallery :is(.ct-lens, .ct-code, .ct-codebox):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-settings .character-settings-refresh:disabled svg { animation: settings-gallery-spin .9s linear infinite; }
+}
+@keyframes settings-gallery-spin { to { transform: rotate(360deg); } }
+@container screen (max-width: 944px) {
+  .ct-settings .ct-setgrid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ct-settings .ct-setgrid .scene-combat { grid-column: span 2; }
+  .ct-settings .ct-setgrid .scene-combat > div { min-height: 300px; }
+  .ct-settings .ct-unshared { grid-template-columns: 1fr; gap: 20px; }
+}
+@container screen (max-width: 740px) {
+  .ct-settings .ct-setgrid { gap: 12px; }
+  .ct-settings .ct-setgrid button > div { min-height: 140px; }
+  .ct-settings .ct-banner h3 { font-size: 17px; }
+  .ct-settings .ct-banner { padding: 14px; }
+  .ct-settings .ct-after { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .ct-settings .ct-after .ct-text { height: 30px; padding: 0; }
+}
+@container screen (max-width: 540px) {
+  .ct-settings .ct-setgrid { grid-template-columns: 1fr; }
+  .ct-settings .ct-setgrid .scene-combat { grid-column: auto; grid-row: auto; }
+  .ct-settings .ct-setgrid button > div { min-height: 164px; }
+  .ct-settings .ct-setgrid .scene-combat > div { min-height: 222px; }
+  .ct-settings .ct-setgrid strong { padding: 12px; }
+  .ct-settings .ct-banner { display: grid; gap: 12px; }
+  .ct-settings .ct-banner .ct-btn { white-space: normal; height: auto; min-height: 34px; }
+  .character-settings-gallery :is(.ct-guide, .ct-banner) p { font-size: 13.5px; }
+  .ct-settings .ct-unshared h3 { font-size: 17px; }
+  .ct-settings .ct-unshared { gap: 16px; }
+  .ct-settings .ct-unshared > div:first-child { padding: 24px 16px; }
+  .character-settings-gallery[data-state="error"] .ct-settings .ct-note { display: block; }
+}
