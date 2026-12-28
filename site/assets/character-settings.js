@@ -471,7 +471,7 @@
     return guide;
   }
 
-  function create({ identity, locale, gallery = false, owner }) {
+  function create({ identity, locale, gallery = false, owner, initialPart }) {
     const entry = session(identity);
     if (active?.key === entry.key && active.locale === locale && active.gallery === gallery && active.profile === !!owner) return active.root;
     active?.close();
@@ -538,11 +538,14 @@
     async function artwork(data, scene) {
       const original = data.previews?.[scene];
       if (!original) return null;
-      await globalThis.NotMeterPreviewLocale?.load?.(locale);
-      let svg = globalThis.NotMeterPreviewLocale?.render(original, locale) ?? original;
+      let svg = original;
+      try {
+        await globalThis.NotMeterPreviewLocale?.load?.(locale);
+        svg = globalThis.NotMeterPreviewLocale?.render(original, locale) || original;
+      } catch {}
       if (!svg) return null;
       if (typeof svg !== "string" || svg.length > 524288 || !/^<svg[\s>]/.test(svg)) throw new Error("Invalid preview");
-      if (globalThis.NotMeterPreviewIcons) svg = await globalThis.NotMeterPreviewIcons.restore(svg);
+      if (globalThis.NotMeterPreviewIcons) svg = await globalThis.NotMeterPreviewIcons.restore(svg).catch(() => svg);
       if (closed || rendered !== data) return null;
       return svg;
     }
@@ -603,7 +606,7 @@
         }
         const current = () => !closed && rendered === data;
         overlays = globalThis.NotMeterSettingsOverlays.create({
-          data, locale, c, actions, icon, current, imageUrl, artwork: scene => artwork(data, scene),
+          data, locale, c, actions, icon, current, imageUrl, initialPart, artwork: scene => artwork(data, scene),
           apply: () => open(c.sharedTitle || c.apply, importPanel(c, data, current, true)),
           inspect(title, render) {
             const zoom = previewViewer(null, c);
@@ -614,6 +617,10 @@
           },
         });
         body.append(overlays.element);
+        if (initialPart === "import") queueMicrotask(() => {
+          if (current() && root.isConnected) open(c.sharedTitle || c.apply, importPanel(c, data, current, true));
+        });
+        initialPart = null;
       } else if (data) {
         const grid = node("div", "", "ct-setgrid");
         grid.setAttribute("role", "group"); grid.setAttribute("aria-label", c.preview);

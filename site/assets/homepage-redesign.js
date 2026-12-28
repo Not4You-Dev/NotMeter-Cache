@@ -1320,7 +1320,7 @@
           ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice());
       const badge = (record, leader = false) => {
         const place = rank(record);
-        if (byScore || !job?.icon) return leader ? "" : `<span class="t20-score-rank mono">${place}</span>`;
+        if (!job?.icon) return leader ? "" : `<span class="t20-score-rank mono">${place}</span>`;
         const tier = place <= 5 ? "gold" : place <= 10 ? "sky" : "purple";
         const diamond = tier === "gold" && snapshot.period === "Weekly";
         const effect = "./assets/ranker-previews/effect-";

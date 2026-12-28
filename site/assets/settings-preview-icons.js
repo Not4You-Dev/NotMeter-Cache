@@ -17,10 +17,11 @@
     for (const chunk of chunks) { bytes.set(chunk,offset); offset += chunk.length; }
     return bytes;
   }
-  function png(bytes) {
+  function png(bytes, texture = false) {
     if (bytes.length < 24 || bytes.length > 262144 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return null;
     const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength), width = view.getUint32(16), height = view.getUint32(20);
-    return width > 0 && height > 0 && width <= 256 && height <= 256 ? {width,height} : null;
+    const bounded = texture ? width <= 106 && height <= 864 : width <= 256 && height <= 256;
+    return width > 0 && height > 0 && bounded ? {width,height} : null;
   }
   function bytes(text) { return Uint8Array.from(atob(text), value => value.charCodeAt(0)); }
   function dataUrl(data) {
@@ -29,17 +30,25 @@
     return "data:image/png;base64," + btoa(text);
   }
   async function index() {
-    catalog ??= read(new URL("index.json?v=20261014-job-icon-theme-b",base),524288).then(data => {
+    catalog ??= read(new URL("index.json?v=20261228-protection",base),1048576).then(data => {
       const value = JSON.parse(new TextDecoder().decode(data));
-      if (value.schema !== "notmeter-preview-icons-v1" || !Array.isArray(value.icons) || value.icons.length > 1200) throw Error("Invalid icon index");
+      const textures = value.textures ?? [];
+      if (value.schema !== "notmeter-preview-icons-v1" || !Array.isArray(value.icons) || value.icons.length > 1800 ||
+          !Array.isArray(textures) || textures.length > 1200) throw Error("Invalid icon index");
       const exact = new Map();
       const icons = value.icons.map(icon => {
         if (!/^[a-f0-9]{64}$/.test(icon.id) || !/^[a-f0-9]{64}$/.test(icon.file) ||
             !Number.isInteger(icon.width) || !Number.isInteger(icon.height) || icon.width < 16 || icon.height < 16 ||
             icon.width > 256 || icon.height > 256 || typeof icon.sample !== "string" || icon.sample.length !== 344) throw Error("Invalid icon");
         const sample = bytes(icon.sample); if (sample.length !== 256) throw Error("Invalid icon sample");
-        const result = {...icon,sample}; exact.set(icon.id,result); return result;
+        const result = {...icon,sample,texture:false}; exact.set(icon.id,result); return result;
       });
+      for (const {id,file,width,height} of textures) {
+        if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(file) || exact.has(id) ||
+            !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+            width > 106 || height > 864) throw Error("Invalid preview texture");
+        exact.set(id,{file,width,height,texture:true});
+      }
       return {icons,exact};
     }).catch(error => { catalog = null; throw error; });
     return catalog;
@@ -104,7 +113,8 @@
     if (!assets.has(icon.file)) {
       const promise = read(new URL(icon.file+".png",base),262144).then(async data => {
         const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),n=>n.toString(16).padStart(2,"0")).join("");
-        if (digest !== icon.file || !png(data)) throw Error("Invalid icon content");
+        const size = png(data,icon.texture);
+        if (digest !== icon.file || !size || icon.texture && (size.width !== icon.width || size.height !== icon.height)) throw Error("Invalid icon content");
         return dataUrl(data);
       }).catch(error => { assets.delete(icon.file); throw error; });
       assets.set(icon.file,promise);
@@ -145,7 +155,7 @@
           if (!match || dimensions.width >= match.width && dimensions.height >= match.height) continue;
           if (!requested.has(match.file)) requested.set(match.file,image(match));
           const replacement = await requested.get(match.file);
-          const restoredSize = png(bytes(replacement.slice(22)));
+          const restoredSize = png(bytes(replacement.slice(22)),match.texture);
           if (!restoredSize || dimensions.width >= restoredSize.width && dimensions.height >= restoredSize.height) continue;
           if (!id && distance(await fullSample(original),await fullSample(bytes(replacement.slice(22)))) > 500) continue;
           element.setAttribute("href",replacement); changed = true;

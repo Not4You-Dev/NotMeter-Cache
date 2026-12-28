@@ -113,8 +113,9 @@
 
     const status = meter.SelfDebuff;
     panel("self-debuff", status);
-    panel("self-buff", status?.SelfBuff, {rows: count(status?.SelfBuff?.VisibleRows)});
-    panel("party-debuff", status?.PartyStatus);
+    const selfBuff = status?.SelfBuff ?? meter.SelfBuff;
+    panel("self-buff", selfBuff, {rows: count(selfBuff?.VisibleRows)});
+    panel("party-debuff", status?.PartyStatus ?? meter.PartyStatus);
     const vitals = meter.PersonalVitals;
     if (isObject(vitals)) {
       function bar(key) {
@@ -127,7 +128,7 @@
       });
     }
     panel("hidden-cube", meter.HiddenCube);
-    add("boss-target", meter.TargetOverlayEnabled, {
+    add("boss-target", any(meter.TargetOverlayEnabled, meter.TargetOverlayShowNpcs ?? false, meter.TargetOverlayShowGathering ?? false), {
       theme: theme(meter.TargetOverlayTheme), scale: ratio(meter.TargetOverlayScale),
       opacity: ratio(meter.TargetOverlayOpacity), widthScale: ratio(meter.TargetOverlayWidthScale),
       heightScale: ratio(meter.TargetOverlayHeightScale), textScale: ratio(meter.TargetOverlayPresentation?.TextScale),
@@ -143,7 +144,14 @@
         hpBar: toggle(target.ShowHpBar), debuff: toggle(target.ShowDebuffs), timer: toggle(target.ShowSeconds)
       });
     }
-    panel("protection-screen", meter.ProtectionScreen, {timer: toggle(meter.ProtectionScreen?.ShowRemainingTime)});
+    const protection = meter.ProtectionScreen;
+    if (isObject(protection)) {
+      const selectedSkill = any(protection.ShowSalvation ?? true, protection.ShowBarrier ?? true, protection.ShowTenacity ?? true);
+      add("protection-screen", all(protection.Enabled, selectedSkill), {
+        scale: ratio(protection.Scale ?? 1), opacity: ratio(protection.Opacity ?? 1),
+        theme: theme(protection.Theme ?? 0, "ABCDEFG"), timer: toggle(protection.ShowRemainingTime ?? false)
+      });
+    }
     const detached = [0, 1].includes(meter.AetherStatusPlacement) ? meter.AetherStatusPlacement === 1 : null;
     add("resource", all(detached, any(meter.ShowAetherStatus, meter.ShowShugoKeyStatus)), {
       aether: toggle(meter.ShowAetherStatus), shugo: toggle(meter.ShowShugoKeyStatus), split: toggle(detached)

@@ -91,8 +91,13 @@
     }
     if (!idle) {
       peel("pvp", node => labels(node).some(value => /^(공격 통계|방어 통계|\[ (총사령관|1성장교|훈련병) \])$/.test(value)));
-      peel("protection-screen", layer => layer.hasAttribute("clip-path") && layer.children.length === 2 &&
-        [...layer.children].every(child => child.localName === "g") && matrix(layer.lastElementChild)[0] < 0, false);
+      peel("protection-screen", layer => {
+        if (!layer.hasAttribute("clip-path") || layer.children.length !== 2 ||
+            ![...layer.children].every(child => child.localName === "g")) return false;
+        if (matrix(layer.lastElementChild)[0] < 0) return true;
+        return meter.ProtectionScreen?.Enabled && meter.ProtectionScreen.Theme >= 4 &&
+          [...layer.children].every(child => child.querySelector("path,image,use"));
+      }, false);
     }
     const free = meter.AetherStatusPlacement === 1 &&
       ((meter.ShowAetherStatus !== false && (idle || meter.ShowCombatAetherStatus !== false)) ||
@@ -151,20 +156,36 @@
     }
     const items = rows(panel);
     if (!items.length) return [["assist", panel], ...result];
-    const parts = items.map(node => ({ node, text: labels(node), images: node.querySelectorAll("image").length }));
-    const detected = parts.map(({ node, text, images }) => {
-      if (images <= 1 && text.includes("현재 타겟")) return "boss-target-of-target";
-      if (!images && text.some(t => /^× (전방|후방) 아님$/.test(t))) return "attack-direction";
-      if (text.some(t => /^(쿨타임 .+ 전|즉시 시전 가능|버프 시작|버프 종료 .+ 전)$/.test(t)) &&
-          !text.includes("현재 타겟") && !text.includes("쿨") && !text.includes("파티원") &&
-          [...node.children].every(child => matrix(child)[5] > 0)) return "buff-alert";
+    const describe = node => ({ node, text: labels(node), images: node.querySelectorAll("image").length });
+    const direction = text => /^(?:× )?(전방|후방|전방·후방) 아님$/.test(text);
+    const isTarget = item => item.images <= 1 && item.text.includes("현재 타겟");
+    const isDirection = item => !item.images && item.text.some(direction);
+    const isAlert = ({ node, text }) => text.some(t => /^(쿨타임 .+ 전|즉시 시전 가능|버프 시작|버프 종료 .+ 전|재사용 권장 시점|분노 [\d,]+ 이하)$/.test(t)) &&
+      !text.includes("현재 타겟") && !text.includes("쿨") && !text.includes("파티원") &&
+      [...node.children].every(child => matrix(child)[5] > 0);
+    function attached(item, depth = 0) {
+      if (depth >= 4 || !(item.text.includes("현재 타겟") || item.text.some(direction))) return [item];
+      let stack = rows(item.node);
+      while (stack.length === 1) stack = rows(stack[0]);
+      if (stack.length !== 2) return [item];
+      const [first, last] = stack.map(describe);
+      if (isTarget(first) && (last.images || isDirection(last))) return [first, ...attached(last, depth + 1)];
+      if (first.images && isDirection(last)) return [first, last];
+      if (first.text.some(direction) && isAlert(last)) return [...attached(first, depth + 1), last];
+      return [item];
+    }
+    const parts = items.flatMap(node => attached(describe(node)));
+    const detected = parts.map(item => {
+      if (isTarget(item)) return "boss-target-of-target";
+      if (isDirection(item)) return "attack-direction";
+      if (isAlert(item)) return "buff-alert";
       return "";
     });
     if (meter.CombatAssistDirectionAlertEnabled && !detected.includes("attack-direction") &&
         !parts.at(-1).images && (parts.length > 1 || !meter.ShowBuffUi)) detected[parts.length - 1] = "attack-direction";
     if (meter.CombatAssistBossTargetEnabled && !detected.includes("boss-target-of-target")) {
       const at = parts.length - (detected.at(-1) === "attack-direction" ? 2 : 1);
-      if (at >= 0 && parts[at].images <= 1 && (at > 0 || !meter.ShowBuffUi)) detected[at] = "boss-target-of-target";
+      if (at >= 0 && !detected[at] && parts[at].images <= 1 && (at > 0 || !meter.ShowBuffUi)) detected[at] = "boss-target-of-target";
     }
     if (meter.BuffAlertSplitModeEnabled && !detected.includes("buff-alert") && detected.filter(id => !id).length === 2) {
       detected[detected.lastIndexOf("")] = "buff-alert";
@@ -269,7 +290,9 @@
       subtree = group;
     }
     result.append(subtree);
-    const rect = id === "protection-screen" ? viewport : bounds(subtree, viewport);
+    let rect;
+    try { rect = bounds(subtree, viewport); }
+    catch { rect = viewport; }
     result.setAttribute("viewBox", rect.join(" "));
     for (const [index, key] of ["width", "height"].entries()) {
       const size = +root.getAttribute(key) * rect[index + 2] / viewport[index + 2];

@@ -16,6 +16,15 @@
     return globalThis.NotMeterPreviewOptions.decode(code);
   }
 
+  async function combatThumbnail(svg, data, options) {
+    const dimensions = /^<svg\b[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/.exec(svg);
+    if (!dimensions || +dimensions[2] <= +dimensions[1] || !globalThis.NotMeterPreviewParts) return svg;
+    const meter = options === undefined ? await settings(data.settingsCode) : options;
+    if (!meter || meter.HideMeterDuringBossCombat) return svg;
+    const parts = globalThis.NotMeterPreviewParts.split(svg,"combat",meter,data.job,data.region);
+    return parts.find(part => part.id === "combat")?.svg || svg;
+  }
+
   const groups = {
     meter: ["combat","idle","pvp"],
     support: ["assist","boss-target","pvp-target","protection-screen","self-debuff","self-buff","party-debuff",
@@ -67,7 +76,7 @@
     }
   }
 
-  function create({data, locale, c, actions, icon, current, imageUrl, artwork, apply, inspect}) {
+  function create({data, locale, c, actions, icon, current, imageUrl, artwork, apply, inspect, initialPart}) {
     const t = globalThis.NotMeterOverlayLabels(locale);
     const element = make("section", "so-browser");
     const button = (label, click, cls, glyph, compact = false) => {
@@ -137,6 +146,11 @@
       const img = make("img"); img.alt = ""; img.draggable = false;
       img.src = item.url; img.style.opacity = item.alpha/100;
       return img;
+    }
+    function fitPicture(img, size) {
+      const extent = size + "%";
+      img.style.width = img.style.height = extent;
+      img.style.left = img.style.top = (100 - size) / 2 + "%";
     }
     function controls(item, refresh) {
       const panel = make("div","so-controls");
@@ -233,8 +247,8 @@
           let line = item.values.slice(0,2).map(summarize).join(" · ");
           if (item.url) {
             const img = picture(item);
-            img.style.scale = item.size/100; thumb.append(img);
-            if (item.parent) line = item.parent.name + " · " + summarize(item.values[0]);
+            fitPicture(img, Math.min(96, .91 * item.size)); thumb.append(img);
+            if (item.parent) line = [item.parent.name, item.values.length && summarize(item.values[0])].filter(Boolean).join(" · ");
             if (!line) line = `${Math.round(item.width)} × ${Math.round(item.height)} px`;
           } else {
             card.classList.add("so-no-art");
@@ -341,7 +355,7 @@
         mini.setAttribute("aria-label",c.expand); mini.setAttribute("aria-haspopup","dialog");
         const img = picture(item);
         mini.append(img,icon("enlarge",16));
-        const refresh = () => { img.style.opacity = item.alpha/100; img.style.scale = item.size/100; };
+        const refresh = () => { img.style.opacity = item.alpha/100; fitPicture(img, Math.min(96, .86 * item.size)); };
         refresh();
         editor.replaceChildren(head,chooser,mini,values(item,2),controls(item,refresh));
       }
@@ -362,14 +376,27 @@
       if (!alive()) return;
       const options = meter ? globalThis.NotMeterPreviewOptions.list(meter,data.job,data.region) : [];
       const byId = new Map(options.map(option => [option.id,option]));
+      const protection = byId.get("protection-screen");
+      let effect;
+      if (protection?.enabled && meter.ProtectionScreen.Opacity !== 0 && globalThis.NotMeterProtectionPreview) {
+        try { effect = await globalThis.NotMeterProtectionPreview.render(meter.ProtectionScreen, locale); }
+        catch { effect = ""; }
+        if (!alive()) return;
+      }
       for (const [i,scene] of scenes.entries()) {
         const svg = images[i];
-        if (!svg) continue;
-        const full = imageUrl(svg);
-        originals.set(scene,full);
-        let parts;
-        try { parts = globalThis.NotMeterPreviewParts?.split(svg,scene,meter,data.job,data.region); } catch { parts = null; }
-        if (!parts?.length) parts = [{id:scene,svg}];
+        const full = svg && imageUrl(svg);
+        let parts = [];
+        if (svg) {
+          originals.set(scene,full);
+          try { parts = globalThis.NotMeterPreviewParts?.split(svg,scene,meter,data.job,data.region); } catch { parts = null; }
+          if (!parts?.length) parts = [{id:scene,svg}];
+        }
+        if (scene === "combat" && protection) {
+          if (effect || protection.enabled === false || meter.ProtectionScreen.Opacity === 0)
+            parts = parts.filter(part => part.id !== "protection-screen");
+          if (effect) parts.push({id:"protection-screen",svg:effect});
+        }
         for (const part of parts) {
           const id = part.id, option = byId.get(id);
           const width = Number(part.svg.match(/^<svg\b[^>]*\bwidth="([\d.]+)"/)?.[1]) || 0;
@@ -401,7 +428,7 @@
         other.push(item);
       }
       other.sort((a,b) => Number(!!b.enabled)-Number(!!a.enabled));
-      const priority = ["combat","boss-hp","assist","buff","cooldown","class","personal-vitals","self-buff","damage-floater"];
+      const priority = ["combat","boss-hp","protection-screen","assist","buff","cooldown","class","personal-vitals","self-buff","damage-floater"];
       const rank = id => id === "idle" ? 99 : priority.includes(id) ? priority.indexOf(id) : priority.length;
       layers.sort((a,b) => rank(a.id)-rank(b.id));
       items = layers.concat(other); active = layers.find(item => item.scene === "assist") || layers[0];
@@ -409,6 +436,10 @@
       screen.disabled = !originals.size; layoutBtn.disabled = !layers.length;
       element.replaceChildren(modes,content); element.setAttribute("aria-busy","false");
       switchMode(false);
+      if (initialPart && alive()) {
+        const item = items.find(entry => entry.id === initialPart && entry.url);
+        if (item) detail(item,items);
+      }
     }
     load().catch(() => {
       if (!alive()) return;
@@ -416,5 +447,5 @@
     });
     return {element, dispose() { disposed = true; screen.remove(); how.remove(); }};
   }
-  globalThis.NotMeterSettingsOverlays = Object.freeze({create});
+  globalThis.NotMeterSettingsOverlays = Object.freeze({create, combatThumbnail, settings});
 })();

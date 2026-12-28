@@ -2,6 +2,7 @@
   "use strict";
   const keys = ["title","description","all","likes","recent","search","refresh","loading","empty","emptyHint","error","retry","open","like","unlike","unavailable","voteError","rateLimited","note","count","page","previous","next","close","region","unknown","stale","share","shareHint","liked"];
   const words = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
+    "th-TH": ["แชร์มิเตอร์","เลือกมิเตอร์ที่เหมาะกับอาชีพของคุณ ดูตัวอย่าง แล้วนำการตั้งค่าที่ชอบมาใช้ใน NotMeter","ทุกอาชีพ","ถูกใจมากที่สุด","อัปเดตล่าสุด","ค้นหาชื่อตัวละคร","รีเฟรช","กำลังโหลดมิเตอร์ที่แชร์…","ไม่พบมิเตอร์ที่ตรงกับเงื่อนไข","ลองเลือกอาชีพอื่นหรือล้างคำค้นหา","โหลดรายการมิเตอร์ไม่สำเร็จ","ลองอีกครั้ง","ดูตัวอย่างและนำเข้าการตั้งค่า","ถูกใจ","เลิกถูกใจ","ระบบถูกใจยังไม่พร้อมใช้งาน","บันทึกการกดถูกใจไม่สำเร็จ โปรดลองอีกครั้งในอีกสักครู่","มีคำขอมากเกินไป โปรดลองอีกครั้งภายหลัง","ยอดถูกใจและการตั้งค่าที่แชร์จะอัปเดตทุก 5–10 นาทีโดยประมาณ การกดถูกใจจะใช้รหัสระบุที่เก็บไว้ในเบราว์เซอร์นี้","มิเตอร์ที่แชร์ {count} รายการ","{page} / {pages}","ก่อนหน้า","ถัดไป","ปิด","ทุกภูมิภาค","กำลังตรวจสอบอาชีพ","รีเฟรชไม่สำเร็จ กำลังแสดงรายการก่อนหน้า","แชร์มิเตอร์ของฉัน","ใน NotMeter ให้ไปที่การตั้งค่า → ตัวละคร → บันทึกและแชร์การตั้งค่า เปิดเผยข้อมูลบนเว็บไซต์แล้วอัปเดต แชร์ได้ตั้งแต่เลเวล 45 ขึ้นไป","คุณกดถูกใจมิเตอร์นี้แล้ว"],
     ko: ["Meter 공유","내 직업에 맞는 미터기를 찾고, 마음에 드는 화면을 내 설정으로 가져오세요.","전체 직업","좋아요순","최근 갱신순","캐릭터 이름 검색","새로고침","공유 중인 미터기를 불러오는 중…","조건에 맞는 미터기가 없습니다.","다른 직업을 선택하거나 검색어를 지워 보세요.","공유 목록을 불러오지 못했습니다.","다시 시도","미리보기 · 설정 가져오기","좋아요","좋아요 취소","좋아요 기능 준비 중","좋아요를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.","요청이 많습니다. 잠시 후 다시 시도해 주세요.","좋아요 수와 공유 설정은 약 5~10분 간격으로 반영됩니다. 좋아요는 이 브라우저에 저장된 식별자로 관리합니다.","공유 중인 미터기 {count}개","{page} / {pages}","이전","다음","닫기","전체 지역","직업 확인 중","새로고침에 실패해 이전 목록을 표시합니다.","내 미터기도 공유하기","NotMeter → 환경설정 → 캐릭터 → 환경설정 저장·공유에서 홈페이지 공개를 켜고 갱신하세요. 45레벨 이상부터 공유할 수 있습니다.","좋아요를 눌렀습니다."],
     en: ["Meter sharing","Find a meter for your class, preview it and bring your favorite setup into NotMeter.","All classes","Most liked","Recently updated","Search character name","Refresh","Loading shared meters…","No meters match your filters.","Choose another class or clear your search.","Could not load shared meters.","Try again","Preview & get setup","Like","Unlike","Likes coming soon","Could not save your like. Please try again shortly.","Too many requests. Please try again later.","Like counts and shared setups update about every 5–10 minutes. Likes use an identifier stored in this browser.","{count} shared meters","{page} / {pages}","Previous","Next","Close","All regions","Class pending","Refresh failed. Showing the previous list.","Share your own meter","In NotMeter, open Settings → Character → Save & share settings, enable public sharing and upload. Available to characters at level 45 or above.","You liked this setup."],
     "zh-TW": ["Meter 分享","尋找適合你職業的計量器，預覽並套用喜歡的設定。","全部職業","最多讚","最近更新","搜尋角色名稱","重新整理","正在載入分享的計量器…","沒有符合條件的計量器。","請選擇其他職業或清除搜尋。","無法載入分享清單。","重試","預覽並取得設定","讚","收回讚","按讚功能準備中","無法儲存按讚，請稍後再試。","請求過多，請稍後再試。","讚數與分享設定約每 5～10 分鐘更新。按讚透過此瀏覽器儲存的識別碼管理。","{count} 個分享中的計量器","{page} / {pages}","上一頁","下一頁","關閉","全部地區","職業確認中","更新失敗，目前顯示先前清單。","分享我的計量器","在 NotMeter 的設定 → 角色 → 設定儲存與分享，開啟網站公開並上傳。45 級以上角色可使用。","已按讚。"],
@@ -13,6 +14,7 @@
     "ru-RU": ["Обмен Meter","Найдите счётчик для своего класса, посмотрите предпросмотр и импортируйте понравившиеся настройки.","Все классы","По лайкам","Недавно обновлённые","Поиск по имени персонажа","Обновить","Загрузка общих счётчиков…","Нет счётчиков, соответствующих фильтрам.","Выберите другой класс или очистите поиск.","Не удалось загрузить счётчики.","Повторить","Предпросмотр и настройки","Нравится","Убрать лайк","Лайки скоро появятся","Не удалось сохранить лайк. Попробуйте позже.","Слишком много запросов. Попробуйте позже.","Лайки и общие настройки обновляются примерно каждые 5–10 минут. Лайки используют идентификатор, сохранённый в этом браузере.","Общих счётчиков: {count}","{page} / {pages}","Назад","Далее","Закрыть","Все регионы","Класс уточняется","Обновление не удалось. Показан предыдущий список.","Поделиться своим счётчиком","В NotMeter откройте Настройки → Персонаж → Сохранение и обмен настройками, включите публичный доступ и загрузите их. Доступно с 45-го уровня.","Вам понравились эти настройки."]
   });
   const oneWay = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
+    "th-TH": "กดถูกใจมิเตอร์แต่ละรายการได้เพียงครั้งเดียวและยกเลิกไม่ได้",
     ko: "좋아요는 한 번만 가능하며 취소할 수 없습니다.", en: "You can like each setup once. Likes cannot be undone.",
     "zh-TW": "每個設定只能按讚一次，且無法收回。", "ja-JP": "各設定へのいいねは1回のみで、取り消せません。",
     "de-DE": "Du kannst jedes Layout einmal liken. Likes können nicht zurückgenommen werden.",
@@ -22,6 +24,7 @@
     "ru-RU": "Каждой настройке можно поставить один лайк. Отменить лайк нельзя."
   });
   const creator = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
+    "th-TH": ["ยูทูบเบอร์", "เปิดช่อง YouTube ของ {name} ในแท็บใหม่"],
     ko: ["유튜버", "{name}의 YouTube 채널 보기 (새 탭)"],
     en: ["YouTuber", "Visit {name}'s YouTube channel (opens in a new tab)"],
     "zh-TW": ["YouTuber", "前往 {name} 的 YouTube 頻道（在新分頁開啟）"],
@@ -32,12 +35,29 @@
     "pt-BR": ["YouTuber", "Visitar o canal de {name} no YouTube (abre em uma nova aba)"],
     "ru-RU": ["YouTube", "Открыть канал {name} на YouTube (в новой вкладке)"]
   });
+  const galleryKeys = ["galleryTitle","galleryCount","showcaseLikes","showcaseRecent","browse","importLabel","shareLabel","recentLabel","dateLabel","enlarge","koRegion","twRegion","wwRegion"];
+  const gallery = {
+    ko: ["미터 공유","{count}개","좋아요 {rank}위","최근 갱신 {rank}위","다른 미터 둘러보기","설정 가져오기","내 미터 공유하기","최신순","{date} 갱신","크게 보기","한국","대만","글로벌"],
+    en: ["Meter sharing","{count}","Most liked · #{rank}","Latest updates · #{rank}","Browse more meters","Import settings","Share my meter","Latest","Updated {date}","Enlarge preview","Korea","Taiwan","Global"],
+    "zh-TW": ["計量器分享","{count} 個","按讚數第 {rank} 名","最近更新第 {rank} 名","瀏覽其他計量器","匯入設定","分享我的計量器","最新","{date} 更新","放大預覽","韓國","台灣","全球"],
+    "th-TH": ["แชร์มิเตอร์","{count} รายการ","ยอดถูกใจอันดับ {rank}","อัปเดตล่าสุดอันดับ {rank}","ดูมิเตอร์อื่น ๆ","นำเข้าการตั้งค่า","แชร์มิเตอร์ของฉัน","ล่าสุด","อัปเดต {date}","ขยายตัวอย่าง","เกาหลี","ไต้หวัน","ทั่วโลก"],
+    "ja-JP": ["メーター共有","{count}件","いいね数 {rank}位","更新順 {rank}位","ほかのメーターを見る","設定を取り込む","自分のメーターを共有","新着順","{date} 更新","拡大表示","韓国","台湾","グローバル"],
+    "de-DE": ["Geteilte Meter","{count}","Platz {rank} nach Likes","Platz {rank} nach Aktualität","Weitere Meter ansehen","Einstellungen laden","Mein Meter teilen","Neueste","Aktualisiert am {date}","Vorschau vergrößern","Korea","Taiwan","Global"],
+    "fr-FR": ["Compteurs partagés","{count}","J’aime · n° {rank}","Mises à jour · n° {rank}","Voir d’autres compteurs","Importer les réglages","Partager mon compteur","Plus récents","Mis à jour le {date}","Agrandir l’aperçu","Corée","Taïwan","Monde"],
+    "es-ES": ["Medidores compartidos","{count}","N.º {rank} por Me gusta","N.º {rank} por actualización","Explorar otros medidores","Importar ajustes","Compartir mi medidor","Recientes","Actualizado el {date}","Ampliar vista previa","Corea","Taiwán","Global"],
+    "pt-BR": ["Medidores compartilhados","{count}","Nº {rank} em curtidas","Nº {rank} por atualização","Ver outros medidores","Importar ajustes","Compartilhar meu medidor","Recentes","Atualizado em {date}","Ampliar prévia","Coreia","Taiwan","Global"],
+    "ru-RU": ["Общие счётчики","{count}","№ {rank} по лайкам","№ {rank} по дате обновления","Другие счётчики","Импорт настроек","Поделиться счётчиком","Новые","Обновлено {date}","Увеличить","Корея","Тайвань","Глобальный"],
+    vi: ["Chia sẻ bố cục","{count}","Hạng {rank} theo lượt thích","Hạng {rank} theo lần cập nhật","Xem các bố cục khác","Nhập cài đặt","Chia sẻ bố cục của tôi","Mới nhất","Cập nhật {date}","Phóng to","Hàn Quốc","Đài Loan","Toàn cầu"]
+  };
   globalThis.NotMeterSharingCopy = Object.freeze(Object.fromEntries(Object.entries(words).map(([locale, values]) => {
     const value = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+    const labels = gallery[locale] || gallery.en;
+    galleryKeys.forEach((key, i) => { value[key] = labels[i]; });
     [value.creator,value.creatorOpen] = creator[locale] || creator.en;
     value.note = `${oneWay[locale]} ${value.note}`; return [locale,value];
   })));
   const steps = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
+    "th-TH": ["ใน NotMeter เปิดการตั้งค่า → ตัวละคร → บันทึกและแชร์การตั้งค่า","เลือกรายการที่ต้องการแชร์ แล้วเปิด ‘แสดงในการค้นหาตัวละครบนเว็บไซต์’","กด ‘อัปเดตการตั้งค่า’ เมื่อเผยแพร่แล้ว คุณจะเห็นการตั้งค่าในหน้าค้นหาตัวละครและหน้าแชร์มิเตอร์","แชร์ได้ตั้งแต่เลเวล 45 ขึ้นไป หลังบันทึกสำเร็จจะอัปเดตได้อีกครั้งใน 30 นาที เว็บไซต์ใช้เวลาประมาณ 5–10 นาทีจึงจะแสดงข้อมูล การตั้งค่าจะไม่อัปเดตโดยอัตโนมัติ","ดูมิเตอร์ที่แชร์"],
     ko: ["NotMeter에서 환경설정 → 캐릭터 → 환경설정 저장·공유를 엽니다.","공유할 항목을 선택하고 ‘홈페이지 캐릭터 검색에 공개’를 켭니다.","‘환경설정 갱신’을 누릅니다. 반영 후 캐릭터 검색과 Meter 공유 목록에서 확인할 수 있습니다.","45레벨 이상부터 이용할 수 있습니다. 저장 성공 후 30분마다 갱신할 수 있으며, 홈페이지 반영에는 약 5~10분이 걸립니다. 설정은 자동으로 갱신되지 않습니다.","Meter 공유 둘러보기"],
     en: ["In NotMeter, open Settings → Character → Save & share settings.","Choose the settings to share and enable ‘Make public in website character search’.","Select ‘Update settings’. Once published, your setup appears in character search and the Meter sharing gallery.","Available at level 45 or above. After a successful upload, you can upload again in 30 minutes. Website updates take about 5–10 minutes. Settings do not update automatically.","Browse shared meters"],
     "zh-TW": ["在 NotMeter 開啟設定 → 角色 → 設定儲存與分享。","選擇要分享的項目，並開啟「在網站角色搜尋中公開」。","按下「更新設定」。完成發布後，可在角色搜尋與 Meter 分享清單查看。","45 級以上角色可使用。儲存成功後每 30 分鐘可更新一次，網站約需 5～10 分鐘反映。設定不會自動更新。","瀏覽分享的計量器"],

@@ -2392,19 +2392,23 @@ body:has(.skill-ledger-detail[open]) { overflow: hidden; }
 .gear-summaries [data-gear-summary=stones] { --summary-accent: #f6c975; }
 .gear-summaries .gear-total:hover { background: #192431; }
 .gear-summaries .gear-total[aria-expanded=true] { background: #19232e; box-shadow: inset 0 -2px var(--summary-accent); }
-.gear-summaries .gear-total-head { gap: 9px; padding-right: 2px; }
+.gear-summaries .gear-total-head { align-self: start; line-height: 22px; gap: 9px; padding-right: 2px; }
+.gear-summaries .gear-total-preview { min-height: 28px; }
+.gear-total-head .gear-chevron { transform: translateY(-2.5px) rotate(45deg); }
+[aria-expanded=true] .gear-total-head .gear-chevron { transform: translateY(2.5px) rotate(225deg); }
 .gear-summaries .gear-total-head strong { font-weight: 680; font-size: 16px; }
 .gear-summaries .gear-total-head small { white-space: nowrap; }
 .gear-summaries .gear-total-head::before {
   content: "";
   flex: none;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   background-color: var(--summary-accent);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .gear-summaries [data-gear-summary=stones] .gear-total-head::before {
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9zM2 9h20M10 3 8 9l4 12 4-12-2-6'/%3E%3C/svg%3E");
+  mask: none;
+  background: url("./superior-manastone.png") center / contain no-repeat;
 }
 .gear-summaries .gear-total:is(:hover,[aria-expanded=true]) .gear-total-head :is(small,span,i) { color: var(--summary-accent); }
 #character-equipment .gear-total-preview[hidden] { display: none; }
@@ -2564,7 +2568,7 @@ dialog.gear-effect-detail::backdrop { background: #04080de0; }
 @container (max-width: 730px) {
   #character-equipment .gear-summaries { --summary-inset: 14px; }
   .gear-summaries .gear-total { min-height: 46px; padding-block: 13px; }
-  .gear-summaries .gear-total-head { gap: 7px; }
+  .gear-summaries .gear-total-head { line-height: 20px; gap: 7px; }
   .gear-summaries .gear-total-head strong { font-size: 14px; }
   .gear-summaries .gear-total-head::before { display: none; }
   .gear-soul-rest { grid-template-columns: minmax(0,1fr); }

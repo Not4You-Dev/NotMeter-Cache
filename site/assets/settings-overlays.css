@@ -86,7 +86,9 @@
 .so-card:nth-child(4n) .so-art { --art: url("./ranking-maps/FrostValley.webp"); }
 .so-art::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--art) center / cover; opacity: .32; filter: saturate(.65); }
 .so-card:hover .so-art::before { opacity: .44; }
-.so-art > img, .so-mini img { position: absolute; inset: 7%; width: 86%; height: 86%; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 8px #0007); }
+.so-art > img, .so-mini img { position: absolute; pointer-events: none; object-fit: contain; image-rendering: auto; }
+.so-card[data-part="protection-screen"] .so-art::before { opacity: .19; }
+.so-card[data-part="protection-screen"] .so-art { background-color: #090e15; }
 .so-enlarge, .so-mini > svg { position: absolute; right: 12px; top: 12px; opacity: .68; }
 .so-card:hover .so-enlarge, .so-mini:hover > svg { opacity: 1; }
 .so-caption { justify-content: space-between; width: 100%; gap: 10px; padding: 15px 18px; }
@@ -151,7 +153,6 @@
 .so-pick svg:first-child { left: 11px; color: var(--so-gold); }
 .so-pick svg:last-child { right: 9px; color: var(--fg-2); }
 .so-editor .so-mini { position: relative; background: radial-gradient(#ffffff0b 1px,transparent 1px) 0 0 / 13px 13px, var(--so-bg); height: 114px; border: 1px solid var(--so-line); border-radius: 8px; overflow: hidden; }
-.so-mini img { inset: 14%; width: 72%; height: 72%; }
 .so-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; font-size: 14px; color: var(--fg-2); }
 .so-slider output { color: var(--fg); font-weight: 670; font-size: 15px; font-variant-numeric: tabular-nums; }
 .so-slider input {

@@ -37,15 +37,33 @@
     const arrow = node("span","↗"); arrow.setAttribute("aria-hidden","true");
     link.append(play,node("span",text("creator")),arrow); return link;
   }
+  const paths = {
+    crown:"M2 5l6 5 4-8 4 8 6-5-2 12H4zM5 20h14",
+    prev:"M15 5l-7 7 7 7", next:"M9 5l7 7-7 7", down:"M5 9l7 7 7-7",
+    idle:"M3 4h18v13H3zM8 21h8m-4-4v4",
+    combat:"M3 3l5 1 10 10-4 4L4 8zM19 13l-6 6m3-3 5 5M14.5 7.5 17 4l4-1-1 5-3 2m-8 5-3 3m-1-5 6 6m-4-2-4 4",
+    assist:"M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5",
+    expand:"M3 9V3h6m12 6V3h-6m0 18h6v-6M3 15v6h6",
+    share:"M12 16V3M7.5 7.5 12 3l4.5 4.5M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6",
+    import:"M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
+    all:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    search:"M20.8 20.8l-5.1-5.1M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
+    effect:"M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5zM8 11l3 3 5-5",
+  };
   function icon(kind) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
     svg.setAttribute("viewBox","0 0 24 24"); svg.setAttribute("aria-hidden","true");
     const path = document.createElementNS(svg.namespaceURI,"path");
     path.setAttribute("d", kind === "heart" ? "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" : kind === "refresh" ? "M20 7v5h-5M4 17v-5h5M6.1 6a8 8 0 0 1 13.2 3M4.7 15a8 8 0 0 0 13.2 3" : kind === "play" ? "m9 6 9 6-9 6Z" : "m6 6 12 12M6 18 18 6");
+    if (paths[kind]) path.setAttribute("d",paths[kind]);
     svg.append(path); return svg;
   }
   function button(label, action, className) {
     const b = node("button",label,className); b.type = "button"; b.onclick = action; return b;
+  }
+  function tool(glyph, label, action, className) {
+    const b = button("",action,className);
+    b.title = label; b.setAttribute("aria-label",label); b.append(icon(glyph)); return b;
   }
   async function pool(items, action, concurrency = 4) {
     let i = 0; const values = new Array(items.length);
@@ -183,7 +201,7 @@
     if (!modal) return;
     cache().close(); modal.close(); modal.remove(); modal = null;
   }
-  async function open(entry,trigger) {
+  async function open(entry,trigger,initialPart) {
     closeModal(); const dialog = node("dialog",undefined,"meter-sharing-dialog"), heading = node("header");
     const title = node("h2",entry.characterName); title.id = "meter-sharing-dialog-title";
     const back = button(text("close"),() => dialog.close(),"meter-sharing-close"); back.prepend(icon("close"));
@@ -202,21 +220,55 @@
     document.body.append(dialog); modal = dialog; dialog.showModal(); back.focus();
     try {
       const data = await documentFor(entry,cancellation.signal); if (modal !== dialog) return;
-      cache().prime(entry,data); body.replaceChildren(cache().create({identity:entry,locale:state.locale,gallery:true}));
-    } catch { if (modal === dialog) body.replaceChildren(node("p",text("error")),button(text("retry"),() => open(entry,trigger))); }
+      cache().prime(entry,data); body.replaceChildren(cache().create({identity:entry,locale:state.locale,gallery:true,initialPart}));
+    } catch { if (modal === dialog) body.replaceChildren(node("p",text("error")),button(text("retry"),() => open(entry,trigger,initialPart))); }
   }
   function filtered() {
     return (state.entries || []).filter(row => (!state.job || row.job === state.job) && (!state.region || row.region === state.region) &&
       (!state.search || row.characterName.toLocaleLowerCase(state.locale).includes(state.search.toLocaleLowerCase(state.locale))))
       .sort((a,b) => (state.sort === "likes" ? b.likes-a.likes : 0) || b.updatedAt-a.updatedAt || (identity(a)<identity(b)?-1:1));
   }
-  function render() {
+  let spotlight = 0;
+  function showcase(cards, total, index, direction) {
+    const offset = (state.page - 1) * pageSize, position = offset + index;
+    const card = cards[index];
+    spotlight = index;
+    const old = grid.querySelector(".ms-feature");
+    if (old) {
+      old.classList.remove("ms-feature");
+      old.querySelector(".ms-medal").remove();
+      old.querySelector(".ms-turn")?.remove();
+      const previous = cards.indexOf(old);
+      const after = cards.slice(previous + 1).find(el => el !== card);
+      grid.insertBefore(old, after || null);
+    }
+    card.classList.add("ms-feature");
+    const medal = node("div",text(state.sort === "likes" ? "showcaseLikes" : "showcaseRecent",
+      {rank:(position + 1).toLocaleString(state.locale)}),"ms-medal");
+    medal.prepend(icon(state.sort === "likes" ? "crown" : "refresh"));
+    card.prepend(medal);
+    grid.prepend(card);
+    if (total < 2) return;
+    const turn = node("div",undefined,"ms-turn");
+    const step = delta => {
+      const next = (position + total + delta) % total, page = Math.floor(next / pageSize) + 1;
+      if (page === state.page) showcase(cards,total,next % pageSize,delta);
+      else { state.page = page; render(next % pageSize,delta); }
+    };
+    const number = node("span",String(position + 1));
+    number.append(node("small"," / " + total.toLocaleString(state.locale)));
+    number.setAttribute("aria-live","polite");
+    turn.append(tool("prev",text("previous"),()=>step(-1)),number,tool("next",text("next"),()=>step(1)));
+    card.append(turn);
+    if (direction) turn.querySelector(direction < 0 ? "button:first-child" : "button:last-child").focus({preventScroll:true});
+  }
+  function render(index = 0, direction = 0) {
     thumbnailObserver?.disconnect(); thumbnailObserver = null;
     thumbnails?.abort(); thumbnails = new AbortController(); const signal = thumbnails.signal, token = ++renderToken;
     for (const url of urls) URL.revokeObjectURL(url);
     urls.clear();
     const entries = filtered(), pages = Math.max(1,Math.ceil(entries.length/pageSize)); state.page = Math.min(state.page,pages);
-    count.textContent = text("count",{count:entries.length.toLocaleString(state.locale)});
+    count.textContent = text("galleryCount",{count:entries.length.toLocaleString(state.locale)});
     pagination.replaceChildren();
     const navigate = page => { state.page = page; render(); root.querySelector(".meter-sharing-results").scrollIntoView({block:"start",behavior:"instant"}); };
     const previous = button(text("previous"),() => navigate(state.page-1)), next = button(text("next"),() => navigate(state.page+1));
@@ -227,32 +279,51 @@
       const empty = node("div",undefined,"meter-sharing-empty"); empty.append(node("h3",text("empty")),node("p",text("emptyHint"))); grid.append(empty); return;
     }
     const sceneLabels = cache().copy(state.locale), visible = entries.slice((state.page-1)*pageSize,state.page*pageSize), images = [];
-    for (const entry of visible) {
+    if (visible.length > 1) grid.append(node("h3",text("browse"),"ms-browse"));
+    for (const [i,entry] of visible.entries()) {
       const card = node("article",undefined,"meter-sharing-card"); card.dataset.job = entry.job;
+      card.dataset.art = String(i % 6);
       const preview = button("",() => open(entry,preview),"meter-sharing-thumbnail"); preview.setAttribute("aria-label",`${entry.characterName}: ${text("open")}`);
       const placeholder = node("span",sceneLabels.loading,"meter-sharing-placeholder"); preview.append(placeholder);
       const sceneTabs = node("div",undefined,"meter-sharing-card-scenes"); sceneTabs.setAttribute("role","group");
       sceneTabs.setAttribute("aria-label",`${entry.characterName}: ${sceneLabels.preview}`);
-      let scene = sceneOverrides.get(identity(entry)) || state.scene, loaded = null, imageUrl = null, sceneToken = 0;
+      let scene = sceneOverrides.get(identity(entry)) || state.scene, loaded = null, imageUrl = null, sceneToken = 0, options;
       const paintScene = async () => {
         if (token !== renderToken || !loaded) return;
         const selected = ++sceneToken;
         if (imageUrl) { URL.revokeObjectURL(imageUrl); urls.delete(imageUrl); imageUrl = null; }
         preview.querySelector("img")?.remove();
         const original = loaded.previews?.[scene];
-        if (original) await globalThis.NotMeterPreviewLocale?.load?.(state.locale);
-        let svg = globalThis.NotMeterPreviewLocale?.render(original,state.locale) ?? original;
-        if (!svg) { placeholder.textContent = sceneLabels.hidden; preview.append(placeholder); return; }
-        if (globalThis.NotMeterPreviewIcons) svg = await globalThis.NotMeterPreviewIcons.restore(svg);
+        if (!original) { placeholder.textContent = sceneLabels.hidden; preview.append(placeholder); return; }
+        let svg = original;
+        try {
+          await globalThis.NotMeterPreviewLocale?.load?.(state.locale);
+          svg = globalThis.NotMeterPreviewLocale?.render(original,state.locale) || original;
+        } catch {}
+        if (selected !== sceneToken || token !== renderToken || signal.aborted) return;
+        if (scene === "combat" && globalThis.NotMeterSettingsOverlays?.combatThumbnail)
+          svg = await globalThis.NotMeterSettingsOverlays.combatThumbnail(svg,loaded,options).catch(() => svg);
+        if (selected !== sceneToken || token !== renderToken || signal.aborted) return;
+        if (globalThis.NotMeterPreviewIcons) svg = await globalThis.NotMeterPreviewIcons.restore(svg).catch(() => svg);
         if (selected !== sceneToken || token !== renderToken || signal.aborted) return;
         imageUrl = URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})); urls.add(imageUrl);
         const img = node("img"); img.alt = `${entry.characterName} · ${sceneLabels[scene]}`; img.draggable = false;
         img.onload = () => { if (token === renderToken && img.isConnected) placeholder.remove(); };
-        img.onerror = () => { if (img.isConnected) { placeholder.textContent = sceneLabels.error; preview.append(placeholder); img.remove(); } };
+        img.onerror = () => {
+          if (!img.isConnected || selected !== sceneToken || token !== renderToken) return;
+          if (svg !== original) {
+            svg = original;
+            URL.revokeObjectURL(imageUrl); urls.delete(imageUrl);
+            imageUrl = URL.createObjectURL(new Blob([original],{type:"image/svg+xml"})); urls.add(imageUrl);
+            img.src = imageUrl;
+            return;
+          }
+          placeholder.textContent = sceneLabels.error; preview.append(placeholder); img.remove();
+        };
         img.src = imageUrl; preview.prepend(img);
       };
       for (const key of ["idle","combat","assist"]) {
-        const b = button(sceneLabels[key],() => {
+        const b = tool(key,sceneLabels[key],() => {
           scene = key; sceneOverrides.set(identity(entry),scene);
           while (sceneOverrides.size > 200) sceneOverrides.delete(sceneOverrides.keys().next().value);
           for (const child of sceneTabs.children) child.setAttribute("aria-pressed",String(child === b));
@@ -260,20 +331,38 @@
         });
         b.setAttribute("aria-pressed",String(scene === key)); sceneTabs.append(b);
       }
-      const info = node("div",undefined,"meter-sharing-card-info"), avatar = node("span",undefined,"meter-sharing-job-icon");
+      const visual = node("div",undefined,"ms-visual");
+      const enlarge = tool("expand",text("enlarge"),() => open(entry,enlarge,scene),"ms-expand");
+      visual.append(preview,enlarge,sceneTabs);
+      const avatar = node("span",undefined,"meter-sharing-job-icon");
       if (jobs.includes(entry.job)) { const img = node("img"); img.src = `./assets/jobs/${encodeURIComponent(entry.job)}.png`; img.alt = ""; avatar.append(img); }
       const names = node("div",undefined,"meter-sharing-names"), nameLine = node("div",undefined,"meter-sharing-name-line");
       nameLine.append(node("h3",entry.characterName));
-      names.append(nameLine,node("p",serverInfo(entry).label));
-      if (avatar.firstChild) info.append(avatar);
-      info.append(names,likeButton(entry));
-      const footer = node("footer"); const date = node("time",`${sceneLabels.updated} ${new Date(entry.updatedAt*1000).toLocaleDateString(state.locale)}`); date.dateTime = new Date(entry.updatedAt*1000).toISOString();
-      footer.append(date);
-      const creator = creatorLink(entry); if (creator) footer.append(creator);
-      footer.append(button(text("open"),() => open(entry,preview),"meter-sharing-open"));
-      card.append(sceneTabs,preview,info,footer); grid.append(card);
-      images.push({card,entry,placeholder,show(data) { loaded = data; return paintScene(); }});
+      const creator = creatorLink(entry); if (creator) nameLine.append(creator);
+      const updated = new Date(entry.updatedAt * 1000);
+      const formatted = state.locale === "ko" ? updated.toLocaleDateString("sv-SE").replaceAll("-",".") : updated.toLocaleDateString(state.locale);
+      const date = node("time",text("dateLabel",{date:formatted})); date.dateTime = updated.toISOString();
+      const server = node("p",serverInfo(entry).label);
+      const job = node("span",entry.job ? format.jobName?.(entry.job) || entry.job : text("unknown"),"ms-job");
+      names.append(avatar,nameLine,job,server,date);
+      const take = button(text("importLabel"),()=>open(entry,take,"import"),"meter-sharing-open");
+      take.prepend(icon("import"));
+      card.append(visual,names,likeButton(entry),take); grid.append(card);
+      images.push({card,entry,placeholder,async show(data) {
+        const api = globalThis.NotMeterSettingsOverlays;
+        options = await api?.settings?.(data.settingsCode).catch(() => null);
+        if (signal.aborted || token !== renderToken) return;
+        loaded = data;
+        if (options?.ProtectionScreen && options.ProtectionScreen.Opacity !== 0 &&
+            globalThis.NotMeterPreviewOptions?.list(options,entry.job,entry.region).some(item => item.id === "protection-screen" && item.enabled)) {
+          const title = globalThis.NotMeterOverlayLabels(state.locale)["protection-screen"];
+          const shield = tool("effect",title,()=>open(entry,shield,"protection-screen"),"ms-shield");
+          visual.append(shield);
+        }
+        return paintScene();
+      }});
     }
+    showcase(images.map(item=>item.card),entries.length,Math.min(index,visible.length-1),direction);
     const waiting = new Map(images.map(item => [item.card,item])), queue = [];
     let active = 0;
     const drain = () => {
@@ -303,37 +392,65 @@
     for (const job of ["",...jobs]) {
       const b = button("",() => { state.job = job; state.page = 1; paintFilters(); render(); },"meter-sharing-job");
       if (job) { const img = node("img"); img.src = `./assets/jobs/${encodeURIComponent(job)}.png`; img.alt = ""; b.append(img); }
-      b.append(node("span",job ? format.jobName?.(job) || job : text("all")),node("small",String((state.entries || []).filter(row => !job || row.job === job).length)));
+      else b.append(icon("all"));
+      b.append(node("span",job ? format.jobName?.(job) || job : text("all")),node("small",(state.entries || []).filter(row => !job || row.job === job).length.toLocaleString(state.locale)));
       b.setAttribute("aria-pressed",String(state.job === job)); filters.append(b);
     }
   }
   function build() {
     root = document.getElementById("meter-sharing-root"); root.replaceChildren();
-    const heading = node("header",undefined,"meter-sharing-heading"), title = node("div"); title.append(node("h2",text("title")),node("p",text("description")));
-    heading.append(title);
-    const share = globalThis.NotMeterSettingsShareGuide.create(state.locale,{gallery:true});
+    const heading = node("header",undefined,"meter-sharing-heading");
+    count = node("strong");
+    count.setAttribute("aria-live","polite");
+    const guide = globalThis.NotMeterSettingsShareGuide.create(state.locale,{gallery:true});
+    const popup = node("dialog",undefined,"ms-guide");
+    popup.setAttribute("aria-label",text("shareLabel"));
+    popup.append(guide,tool("close",text("close"),()=>popup.close(),"ms-close"));
+    cache().dismissOnBackdrop(popup);
+    const share = button(text("shareLabel"),() => popup.showModal(),"ms-share");
+    share.prepend(icon("share")); share.setAttribute("aria-haspopup","dialog");
+    heading.append(node("h2",text("galleryTitle")),count,share);
     filters = node("div",undefined,"meter-sharing-jobs"); filters.setAttribute("role","group"); filters.setAttribute("aria-label",text("all"));
     controls = node("div",undefined,"meter-sharing-controls");
     const search = node("input"); search.type = "search"; search.maxLength = 64; search.placeholder = text("search"); search.setAttribute("aria-label",text("search")); search.value = state.search;
-    let timer; search.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { state.search = search.value.trim(); state.page = 1; render(); },200); };
-    const select = (label,options,value,change) => {
-      const field = node("select"); field.setAttribute("aria-label",label);
-      for (const [key,title] of options) { const option = node("option",title); option.value = key; field.append(option); }
-      field.value = value; field.onchange = () => { change(field.value); state.page = 1; render(); }; return field;
-    };
-    const region = select(text("region"),[["",text("region")],["KR","KR"],["TW","TW"],["WW","Global"]],state.region,value => state.region = value);
-    const order = select(text("likes"),[["likes",text("likes")],["recent",text("recent")]],state.sort,value => state.sort = value);
-    const refreshButton = button(text("refresh"),() => refresh(true),"meter-sharing-refresh"); refreshButton.prepend(icon("refresh"));
-    controls.append(search,region,order,refreshButton);
-    const results = node("div",undefined,"meter-sharing-results"); count = node("strong"); const scenes = node("div",undefined,"meter-sharing-scenes"); scenes.setAttribute("role","group");
+    let timer; search.oninput = () => { clearTimeout(timer); timer = setTimeout(() => {
+      if (!search.isConnected) return;
+      state.search = search.value.trim(); state.page = 1; render();
+    },200); };
+    const find = node("label",undefined,"ms-find"); find.append(icon("search"),search);
+    const select = node("label",undefined,"ms-region"), region = node("select");
+    region.setAttribute("aria-label",text("region"));
+    for (const [value,key] of [["","region"],["KR","koRegion"],["TW","twRegion"],["WW","wwRegion"]])
+      region.append(new Option(text(key),value));
+    region.value = state.region;
+    region.onchange = () => { state.region = region.value; state.page = 1; render(); };
+    select.append(region,icon("down"));
+    const order = node("div",undefined,"ms-order");
+    for (const key of ["likes","recent"]) {
+      const b = button(text(key === "recent" ? "recentLabel" : key),() => {
+        if (state.sort === key) return;
+        state.sort = key; state.page = 1;
+        for (const child of order.children) child.setAttribute("aria-pressed",String(child === b));
+        render();
+      });
+      b.setAttribute("aria-pressed",String(state.sort === key)); order.append(b);
+    }
+    const refreshButton = tool("refresh",text("refresh"),() => refresh(true),"meter-sharing-refresh");
+    controls.append(find,select,order,refreshButton);
+    const results = node("div",undefined,"meter-sharing-results"), scenes = node("div",undefined,"meter-sharing-scenes");
+    scenes.setAttribute("role","group");
     const labels = cache().copy(state.locale); scenes.setAttribute("aria-label",labels.preview);
     for (const scene of ["idle","combat","assist"]) {
-      const b = button(labels[scene],() => { state.scene = scene; sceneOverrides.clear(); for (const child of scenes.children) child.setAttribute("aria-pressed",String(child === b)); render(); });
-      b.setAttribute("aria-pressed",String(state.scene === scene)); scenes.append(b);
+      const b = button(labels[scene],() => {
+        state.scene = scene; sceneOverrides.clear();
+        for (const child of scenes.children) child.setAttribute("aria-pressed",String(child === b));
+        render(spotlight);
+      });
+      b.prepend(icon(scene)); b.setAttribute("aria-pressed",String(state.scene === scene)); scenes.append(b);
     }
-    results.append(count,scenes); status = node("p",undefined,"meter-sharing-status"); status.setAttribute("role","status");
+    results.append(scenes,controls); status = node("p",undefined,"meter-sharing-status"); status.setAttribute("role","status");
     grid = node("div",undefined,"meter-sharing-grid"); pagination = node("nav",undefined,"meter-sharing-pagination"); pagination.setAttribute("aria-label",text("page",{page:"",pages:""}));
-    root.append(heading,share,filters,controls,results,status,grid,pagination,node("p",text("note"),"meter-sharing-note"));
+    root.append(heading,popup,filters,results,status,grid,pagination,node("p",text("note"),"meter-sharing-note"));
     paintFilters(); if (state.entries) { render(); status.textContent = state.manifest?.likesEnabled ? "" : text("unavailable"); }
     else status.textContent = text(checked ? "error" : "loading");
   }
