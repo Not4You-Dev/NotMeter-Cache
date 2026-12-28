@@ -2613,6 +2613,11 @@
       return loadRankingCombatDetail(await characterCombatLookup(row), { ...characterCombatContext(row), detailReader });
     },
     openCharacter(row, trigger) {
+      if (row.dungeonKey === "training-dummy-60s" && row.trainingDummyDetail) {
+        openLegacyCombatDetail(row, row.trainingDummyDetail, characterCombatContext(row));
+        state.selectedDetail.returnFocus = trigger;
+        return;
+      }
       const key = characterCombatLookup(row);
       if (!key) {
         const selection = openUnavailableCombatDetail(row, t("detailUnavailableOld"), false, characterCombatContext(row));
@@ -8622,7 +8627,7 @@
       .join("");
   }
 
-  function openLegacyCombatDetail(player, detail) {
+  function openLegacyCombatDetail(player, detail, context = {}) {
     void loadIconAtlases();
     const dungeon = currentDungeon();
     const bossIndex = Number(player.B ?? player.bossIndex ?? state.bossIndex);
@@ -8632,8 +8637,9 @@
     state.selectedDetail = {
       player,
       actorId: Number(detail.actorId) || 0,
+      dungeonKey: context.dungeonKey,
       record: {
-        bossName,
+        bossName: context.bossName || bossName,
         comparisonDurationKnown: Number.isFinite(Number(player.durationSeconds)) && Number(player.durationSeconds) > 0,
         dpsTimelineToken: detail.dpsTimelineToken,
         durationSeconds: Math.max(0, Number(player.durationSeconds) || 60),
@@ -8710,6 +8716,12 @@
     try {
       lookupKey = await lookupKey;
       if (state.selectedDetail !== selection) return;
+      if (!lookupKey) {
+        selection.loading = false;
+        selection.unavailableReason = t("detailUnavailableOld");
+        renderCombatDetail();
+        return;
+      }
       const detailDocument = await loadRankingCombatDetail(lookupKey, detailContext);
       if (state.selectedDetail !== selection) return;
       const actorId = Number(detailDocument.selectors?.[lookupKey]) || 0;

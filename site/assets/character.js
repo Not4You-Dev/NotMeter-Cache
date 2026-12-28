@@ -2076,7 +2076,11 @@
     const readChunk = (key, boss, cp) => {
       const range = globalThis.NotMeterCharacterCombat.combatPowerRange(cp);
       const id = `${key}|${boss}|${range?.minimum}`;
-      if (!chunks.has(id)) chunks.set(id, rankingCacheApi.loadRankChunk(key, boss, metadata.generatedAt, cp));
+      if (!chunks.has(id)) {
+        const pending = rankingCacheApi.loadRankChunk(key, boss, metadata.generatedAt, cp);
+        chunks.set(id, pending);
+        pending.catch(() => { if (chunks.get(id) === pending) chunks.delete(id); });
+      }
       return chunks.get(id);
     };
     const [nameToken, officialToken] = await Promise.all([
@@ -3494,8 +3498,9 @@
     const copy = globalThis.NotMeterCharacterCombat.copy(state.locale);
     const button = textNode("button", copy.detail, "character-combat-button");
     button.type = "button";
-    button.disabled = row.dungeonKey === "training-dummy-60s" && row.detailResolved && !row.detailLookupKey ||
-      (row._cp ? !row.detailAvailable : row.detailRegion !== "ww" && state.traits.status === "loading" && !row.detailResolved);
+    const pending = !row.detailResolved && typeof row.detailLookupLoad !== "function";
+    button.disabled = row.dungeonKey === "training-dummy-60s" && row.detailResolved && !row.detailLookupKey && !row.trainingDummyDetail ||
+      (row._cp ? !row.detailAvailable : row.detailRegion !== "ww" && state.traits.status === "loading" && pending);
     const time = Number(row.battleEnd) > 0 ? ` · ${formatDateTime(Number(row.battleEnd))}` : "";
     button.setAttribute("aria-label", `${copy.detail} · ${row.bossName}${time}`);
     button.addEventListener("click", () => void globalThis.NotMeterRankingCombatDetail.openCharacter(row, button));

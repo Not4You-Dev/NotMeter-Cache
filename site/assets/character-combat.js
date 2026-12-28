@@ -170,6 +170,17 @@
     return matches.size === 1 ? matches.values().next().value : null;
   }
 
+  function trainingDummyDetail(row, player, ranking) {
+    if (ranking?.dungeonKey !== "training-dummy-60s" || !(Number(player.R) > 0)) return null;
+    const detail = ranking.details?.[player.R];
+    if (!detail || detail.nameHidden === true || !(detail.actorId > 0) ||
+        String(detail.name || "").trim().normalize("NFC").toUpperCase() !== String(row.name).trim().normalize("NFC").toUpperCase() ||
+        Number(detail.serverId) !== Number(row.serverId) || detail.jobName !== row.job ||
+        Number(detail.combatPower) !== (Number(player.O) || Number(player.C)) ||
+        !(Number(detail.dps) > 0) || Math.abs(Number(detail.dps) - Number(player.X)) > 0.501) return null;
+    return detail;
+  }
+
   async function regionalRankingResult(rows, load, isCurrent = () => true, loadRankChunk = null) {
     const accepted = new Set();
     const evidence = [];
@@ -209,7 +220,7 @@
             row.detailResolved = true;
             return value;
           };
-          if (visible && !["fire-temple-trial", "nightmare-vellum-10", "nightmare-armael-10"].includes(key)) {
+          if (visible && !["training-dummy-60s", "fire-temple-trial", "nightmare-vellum-10", "nightmare-armael-10"].includes(key)) {
             row.detailLookupLoad = resolve;
           } else {
             const exact = regionalRankPlayer(row, await readChunk(row));
@@ -218,6 +229,7 @@
               visible = true;
               row.trialStage = rankingStage({ ...row, trialStage: exact.trialStage });
               lookup = /^[0-9a-f]{64}$/.test(exact.Q || "") ? exact.Q : "";
+              if (key === "training-dummy-60s" && !lookup) row.trainingDummyDetail = trainingDummyDetail(row, exact, ranking);
             }
           }
         }
