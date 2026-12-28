@@ -77,16 +77,25 @@
   }
 
   function create(root, notice) {
-    let region, locale, copy, timer, controller, data, drawn, active, panel, leaveTimer, lastFetch = 0;
+    let region, locale, copy, timer, controller, data, drawn, active, panel, hoverTimer, leaveTimer, lastFetch = 0;
     const groups = new Map();
     const order = new Map();
     const inquiry = link("stream-dm", discord);
     notice.append(inquiry);
 
+    function fitPanel() {
+      const height = Math.floor(root.getBoundingClientRect().top) - 16;
+      panel.style.maxHeight = Math.min(520, Math.max(0, height)) + "px";
+      panel.classList.toggle("compact", height < 190);
+    }
+
     function close(restore = false) {
+      clearTimeout(hoverTimer);
       clearTimeout(leaveTimer);
       const trigger = active;
       if (!trigger) return;
+      window.removeEventListener("resize", fitPanel);
+      window.removeEventListener("scroll", fitPanel);
       active = null;
       trigger.setAttribute("aria-expanded", "false");
       panel.remove();
@@ -132,6 +141,11 @@
       }
       panel.append(head, list, link("stream-dm", discord, copy.dm));
       root.append(panel);
+      if (root.closest(".hero-intro")) {
+        fitPanel();
+        window.addEventListener("resize", fitPanel);
+        window.addEventListener("scroll", fitPanel, { passive: true });
+      }
       if (position?.top) list.scrollTop = position.top;
       if (keyboard) {
         const target = position?.href && Array.from(list.children).find(item => item.href === position.href);
@@ -169,9 +183,12 @@
         const faces = element("span", "stream-faces");
         faces.append(...group.slice(0, 4).map(avatar));
         button.append(brand, element("span", "stream-count", copy.count.replace("{n}", group.length)), faces);
-        button.onpointerenter = event => {
-          if (event.pointerType === "mouse" && active !== button) open(button, false);
+        button.onpointerenter = button.onpointermove = event => {
+          if (event.pointerType !== "mouse" || active === button) return;
+          clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(() => open(button, false), 160);
         };
+        button.onpointerleave = () => clearTimeout(hoverTimer);
         button.onclick = event => {
           if (active !== button) open(button, !event.detail);
           else if (!event.detail || event.pointerType !== "mouse") close();
@@ -217,10 +234,10 @@
     }
 
     document.addEventListener("pointerdown", event => {
-      if (active && !event.composedPath().includes(root)) close();
+      if (!event.composedPath().includes(root)) close();
     }, true);
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && active) close(true);
+      if (event.key === "Escape") close(true);
     });
     root.addEventListener("pointerenter", () => clearTimeout(leaveTimer));
     root.addEventListener("pointerleave", event => {

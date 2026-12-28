@@ -20,8 +20,14 @@ body.notmeter-shared-shell {
   pointer-events: none;
 }
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
-  animation-duration: 1ms;
-  animation-timing-function: step-end;
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 1ms;
+    animation-timing-function: step-end;
+  }
 }
 html[data-nm-shell-pending]::view-transition-group(root),
 html[data-nm-shell-pending]::view-transition-old(root),

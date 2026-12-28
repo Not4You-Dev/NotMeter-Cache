@@ -265,7 +265,7 @@
   root.innerHTML = `
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-motion">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -295,7 +295,7 @@
       </header>
       <main class="nm-wrap nm-ranking">
         <section class="nm-hero">
-          <div class="hero-art" aria-hidden="true"></div>
+          <div class="hero-scene" aria-hidden="true"></div>
           <div class="hero-intro">
             <div class="hero-copy"></div>
             <div class="nm-streams" hidden></div>
@@ -362,8 +362,8 @@
     const content = surface === "ranking" ? $(".nm-ranking") : host.querySelector('[slot="service"]:not(header)');
     const page = content?.querySelector("#class-top10-surface:not([hidden]) .t10-host, #class-performance-surface:not([hidden]) notmeter-performance")?.shadowRoot || content;
     const heading = page && [...page.querySelectorAll("h1, h2")].find(element => element.getClientRects().length);
-    pageEntry = heading?.animate?.([{ translate: "0 4px" }, { translate: "0 0" }], {
-      duration: 150, easing: "cubic-bezier(.2,.8,.2,1)",
+    pageEntry = heading?.animate?.([{ opacity: .3, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], {
+      duration: 220, easing: "cubic-bezier(.23,1,.32,1)",
     });
   }
   function revealShell() {
@@ -511,16 +511,70 @@
     "global-arkanis-4": "Arkanis", "global-training-dummy-60s": "LegionHideout",
   };
 
+  function renderArtwork(map, solo) {
+    const scene = $(".hero-scene");
+    const current = scene.querySelector(".hero-art");
+    if (!map) {
+      scene.replaceChildren();
+      return;
+    }
+    if (current?.firstElementChild.dataset.map === map) {
+      current.firstElementChild.classList.toggle("solo", solo);
+      return;
+    }
+    const image = new Image();
+    image.alt = "";
+    image.draggable = false;
+    image.dataset.map = map;
+    image.classList.toggle("solo", solo);
+    image.src = "./assets/ranking-maps/" + map + ".webp";
+    const layer = document.createElement("div");
+    layer.className = "hero-art";
+    layer.append(image);
+    if (!current || !pageMotion.matches || document.hidden) {
+      scene.replaceChildren(layer);
+      return;
+    }
+    const previous = !current.style.opacity && current.firstElementChild.naturalWidth ? current : scene.querySelector(".hero-previous");
+    if (!previous) {
+      scene.replaceChildren(layer);
+      return;
+    }
+    previous.getAnimations().forEach(animation => animation.cancel());
+    previous.className = "hero-previous";
+    layer.style.opacity = "0";
+    scene.replaceChildren(previous, layer);
+    image.decode().then(() => {
+      if (layer !== scene.lastElementChild) return;
+      layer.style.opacity = "";
+      if (!pageMotion.matches || document.hidden) {
+        previous.remove();
+        return;
+      }
+      const fade = layer.animate([{ opacity: 0, transform: "scale(1.065)" }, { opacity: 1, transform: "scale(1)" }],
+        { duration: 320, easing: "cubic-bezier(.22,.68,.28,1)" });
+      fade.onfinish = () => previous.remove();
+    }, () => {
+      if (layer === scene.lastElementChild) scene.replaceChildren();
+    });
+  }
+
   function renderPanorama(dungeon) {
     const key = dungeon?.key || "";
     const map = /^(?:global-)?nightmare-/.test(key) ? "BossChallenge" : panoramaMaps[key];
-    setMarkup($(".hero-art"), map ? `<img src="./assets/ranking-maps/${map}.webp" alt="" data-map="${map}" class="${key === "arcanis-solo" ? "solo" : ""}" draggable="false">` : "");
+    renderArtwork(map, key === "arcanis-solo");
     const detail = dungeon?.diff || dungeon?.selectedDiff;
     const description = label("보스와 직업, 25K CP 구간별로 DPS를 비교합니다.\n상위 10%·25% 기준선과 개인 최고 기록 TOP 20을 확인하세요.",
       "Compare class percentiles and the top 20 personal bests by dungeon, boss and combat power.");
-    setMarkup($(".hero-copy"), `<div class="crumb"><span>${esc(words()[2])}</span>${detail ? panoramaIcon("next") + esc(detail) : ""}</div>
+    const copy = $(".hero-copy");
+    const switching = copy.hasChildNodes();
+    const changed = setMarkup(copy, `<div class="crumb"><span>${esc(words()[2])}</span>${detail ? panoramaIcon("next") + esc(detail) : ""}</div>
       <h1>${esc(dungeon?.text || words().slice(0, 2).join(" "))}</h1>
       <p>${esc(description)}</p>`);
+    if (changed && switching && pageMotion.matches && !document.hidden) {
+      copy.querySelector("h1").animate([{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 260, easing: "cubic-bezier(.23,1,.32,1)" });
+    }
   }
 
   function renderCopy() {
@@ -608,14 +662,26 @@
     const rail = snapshot.service === "Global" ? dungeons : dungeons.filter(dungeon => dungeon.runScoreDungeon || order.includes(dungeon.key));
     const dungeonRail = $(".nm-rail");
     dungeonRail.style.setProperty("--rail-columns", Math.max(1, Math.min(8, rail.length)));
-    const previousDungeon = dungeonRail.querySelector(".on")?.dataset.value;
+    const previousTab = dungeonRail.querySelector(".on");
+    const indicator = dungeonRail.querySelector(".dg-accent");
+    const moving = indicator && currentDungeon && previousTab?.dataset.value !== currentDungeon.key && pageMotion.matches && !document.hidden;
+    const start = moving && indicator.getBoundingClientRect();
     setMarkup(dungeonRail, rail.map(dungeon => `<button class="dg" type="button"
       role="tab" data-action="dungeon" data-value="${esc(dungeon.key)}">
       <span class="dg-name">${esc(dungeon.text)}</span>
-      <span class="dg-diff">${esc(dungeon.diff)}</span>${dungeon.tag ? '<span class="dg-tag">' + esc(dungeon.tag) + '</span>' : ""}</button>`).join(""));
+      <span class="dg-diff">${esc(dungeon.diff)}</span>${dungeon.tag ? '<span class="dg-tag">' + esc(dungeon.tag) + '</span>' : ""}</button>`).join("") +
+      (rail.length ? '<span class="dg-accent" aria-hidden="true"></span>' : ""));
     updateChoices(dungeonRail, rail.map(dungeon => ({ value: dungeon.key, active: dungeon.active })), "dungeon");
-    if (currentDungeon && previousDungeon !== currentDungeon.key) {
+    if (currentDungeon && previousTab?.dataset.value !== currentDungeon.key) {
       const tab = dungeonRail.querySelector(".on");
+      if (tab && start?.width && indicator.isConnected) {
+        indicator.getAnimations().forEach(animation => animation.cancel());
+        const end = tab.getBoundingClientRect();
+        if (Math.abs(start.top - end.top) < 1) {
+          indicator.animate([{ translate: start.left - end.left + "px 0" }, { translate: "0 0" }],
+            { duration: 250, easing: "cubic-bezier(.23,1,.32,1)" });
+        }
+      }
       if (tab && dungeonRail.scrollWidth > dungeonRail.clientWidth) {
         const end = tab.offsetLeft + tab.offsetWidth;
         dungeonRail.scrollLeft = end <= dungeonRail.clientWidth ? 0 : tab.offsetLeft - (dungeonRail.clientWidth - tab.offsetWidth) / 2;
