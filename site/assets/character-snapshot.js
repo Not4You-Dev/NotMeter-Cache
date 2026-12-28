@@ -30,7 +30,7 @@
       throw new Error("Invalid equipment snapshot model");
     }
     const items = [...model.gear, ...model.accessories];
-    const urls = new Set([model.background, model.brandIcon, model.jobIcon, model.stoneIcon]);
+    const urls = new Set([model.background, model.brandIcon, model.jobIcon, model.stoneIcon, model.combatPowerIcon]);
     for (const item of items) {
       urls.add(item.icon);
       for (const row of [...item.soul, ...item.stones, ...item.gods]) urls.add(row.icon);
@@ -167,6 +167,28 @@
     return { rows, notes, count, totals, top, height: y + 71 };
   }
 
+  function drawSnapshotPower(ctx, model, images, right, center) {
+    const icon = images.get(model.combatPowerIcon);
+    const value = model.combatPowerText || "—";
+    ctx.save();
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = `720 27px ${NUMBER_FONT}`;
+    ctx.fillStyle = "#6cece4";
+    ctx.fillText(value, right, center, 160);
+    let left = right - Math.min(160, ctx.measureText(value).width);
+    if (icon) {
+      left -= 32;
+      ctx.drawImage(icon, left, center - 12, 24, 24);
+    } else {
+      ctx.font = `700 17px ${CARD_FONT}`;
+      ctx.fillText("CP", left - 8, center);
+      left -= 34;
+    }
+    ctx.restore();
+    return left;
+  }
+
   function drawGearHeader(ctx, model, images, count) {
     const width = EQUIPMENT_WIDTH - 2 * CARD_PAD;
     const panorama = images.get(model.background);
@@ -201,20 +223,22 @@
       [model.labels.gear, model.gear.length],
       [model.labels.accessories, model.accessories.length],
       [model.labels.itemStones, count],
-      [model.labels.combatPower, model.combatPowerText.replace(/\s*CP$/, "")],
-      [model.labels.itemLevel, model.itemLevelText],
     ];
     ctx.save();
     ctx.textAlign = "right";
-    let end = EQUIPMENT_WIDTH - 57;
+    const right = EQUIPMENT_WIDTH - 57;
+    const levelWidth = gearText(ctx, model.itemLevelText, right, 78, 24, 670, "#f4f1e9", 160, NUMBER_FONT) - right;
+    const labelX = right - levelWidth - 13;
+    const labelWidth = gearText(ctx, model.labels.itemLevel, labelX, 78, 17, 550, "#acb9c8", 132) - labelX;
+    let end = drawSnapshotPower(ctx, model, images, labelX - labelWidth - 24, 78) - 22;
+    ctx.fillStyle = "#67728099";
+    ctx.fillRect(end, 66, 1, 22);
+    end -= 22;
     for (let i = metrics.length - 1; i >= 0; i--) {
       const [label, value] = metrics[i];
-      if (i) {
-        const size = i >= 4 ? 24 : 17;
-        end -= gearText(ctx, value, end, 78, size, 670, i === 4 ? "#f1c174" : "#f4f1e9", i >= 4 ? 160 : 50, NUMBER_FONT) - end + (i >= 4 ? 13 : 7);
-      }
+      if (i) end -= gearText(ctx, value, end, 78, 17, 670, "#f4f1e9", 50, NUMBER_FONT) - end + 7;
       end -= gearText(ctx, label, end, 78, i ? 17 : 19, i ? 550 : 700, i ? "#acb9c8" : "#f4f1e9", i ? 132 : 190) - end + 22;
-      if (i === 4 || i === 1) {
+      if (i === 1) {
         ctx.fillStyle = "#67728099";
         ctx.fillRect(end, 66, 1, 22);
         end -= 22;
@@ -601,10 +625,8 @@
     context.font = `800 12px ${FONT_FAMILY}`;
     context.fillStyle = "#799aa9";
     context.fillText(model.labels.combatPower, cpX + 20, y + 48);
-    context.font = `900 27px ${FONT_FAMILY}`;
-    context.fillStyle = "#6cece4";
+    drawSnapshotPower(context, model, images, cpX + 240, y + 68);
     context.textAlign = "right";
-    context.fillText(model.combatPowerText || "—", cpX + 240, y + 78);
     context.font = `700 11px ${FONT_FAMILY}`;
     context.fillStyle = "#88a6b3";
     context.fillText(`${model.labels.itemLevel} ${model.itemLevelText || "—"}`, cpX + 240, y + 98);
@@ -675,7 +697,7 @@
   }
 
   async function loadSkillImages(model) {
-    const urls = new Set([model.brandIcon, model.jobIcon]);
+    const urls = new Set([model.brandIcon, model.jobIcon, model.combatPowerIcon]);
     for (const group of model.groups || []) {
       for (const skill of group.skills || []) if (skill.icon) urls.add(skill.icon);
     }
@@ -683,7 +705,7 @@
   }
 
   async function loadArcanaImages(model) {
-    const urls = new Set([model.brandIcon, model.jobIcon]);
+    const urls = new Set([model.brandIcon, model.jobIcon, model.combatPowerIcon]);
     for (const row of model.skillTotals || []) if (row.icon) urls.add(row.icon);
     for (const card of model.cards || []) {
       if (card.icon) urls.add(card.icon);
