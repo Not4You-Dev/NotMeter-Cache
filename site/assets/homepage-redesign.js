@@ -281,7 +281,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-ranking-fit">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-rank-overview">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -1180,28 +1180,46 @@
     ].filter(Boolean).join(" ");
   }
 
-  function showRankOverview(panel, records, rank, measure, metric) {
+  function showRankOverview(panel, records, { job, badge, identity, bossName, cpTag, measure, metric }) {
     const list = panel.querySelector(".t20-list");
     const targets = [panel.querySelector(".t20-hero"), ...list.children];
     const dialog = document.createElement("dialog");
     dialog.className = "t20-map";
     if (snapshot.service === "Global") dialog.classList.add("global");
     dialog.setAttribute("aria-labelledby", "t20-map-title");
-    const job = panel.querySelector(".t20-head h3").textContent;
+    const bracket = `<span class="t20-cp">${cpIcon("CP")}${esc(cpLabel())}</span>`;
     const rows = records.map((record, i) => {
-      const name = record.nameHidden ? globalThis.NotMeterPrivateName.create(record, locale).outerHTML : esc(record.name);
       const stage = rankStage(record);
-      const detail = rankDetails(record, stage, " · ");
-      return `<button type="button" data-pick="${i}">
-        <span class="mono">${esc(rank(record))}</span><b>${name}</b><small>${detail}</small>
-        <strong class="mono">${stage && !snapshot.timeBased ? `<i>${esc(stage)} · </i>` : ""}${esc(measure(record))}</strong></button>`;
+      const server = rankServer(record);
+      const boss = bossName(record);
+      return `<div class="t20-map-row" data-pick="${i}">
+        <button type="button" class="t20-map-jump" aria-labelledby="t20-name-${i} t20-meta-${i} t20-value-${i}"></button>
+        ${badge(record)}${identity(record, "b", "", `t20-name-${i}`)}
+        <small id="t20-meta-${i}">
+          ${stage ? `<span class="t20-stage">${esc(stage)}</span>` : ""}
+          ${server ? `<span class="t20-server" title="${esc(record.server)}">${esc(server)}</span>` : ""}
+          ${cpTag(record)}
+          ${boss ? `<span class="t20-boss" title="${esc(boss)}" style="--c:${bossColor(record.boss || snapshot.boss || 1)}"><i></i><span>${esc(briefBoss(boss))}</span></span>` : ""}
+        </small>
+        <strong id="t20-value-${i}" class="mono">${esc(measure(record))}</strong></div>`;
     });
     const half = Math.ceil(rows.length / 2);
-    dialog.innerHTML = `<div class="t20-map-head"><h3 id="t20-map-title">${esc(job)} TOP 20</h3><span>${esc(metric)}</span>
+    dialog.innerHTML = `<div class="t20-map-head"><h3 id="t20-map-title">${job?.icon ? `<img src="${esc(job.icon)}" alt="" width="24" height="24">` : ""}${esc(job?.label || words()[10])} TOP 20</h3><span>${esc(metric)}</span>${bracket}
       <button type="button" class="x" aria-label="${esc(words()[13])}" autofocus></button></div>
       <div class="t20-map-cols"><div>${rows.slice(0, half).join("")}</div><div>${rows.slice(half).join("")}</div></div>`;
-    dialog.addEventListener("close", () => dialog.remove(), {once:true});
+    const links = document.createDocumentFragment();
+    api.projectRankingProfileLinks(links, dialog);
+    const profiles = [...links.children];
+    dialog.querySelectorAll(".t20-identity slot").forEach((slot, index) => {
+      slot.name = profiles[index].slot = "ranking-profile-map-" + index;
+    });
+    host.append(links);
+    dialog.addEventListener("close", () => {
+      for (const link of profiles) link.remove();
+      dialog.remove();
+    }, {once:true});
     dialog.addEventListener("click", event => {
+      if (event.target.closest("a")) return;
       if (event.target === dialog || event.target.closest(".x")) return dialog.close();
       const pick = event.target.closest("[data-pick]");
       if (!pick) return;
@@ -1284,8 +1302,9 @@
     const counts = bosses.map(boss => ({ ...boss, count: records.filter(record => record.boss === boss.index).length }));
     const bossName = record => bosses.find(boss => boss.index === record.boss)?.name || record.bossName || "";
     const bossTag = record => !merged || !bossName(record) ? "" : `<span class="t20-boss" title="${esc(bossName(record))}" style="--c:${bossColor(record.boss)}"><i></i>${esc(briefBoss(bossName(record)))}</span>`;
-    const meta = (record, duration) => [rankDetails(record, rankStage(record)), Number(record.cp) > 0
-      ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "",
+    const cpTag = record => Number(record.cp) > 0
+      ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "";
+    const meta = (record, duration) => [rankDetails(record, rankStage(record)), cpTag(record),
       duration ? filterIcon("time") + esc(duration) : ""].filter(Boolean).join(" ");
     const byTime = snapshot.timeBased && !byScore;
     const measure = record => byScore ? integer(record.rankScore) : byTime
@@ -1296,8 +1315,8 @@
     ]) : "";
     const profileTitle = tr("characterProfile");
     const privateNames = globalThis.NotMeterPrivateName;
-    const identity = (record, tag, className = "") => `<span class="t20-identity">
-      <${tag} class="${className}">${record.nameHidden ? privateNames.create(record, locale).outerHTML : esc(record.name)}</${tag}>${!record.nameHidden && record.profileHref
+    const identity = (record, tag, className = "", id = "") => `<span class="t20-identity">
+      <${tag} class="${className}"${id ? ` id="${id}"` : ""}>${record.nameHidden ? privateNames.create(record, locale).outerHTML : esc(record.name)}</${tag}>${!record.nameHidden && record.profileHref
         ? `<a class="t20-profile" href="${esc(record.profileHref)}" title="${esc(profileTitle)}" aria-label="${esc(record.name + " " + profileTitle)}">${esc(profileTitle)}</a>` : ""}</span>`;
     const openRecord = record => `<button class="t20-open" type="button" data-action="${byScore ? "score-record" : "record"}" data-value="${sourceRecords.indexOf(record)}"${byTime ? ` title="${esc(record.durationText)}"` : ""}
       aria-label="${esc((record.nameHidden ? privateNames.label(locale, record) : record.name) + " · " + label("전투 상세", "Combat details"))}"></button>`;
@@ -1314,23 +1333,23 @@
          ${snapshot.boss && bossOptions.some(boss => !boss.index) ? `<button class="t20-ctx-x" type="button" data-action="boss" data-value="0">${esc(label("전체 보스로", "Back to all bosses"))}</button>` : ""}`}</div>`;
     const scoreEmpty = cpNoMatch === null && byScore && ["class", "empty"].includes(snapshot.name);
     const rank = record => record.rank || records.indexOf(record) + 1;
+    const badge = (record, leader = false) => {
+      const place = rank(record);
+      if (!job?.icon) return leader ? "" : `<span class="t20-score-rank mono">${place}</span>`;
+      const tier = place <= 5 ? "gold" : place <= 10 ? "sky" : "purple";
+      const diamond = tier === "gold" && snapshot.period === "Weekly";
+      const effect = "./assets/ranker-previews/effect-";
+      return `<span class="rk rk-${tier}${diamond ? " rk-diamond" : ""}">
+        <img class="rk-job" src="${esc(job.icon)}" alt="" width="24" height="24">
+        <picture class="rk-effect" aria-hidden="true">
+          ${diamond ? `<source media="(prefers-reduced-motion: reduce)" srcset="${effect}diamond.png">` : ""}
+          <img src="${effect}${diamond ? "diamond-animated" : tier}.png" alt="" width="144" height="144">
+        </picture>${leader ? "" : `<span class="rk-n t20-score-rank mono">${place}</span>`}</span>`;
+    };
     const body = () => {
       if (!top) return context + (scoreEmpty ? `<div class="nm-message" role="status">${esc(labels[2])}</div>`
         : job && snapshot.name !== "empty" && snapshot.name !== "error"
           ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice());
-      const badge = (record, leader = false) => {
-        const place = rank(record);
-        if (!job?.icon) return leader ? "" : `<span class="t20-score-rank mono">${place}</span>`;
-        const tier = place <= 5 ? "gold" : place <= 10 ? "sky" : "purple";
-        const diamond = tier === "gold" && snapshot.period === "Weekly";
-        const effect = "./assets/ranker-previews/effect-";
-        return `<span class="rk rk-${tier}${diamond ? " rk-diamond" : ""}">
-          <img class="rk-job" src="${esc(job.icon)}" alt="" width="24" height="24">
-          <picture class="rk-effect" aria-hidden="true">
-            ${diamond ? `<source media="(prefers-reduced-motion: reduce)" srcset="${effect}diamond.png">` : ""}
-            <img src="${effect}${diamond ? "diamond-animated" : tier}.png" alt="" width="144" height="144">
-          </picture>${leader ? "" : `<span class="rk-n t20-score-rank mono">${place}</span>`}</span>`;
-      };
       const rest = visible.slice(1);
       const startLabel = rankStartLabels[locale.split("-")[0]] || rankStartLabels.en;
       const caption = bossName(top) || (byScore ? bosses.at(-1)?.name : "") || currentBoss;
@@ -1351,7 +1370,9 @@
       api.projectRankingProfileLinks(host, panel);
     }
     const overview = panel.querySelector(".t20-overview");
-    if (overview) overview.onclick = () => showRankOverview(panel, visible, rank, measure, byScore ? labels[0] : metric);
+    if (overview) overview.onclick = () => showRankOverview(panel, visible, {
+      job, badge, identity, bossName, cpTag, measure, metric: byScore ? labels[0] : metric,
+    });
     syncRankList(panel, changed, byScore);
     syncLeaderPortrait(panel, top);
   }
