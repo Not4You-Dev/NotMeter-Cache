@@ -15,12 +15,12 @@
   };
   const identity = entry => `${entry.region}:${entry.serverId}:${entry.characterId}`;
   function serverInfo(entry) {
-    if (entry.region !== "WW") return {label:format.serverLabel?.(entry.serverId) || String(entry.serverId),globalRegion:""};
+    if (entry.region !== "WW") return {label:globalThis.NotMeterServerName?.(entry.serverId,state.locale) || format.serverLabel?.(entry.serverId) || String(entry.serverId),globalRegion:""};
     for (const world of globalThis.NotMeterGlobalFieldBossCatalog?.serviceRegions || []) {
       const server = world.servers.find(server => server.id === entry.serverId);
       if (!server) continue;
       const label = names => names[state.locale] || names.en;
-      return {label:`${label(world.names)} · ${label(server.names)}`,globalRegion:world.key};
+      return {label:label(server.names),globalRegion:world.key};
     }
     return {label:String(entry.serverId),globalRegion:""};
   }
@@ -189,11 +189,12 @@
     const back = button(text("close"),() => dialog.close(),"meter-sharing-close"); back.prepend(icon("close"));
     heading.append(title,likeButton(entry),back); const body = node("div",text("loading"),"meter-sharing-detail");
     const character = node("a",text("open"),"meter-sharing-character");
-    const url = new URL("./",location.href); url.search = new URLSearchParams({view:"character",region:entry.region,serverId:entry.serverId,characterId:entry.characterId,name:entry.characterName,lang:state.locale}); url.hash = "notmeter-settings";
+    const url = new URL("./",location.href); url.search = new URLSearchParams({view:"character",region:entry.region,serverId:entry.serverId,characterId:entry.characterId,name:entry.characterName,lang:state.locale}); url.hash = "character-notmeter-settings";
     const {globalRegion} = serverInfo(entry); if (globalRegion) url.searchParams.set("globalRegion",globalRegion);
     character.href = url.href; character.textContent = entry.characterName;
-    title.replaceChildren(character);
-    const creator = creatorLink(entry); if (creator) { title.classList.add("meter-sharing-name-line"); title.append(creator); }
+    title.className = "shared-meter-owner";
+    title.replaceChildren(cache().ownerLine(entry.job,character,serverInfo(entry).label));
+    const creator = creatorLink(entry); if (creator) title.after(creator);
     dialog.append(heading,body); dialog.setAttribute("aria-labelledby",title.id);
     const cancellation = new AbortController();
     dialog.addEventListener("close",() => { cancellation.abort(); if (modal === dialog) closeModal(); trigger?.focus({preventScroll:true}); },{once:true});
@@ -201,7 +202,7 @@
     document.body.append(dialog); modal = dialog; dialog.showModal(); back.focus();
     try {
       const data = await documentFor(entry,cancellation.signal); if (modal !== dialog) return;
-      cache().prime(entry,data); body.replaceChildren(cache().create({identity:entry,locale:state.locale}));
+      cache().prime(entry,data); body.replaceChildren(cache().create({identity:entry,locale:state.locale,gallery:true}));
     } catch { if (modal === dialog) body.replaceChildren(node("p",text("error")),button(text("retry"),() => open(entry,trigger))); }
   }
   function filtered() {
@@ -262,11 +263,14 @@
       const info = node("div",undefined,"meter-sharing-card-info"), avatar = node("span",undefined,"meter-sharing-job-icon");
       if (jobs.includes(entry.job)) { const img = node("img"); img.src = `./assets/jobs/${encodeURIComponent(entry.job)}.png`; img.alt = ""; avatar.append(img); }
       const names = node("div",undefined,"meter-sharing-names"), nameLine = node("div",undefined,"meter-sharing-name-line");
-      nameLine.append(node("h3",entry.characterName)); const creator = creatorLink(entry); if (creator) nameLine.append(creator);
-      names.append(nameLine,node("p",`${format.jobName?.(entry.job) || text("unknown")} · ${entry.region === "WW" ? "Global" : entry.region} · ${serverInfo(entry).label}`));
-      info.append(avatar,names,likeButton(entry));
+      nameLine.append(node("h3",entry.characterName));
+      names.append(nameLine,node("p",serverInfo(entry).label));
+      if (avatar.firstChild) info.append(avatar);
+      info.append(names,likeButton(entry));
       const footer = node("footer"); const date = node("time",`${sceneLabels.updated} ${new Date(entry.updatedAt*1000).toLocaleDateString(state.locale)}`); date.dateTime = new Date(entry.updatedAt*1000).toISOString();
-      footer.append(date,button(text("open"),() => open(entry,preview),"meter-sharing-open"));
+      footer.append(date);
+      const creator = creatorLink(entry); if (creator) footer.append(creator);
+      footer.append(button(text("open"),() => open(entry,preview),"meter-sharing-open"));
       card.append(sceneTabs,preview,info,footer); grid.append(card);
       images.push({card,entry,placeholder,show(data) { loaded = data; return paintScene(); }});
     }

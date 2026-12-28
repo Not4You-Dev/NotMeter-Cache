@@ -1,7 +1,11 @@
 (() => {
   "use strict";
   const locales = ["ko","en","zh-TW","ja-JP","de-DE","fr-FR","es-ES","pt-BR","ru-RU","vi"];
-  const pvpPhrases = {
+  const previewPhrases = {
+    "전투 중": ["전투 중","In combat","戰鬥中","戦闘中","Im Kampf","En combat","En combate","Em combate","В бою","Đang chiến đấu"],
+    "이른새벽": ["이른새벽","Dawn","拂曉","夜明け","Morgenrot","Aurore","Alba","Aurora","Рассвет","Bình Minh"],
+    "다래": ["다래","Darae","達萊","ダレ","Darae","Darae","Darae","Darae","Дарэ","Darae"],
+    "여름밤": ["여름밤","Summer Night","夏夜","夏の夜","Sommernacht","Nuit d’été","Noche de verano","Noite de verão","Летняя ночь","Đêm hè"],
     "[ 총사령관 ]": ["[ 총사령관 ]","[ Supreme Commander ]","[ 總司令官 ]","[ Supreme Commander ]","[ Supreme Commander ]","[ Supreme Commander ]","[ Supreme Commander ]","[ Supreme Commander ]","[ Supreme Commander ]","[ Supreme Commander ]"],
     "[ 1성장교 ]": ["[ 1성장교 ]","[ 1-Star Officer ]","[ 1星軍官 ]","[ 1-Star Officer ]","[ 1-Star Officer ]","[ 1-Star Officer ]","[ 1-Star Officer ]","[ 1-Star Officer ]","[ 1-Star Officer ]","[ 1-Star Officer ]"],
     "[ 훈련병 ]": ["[ 훈련병 ]","[ Trainee ]","[ 訓練兵 ]","[ Trainee ]","[ Trainee ]","[ Trainee ]","[ Trainee ]","[ Trainee ]","[ Trainee ]","[ Trainee ]"],
@@ -35,7 +39,7 @@
     if (!catalog || typeof source !== "string" || source.length > 128) return source;
     if (index === 0) return source;
     if (source === '치명(제외)') return globalThis.NotMeterCriticalAnalysisData?.copy[locales[index]]?.endLabel || source;
-    const direct = catalog.phrases[source]?.[index] || pvpPhrases[source]?.[index];
+    const direct = catalog.phrases[source]?.[index] || previewPhrases[source]?.[index];
     if (direct) return direct;
     const rage = source.match(/^분노 ([\d,]+) 이하$/), current = source.match(/^현재 ([\d,]+)$/);
     const template = catalog.templates?.[rage ? "rageThreshold" : current ? "rageCurrent" : ""]?.[index];
@@ -52,7 +56,7 @@
     const suffix = source.match(/^([\d.,KMBT]+)\/초$/);
     if (suffix) return suffix[1] + catalog.perSecond[index];
     const prefix = source.match(/^(.*?[가-힣])([\s\d:.,%+\-/KMBT].*)$/);
-    const label = prefix && (catalog.phrases[prefix[1]]?.[index] || pvpPhrases[prefix[1]]?.[index]);
+    const label = prefix && (catalog.phrases[prefix[1]]?.[index] || previewPhrases[prefix[1]]?.[index]);
     if (label) return label + prefix[2];
     return source;
   }

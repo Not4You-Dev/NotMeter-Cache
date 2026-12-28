@@ -80,7 +80,7 @@
 .character-settings-dialog .character-settings-stage { height: max(240px,calc(90dvh - 260px)); }
 @media(max-width:600px) { .character-settings-tools { gap: 5px; padding: 8px; } .character-settings-tools button { padding: 8px 10px; } .character-settings-stage { height: 340px; padding: 0; } .character-settings-dialog { margin: auto; padding: 12px; } .character-settings-dialog .character-settings-stage { height: max(240px,calc(90dvh - 320px)); } }
 
-/* Character search uses a three-scene gallery. Meter sharing keeps the single-scene viewer. */
+/* Shared viewer, import dialog and original scene gallery. */
 .ct-settings svg, .character-settings-gallery .ct-dialog svg {
   fill: none;
   stroke: currentColor;

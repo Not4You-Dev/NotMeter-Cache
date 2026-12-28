@@ -1261,6 +1261,8 @@
       { key: "arcana", label: copy.arcana, content: renderArcana(arcana, itemDetails) },
       ...(globalThis.NotMeterCharacterSettings ? [{ key: "notmeter-settings", label: globalThis.NotMeterCharacterSettings.copy(state.locale).title,
         content: globalThis.NotMeterCharacterSettings.create({ locale: state.locale, gallery: true,
+          owner: { name: profile?.characterName, job: canonicalJobName(profile?.className),
+            server: currentOfficialRegion() === "ww" ? globalServerName(profile) : characterServerName(profile) },
           identity: globalThis.NotMeterCharacterBuilds.identity(data?.info?.profile, new URLSearchParams(window.location.search), currentOfficialRegion()) }) }] : []),
     ];
     content.replaceChildren();
