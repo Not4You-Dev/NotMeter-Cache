@@ -216,6 +216,7 @@
       up: '<path d="m6 15 6-6 6 6"/>',
       down: '<path d="m6 9 6 6 6-6"/>',
       right: '<path d="m9 6 6 6-6 6"/>',
+      tiles: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
       boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16"/>',
       plus: '<path d="M5 12h14M12 5v14"/>',
     };
@@ -282,7 +283,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-character-finder">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-region-rail">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
@@ -1576,14 +1577,68 @@
     return globalThis.NotMeterFieldBossServer.servers(key, locale);
   }
 
-  function filterSearchServers() {
-    const query = $(".hs-sv-head input").value.trim().toLocaleLowerCase();
-    const servers = [...root.querySelectorAll(".hs-sv-grid button")];
-    for (const server of servers) {
-      const names = server.dataset.serverAliases.split("|");
-      server.hidden = ![server.textContent, ...names].some(name => name.toLocaleLowerCase().includes(query));
+  function serverTerm(value) {
+    return value.normalize("NFD").replace(/[\p{M}\s]/gu, "").normalize("NFC").toLowerCase();
+  }
+
+  function serverKeywords(server) {
+    const terms = new Set();
+    for (const name of [server.name, ...server.aliases]) {
+      if (!name) continue;
+      const term = serverTerm(name);
+      terms.add(term);
+      terms.add(term.replace(/[가-힣]/g, char => "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((char.charCodeAt(0) - 0xac00) / 588)]));
     }
-    $(".hs-empty").hidden = servers.some(server => !server.hidden);
+    return [...terms].join("|");
+  }
+
+  function filterSearchServers() {
+    const input = $(".hs-sv-head input");
+    const query = serverTerm(input.value);
+    const grid = $(".hs-sv-grid");
+    let matches = 0;
+    for (const server of grid.children) {
+      server.hidden = Boolean(query) && !server.dataset.serverAliases.split("|").some(term => term.includes(query));
+      server.tabIndex = -1;
+      if (!server.hidden) matches++;
+    }
+    $(".hs-sv-clear").hidden = !input.value;
+    $(".hs-empty").hidden = matches > 0;
+    grid.hidden = !matches;
+    grid.scrollTop = 0;
+    const selected = grid.querySelector(".on:not([hidden])");
+    const first = selected || grid.querySelector("button:not([hidden])");
+    if (first) first.tabIndex = 0;
+    if (!query && selected) grid.scrollTop = selected.offsetTop - (grid.clientHeight - selected.offsetHeight) / 2;
+  }
+
+  function onServerKey(event) {
+    const active = event.target;
+    const input = $(".hs-sv-head input");
+    const grid = $(".hs-sv-grid");
+    if (active !== input && !grid.contains(active)) return;
+    if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Enter" && active === input) {
+      event.preventDefault();
+      const query = serverTerm(input.value);
+      if (!query) return;
+      const visible = [...grid.querySelectorAll("button:not([hidden])")];
+      const exact = visible.filter(item => serverTerm(item.textContent) === query);
+      if (visible.length === 1) visible[0].click();
+      else if (exact.length === 1) exact[0].click();
+      else visible[0]?.focus();
+      return;
+    }
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    if (active === input && ["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const entries = [...grid.querySelectorAll("button:not([hidden])")];
+    if (!entries.length) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const step = { ArrowUp: -columns, ArrowDown: columns, ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    const next = active === input ? (step < 0 ? entries.length - 1 : 0) : entries.indexOf(active) + step;
+    if (next < 0) return input.focus({ preventScroll: true });
+    entries[Math.min(next, entries.length - 1)].focus();
   }
 
   function renderScope() {
@@ -1591,14 +1646,29 @@
     const region = regions.find(item => item.checked);
     if (!region) return;
     const scope = $(".hs-scope");
-    if (!scope.firstElementChild) scope.innerHTML = `<button class="hs-scope-btn" type="button" data-action="scope">
-      <b></b><span class="hs-dot"></span><span class="hs-selected-server"></span><span class="caret"></span>${panoramaIcon("down")}</button>
-      <div class="hs-pop" hidden><div class="hs-pop-head"><span></span><div class="hd-region"></div></div>
-      <div class="hd-region hs-global-worlds"></div>
-      <button class="hs-all" type="button" data-action="search-server" data-value="">
-        <span class="hs-all-ic"><i></i><i></i><i></i><i></i></span><span><b></b><small></small></span></button>
-      <div class="hs-sv-head"><span></span><input type="search"></div>
-      <div class="hs-sv-grid"></div><span class="hs-empty" hidden></span></div>`;
+    if (!scope.firstElementChild) {
+      scope.innerHTML = `<button class="hs-scope-btn" type="button" data-action="scope" aria-controls="hs-servers">
+        <b></b>${filterIcon("right")}<span class="hs-selected-server"></span>${filterIcon("down")}</button>
+        <div class="hs-pop" id="hs-servers" hidden>
+          <div class="hs-regions" role="group"></div>
+          <div class="hs-servers">
+            <div class="hs-sv-head">
+              <div class="hs-sv-find">${panoramaIcon("search")}<input type="search" spellcheck="false" aria-controls="hs-server-list">
+                <button class="hs-sv-clear x" type="button" data-action="clear-server" hidden></button>
+              </div>
+              <button class="hs-all" type="button" data-action="search-server" data-value="">${filterIcon("tiles")}${filterIcon("check")}<b></b></button>
+            </div>
+            <div class="hs-sv-grid" id="hs-server-list" role="group"></div>
+            <span class="hs-empty" role="status" hidden></span>
+          </div>
+        </div>`;
+      $(".hs-pop").addEventListener("keydown", onServerKey);
+      $(".hs-sv-grid").addEventListener("focusin", event => {
+        const previous = $(".hs-sv-grid button[tabindex='0']");
+        if (previous) previous.tabIndex = -1;
+        event.target.tabIndex = 0;
+      });
+    }
     const servers = searchServers(region.key);
     const all = label("전체 서버", "All servers");
     const serverName = servers.find(server => String(server.id) === searchServer)?.name || all;
@@ -1611,28 +1681,28 @@
     const popup = $(".hs-pop");
     popup.hidden = !scopeOpen;
     if (!scopeOpen) return;
-    const primary = regions.filter(item => !item.global).concat({ key: "global", label: label("글로벌", "Global") });
-    const worlds = regions.filter(item => item.global);
-    const primaryTabs = $(".hs-pop-head .hd-region");
-    const worldTabs = $(".hs-global-worlds");
-    $(".hs-pop-head > span").textContent = label("지역", "Region");
-    setMarkup(primaryTabs, primary.map(item => button("search-region", item.key, esc(item.label))).join(""));
-    setMarkup(worldTabs, worlds.map(item => button("search-world", item.key, esc(item.label))).join(""));
-    worldTabs.hidden = !region.global;
-    updateChoices(primaryTabs, [{ value: region.global ? "global" : region.key, active: true }], "search-region");
-    updateChoices(worldTabs, [{ value: region.key, active: true }], "search-world");
+    const rail = $(".hs-regions");
+    const choice = item => button("search-region", item.key, `<span>${esc(item.label)}</span>${filterIcon("check")}`);
+    rail.setAttribute("aria-label", label("지역", "Region"));
+    setMarkup(rail, regions.filter(item => !item.global).map(choice).join("") +
+      `<div class="hs-region-label">${esc(label("글로벌", "Global"))}</div>` +
+      regions.filter(item => item.global).map(choice).join(""));
+    updateChoices(rail, [{ value: region.key, active: true }], "search-region");
     const allServers = $(".hs-all");
     allServers.querySelector("b").textContent = all;
-    allServers.querySelector("small").textContent = region.label;
-    $(".hs-sv-head > span").textContent = label("특정 서버", "Specific server");
     const query = $(".hs-sv-head input");
-    query.placeholder = label("서버 찾기", "Find a server");
+    query.placeholder = label("서버명 · 초성 검색", "Find a server");
     query.setAttribute("aria-label", query.placeholder);
-    $(".hs-empty").textContent = label("일치하는 서버 없음", "No matching servers");
-    setMarkup($(".hs-sv-grid"), servers.map(server => button("search-server", server.id, esc(server.name), false,
-      `data-server-aliases="${esc(server.aliases.filter(Boolean).join("|"))}"`)).join(""));
+    $(".hs-sv-clear").setAttribute("aria-label", $(".hs-clear").getAttribute("aria-label"));
+    $(".hs-empty").textContent = label("일치하는 서버가 없습니다", "No matching servers");
+    const grid = $(".hs-sv-grid");
+    grid.setAttribute("aria-label", label("특정 서버", "Specific server"));
+    const changed = setMarkup(grid, servers.map(server => button("search-server", server.id,
+      `<span>${esc(server.name)}</span>${filterIcon("check")}`, false,
+      `data-server-aliases="${esc(serverKeywords(server))}"`)).join(""));
+    const previous = popup.querySelector('[data-action="search-server"].on')?.dataset.value;
     updateChoices(popup, [{ value: searchServer, active: true }], "search-server");
-    filterSearchServers();
+    if (changed || previous !== searchServer) filterSearchServers();
   }
 
   function applySearchScope(region, server = "") {
@@ -1676,6 +1746,7 @@
 
   function submitSearch(event) {
     event.preventDefault();
+    if (scopeOpen) return;
     const query = $(".hs-input").value.trim();
     if (!query) return;
     if (standalone) {
@@ -1875,25 +1946,26 @@
       source("character-search-popover").hidden = true;
       renderScope();
       if (scopeOpen) {
-        $(".hs-sv-head input").value = "";
+        const query = $(".hs-sv-head input");
+        query.value = "";
         filterSearchServers();
+        if (matchMedia("(pointer: fine)").matches) query.focus({ preventScroll: true });
       }
       renderSearchSuggestions();
     },
-    "search-region"(value) {
-      const regions = searchRegions();
-      const region = value === "global"
-        ? regions.find(item => item.global && item.checked) ||
-          regions.find(item => item.key === globalThis.NotMeterCharacter.homepageWorld()) ||
-          regions.find(item => item.global)
-        : regions.find(item => item.key === value);
-      if (region) actions["search-world"](region.key);
+    "clear-server"() {
+      const query = $(".hs-sv-head input");
+      query.value = "";
+      filterSearchServers();
+      query.focus({ preventScroll: true });
     },
-    "search-world"(value) {
+    "search-region"(value) {
       const region = searchRegions().find(item => item.key === value);
-      if (!region) return;
+      if (!region || region.checked) return;
       $(".hs-sv-head input").value = "";
       applySearchScope(region);
+      filterSearchServers();
+      if (matchMedia("(pointer: fine)").matches) $(".hs-sv-head input").focus({ preventScroll: true });
     },
     "search-server"(value) {
       const region = searchScope();
@@ -2121,7 +2193,8 @@
       if (menuOpen) actions["close-menu"]();
       if (inSearch) {
         event.preventDefault();
-        root.activeElement?.blur();
+        if (scopeOpen) $(".hs-scope-btn").focus({ preventScroll: true });
+        else root.activeElement?.blur();
       }
       closeTransient();
     }
