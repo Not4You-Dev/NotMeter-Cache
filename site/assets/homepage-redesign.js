@@ -265,7 +265,7 @@
   root.innerHTML = `
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-motion">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -411,6 +411,22 @@
       esc(language.name) + (langOpen && locale === language.code ? '<span class="lang-check"></span>' : ""), locale === language.code)).join("");
   }
 
+  const navRow = $(".hd-row2 .hd-in");
+  const navObserver = new ResizeObserver(() => {
+    const links = [...host.querySelectorAll('[slot^="navigation-desktop-"] .nv')];
+    const style = getComputedStyle(navRow);
+    const width = navRow.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const sizes = links.map(link => link.getBoundingClientRect().width);
+    const fits = columns => {
+      const widths = Array(columns).fill(0);
+      sizes.forEach((size, i) => widths[i % columns] = Math.max(widths[i % columns], size));
+      return widths.reduce((sum, size) => sum + size, (columns - 1) * 12) <= width - 1;
+    };
+    const narrow = matchMedia("(min-width: 861px)").matches && sizes.length && !fits(sizes.length);
+    navRow.classList.toggle("split", narrow && fits(5));
+    navRow.classList.toggle("wrap", narrow && !fits(5));
+  });
+
   function renderHeader() {
     const current = availableLanguages().find(language => language.code === locale);
     $(".hd-rank-region").hidden = !hasRankingScope();
@@ -423,8 +439,13 @@
     $(".nv-all").setAttribute("aria-label", words()[9]);
     $(".hd-burger").setAttribute("aria-label", words()[9]);
     $(".hd-download").innerHTML = download(ranking);
-    $(".hd-row2 .hd-in").innerHTML = menu.map((group, index) => `<div class="nv-group" role="group" aria-label="${esc(menuGroup(group))}">
+    navRow.innerHTML = menu.map((group, index) => `<div class="nv-group" role="group" aria-label="${esc(menuGroup(group))}">
       <div class="nv-items">${navigationSlot("desktop-" + index, group[2].filter(route => route.key !== "boss-resistance").map(route => navLink(route, "nv")).join(""))}</div></div>`).join("");
+    navObserver.disconnect();
+    if (ranking) {
+      navObserver.observe(navRow);
+      host.querySelectorAll('[slot^="navigation-desktop-"] .nv').forEach(link => navObserver.observe(link));
+    }
     $(".mtabs").innerHTML = navigationSlot("mobile", ["ranking", "class-top10", "field-boss", "setup-guide"].map((key, index) => {
       const route = routes.find(item => item.key === key);
       const text = [label("랭킹", "Rankings"), "TOP 10", navLabel(route), label("세팅", "Builds")][index];
@@ -511,14 +532,31 @@
     "global-arkanis-4": "Arkanis", "global-training-dummy-60s": "LegionHideout",
   };
 
-  function renderArtwork(map, solo) {
+  const panoramaMap = key => /^(?:global-)?nightmare-/.test(key) ? "BossChallenge" : panoramaMaps[key];
+  const panoramaPath = map => "./assets/ranking-maps/" + map + ".webp";
+
+  function warmArtwork(rail) {
+    if (navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType)) return;
+    const maps = new Set(rail.map(item => panoramaMap(item.key)));
+    maps.delete($(".hero-art img")?.dataset.map);
+    for (const map of maps) {
+      if (!map) continue;
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = panoramaPath(map);
+    }
+  }
+
+  function renderArtwork(map, solo, index) {
     const scene = $(".hero-scene");
     const current = scene.querySelector(".hero-art");
     if (!map) {
       scene.replaceChildren();
       return;
     }
+    const direction = index < Number(current?.dataset.index) ? -1 : 1;
     if (current?.firstElementChild.dataset.map === map) {
+      current.dataset.index = index;
       current.firstElementChild.classList.toggle("solo", solo);
       return;
     }
@@ -527,42 +565,27 @@
     image.draggable = false;
     image.dataset.map = map;
     image.classList.toggle("solo", solo);
-    image.src = "./assets/ranking-maps/" + map + ".webp";
+    image.src = panoramaPath(map);
     const layer = document.createElement("div");
     layer.className = "hero-art";
+    layer.dataset.index = index;
     layer.append(image);
-    if (!current || !pageMotion.matches || document.hidden) {
-      scene.replaceChildren(layer);
-      return;
-    }
-    const previous = !current.style.opacity && current.firstElementChild.naturalWidth ? current : scene.querySelector(".hero-previous");
-    if (!previous) {
-      scene.replaceChildren(layer);
-      return;
-    }
-    previous.getAnimations().forEach(animation => animation.cancel());
-    previous.className = "hero-previous";
-    layer.style.opacity = "0";
-    scene.replaceChildren(previous, layer);
-    image.decode().then(() => {
-      if (layer !== scene.lastElementChild) return;
-      layer.style.opacity = "";
-      if (!pageMotion.matches || document.hidden) {
-        previous.remove();
-        return;
-      }
-      const fade = layer.animate([{ opacity: 0, transform: "scale(1.065)" }, { opacity: 1, transform: "scale(1)" }],
-        { duration: 320, easing: "cubic-bezier(.22,.68,.28,1)" });
-      fade.onfinish = () => previous.remove();
-    }, () => {
-      if (layer === scene.lastElementChild) scene.replaceChildren();
-    });
+    scene.replaceChildren(layer);
+    if (!current || !pageMotion.matches || document.hidden) return;
+    const slide = () => {
+      if (!layer.isConnected || !pageMotion.matches || document.hidden) return;
+      layer.animate([
+        { transform: "translateX(" + direction * 7 + "%) scale(1.14)" },
+        { transform: "translateX(0) scale(1)" },
+      ], { duration: 360, easing: "cubic-bezier(.2,.76,.24,1)" });
+    };
+    if (image.complete && image.naturalWidth) slide();
+    else image.addEventListener("load", slide, { once: true });
   }
 
-  function renderPanorama(dungeon) {
+  function renderPanorama(dungeon, index) {
     const key = dungeon?.key || "";
-    const map = /^(?:global-)?nightmare-/.test(key) ? "BossChallenge" : panoramaMaps[key];
-    renderArtwork(map, key === "arcanis-solo");
+    renderArtwork(panoramaMap(key), key === "arcanis-solo", index);
     const detail = dungeon?.diff || dungeon?.selectedDiff;
     const description = label("보스와 직업, 25K CP 구간별로 DPS를 비교합니다.\n상위 10%·25% 기준선과 개인 최고 기록 TOP 20을 확인하세요.",
       "Compare class percentiles and the top 20 personal bests by dungeon, boss and combat power.");
@@ -666,11 +689,12 @@
     const indicator = dungeonRail.querySelector(".dg-accent");
     const moving = indicator && currentDungeon && previousTab?.dataset.value !== currentDungeon.key && pageMotion.matches && !document.hidden;
     const start = moving && indicator.getBoundingClientRect();
-    setMarkup(dungeonRail, rail.map(dungeon => `<button class="dg" type="button"
+    const rebuilt = setMarkup(dungeonRail, rail.map(dungeon => `<button class="dg" type="button"
       role="tab" data-action="dungeon" data-value="${esc(dungeon.key)}">
       <span class="dg-name">${esc(dungeon.text)}</span>
       <span class="dg-diff">${esc(dungeon.diff)}</span>${dungeon.tag ? '<span class="dg-tag">' + esc(dungeon.tag) + '</span>' : ""}</button>`).join("") +
       (rail.length ? '<span class="dg-accent" aria-hidden="true"></span>' : ""));
+    if (rebuilt && rail.length) warmArtwork(rail);
     updateChoices(dungeonRail, rail.map(dungeon => ({ value: dungeon.key, active: dungeon.active })), "dungeon");
     if (currentDungeon && previousTab?.dataset.value !== currentDungeon.key) {
       const tab = dungeonRail.querySelector(".on");
@@ -1068,7 +1092,7 @@
     const cpFocused = active?.classList.contains("cp-input");
     const dungeons = dungeonOptions();
     const dungeon = dungeons.find(item => item.active);
-    renderPanorama(dungeon);
+    renderPanorama(dungeon, dungeons.indexOf(dungeon));
     const bossOptions = bosses();
     const currentBoss = bossOptions.find(item => item.active)?.name || tr("allBosses");
     renderFilters(dungeons, bossOptions, dungeon);

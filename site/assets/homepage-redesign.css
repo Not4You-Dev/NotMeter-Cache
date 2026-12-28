@@ -265,7 +265,7 @@ body.notmeter-shared-shell .guide-option {
 body.notmeter-homepage #homepage-redesign > .nm-navigation-links {
   .nm-logo { gap: 8px; font-size: 20px; font-weight: 840; letter-spacing: -.039em; color: #f0f2f6; line-height: 1; }
   .nm-logo img { content: url("./notmeter-mark.svg"); width: 31px; height: 31px; background: #1b222c; border-radius: 9px; padding: 1px; }
-  .nv { gap: 7px; height: 100%; padding: 0; font: 600 14px/1.45 var(--sans); letter-spacing: -.016em; background: none; }
+  .nv { gap: 7px; height: var(--nav-height); flex: none; padding: 0; font: 600 14px/1.45 var(--sans); letter-spacing: -.016em; background: none; }
   .nv:hover, .nv.on { color: white; }
   .nv.on { font-weight: 740; box-shadow: none; text-shadow: none; }
   .nv.on::after { bottom: 0; left: 0; right: 0; border-radius: 0; }
@@ -280,6 +280,11 @@ body.notmeter-homepage #homepage-redesign > .nm-navigation-links {
     .nv.on .panorama-icon { display: none; }
     .nm-logo { font-size: 18px; }
     .nm-logo img { width: 28px; height: 28px; }
+  }
+  @media (max-width: 860px) {
+    .nv { min-height: var(--nav-height); height: auto; justify-content: center; scroll-snap-align: start; white-space: normal; text-align: center; line-height: 1.2; padding: 4px 3px; }
+    .nv span { text-wrap: balance; overflow-wrap: anywhere; word-break: keep-all; }
+    .nv-live { flex: none; }
   }
   @media (max-width: 480px) {
     .nm-logo { font-size: 17px; gap: 5px; }

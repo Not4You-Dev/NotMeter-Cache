@@ -84,9 +84,8 @@
     notice.append(inquiry);
 
     function fitPanel() {
-      const height = Math.floor(root.getBoundingClientRect().top) - 16;
-      panel.style.maxHeight = Math.min(520, Math.max(0, height)) + "px";
-      panel.classList.toggle("compact", height < 190);
+      const height = window.innerHeight - Math.ceil(root.getBoundingClientRect().bottom) - 16;
+      panel.style.maxHeight = Math.min(520, Math.max(220, height)) + "px";
     }
 
     function close(restore = false) {
