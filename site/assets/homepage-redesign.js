@@ -282,7 +282,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-character-finder">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
@@ -302,6 +302,7 @@
             <div class="hs-scope"></div><span class="glass"></span>${standalone ? "" : panoramaIcon("search")}
             <input class="hs-input" type="search" maxlength="20" spellcheck="false">
             <kbd class="hs-shortcut">/</kbd>
+            <button type="button" class="hs-clear x" data-action="clear-search" hidden></button>
             <div class="hs-drop" hidden><div class="hs-suggestions"></div><slot name="character-results"></slot></div>
           </form>
           <span class="hd-sp"></span>
@@ -476,6 +477,7 @@
     }).join("")) + `<button type="button" data-action="menu">${gridIcon}<span>${esc(label("전체", "All"))}</span></button>`;
     $(".hs-input").placeholder = label("캐릭터 이름 검색", "Search character name");
     $(".hs-input").setAttribute("aria-label", words()[8]);
+    $(".hs-clear").setAttribute("aria-label", locale === "zh-TW" ? "清除搜尋" : label("검색어 지우기", "Clear search"));
     if (!standalone) renderScope();
     else $(".hs-scope").hidden = true;
     renderMenu();
@@ -1645,9 +1647,10 @@
 
   function renderSearchSuggestions() {
     const query = $(".hs-input").value.trim();
+    $(".hs-clear").hidden = !query;
+    $(".hs-shortcut").hidden = Boolean(query);
     if (standalone) {
       $(".hs-drop").hidden = true;
-      $(".hs-shortcut").hidden = Boolean(query);
       return;
     }
     const scope = searchScope();
@@ -1669,7 +1672,6 @@
       `<div class="pal-hint">${esc(label("검색 범위", "Search scope"))} <b>${esc(where)}</b></div>`;
     $(".hs-drop").hidden = scopeOpen || (!searchSuggestion && source("character-search-popover").hidden);
     $(".hs-input").setAttribute("aria-expanded", String(!$(".hs-drop").hidden));
-    $(".hs-shortcut").hidden = searchSuggestion || Boolean(query);
   }
 
   function submitSearch(event) {
@@ -1860,6 +1862,12 @@
       try { await navigator.clipboard.writeText(url.href); } catch { return; }
       control.textContent = label("링크 복사됨 ✓", "Link copied ✓");
     },
+    "clear-search"() {
+      const input = $(".hs-input");
+      input.value = "";
+      if (root.activeElement === input) showSearchChoices();
+      else input.focus();
+    },
     scope() {
       scopeOpen = !scopeOpen;
       searchSuggestion = false;
@@ -2021,23 +2029,26 @@
     document.body.classList.remove("download-open");
   });
   root.addEventListener("submit", event => { if (event.target === $(".hs")) submitSearch(event); });
+  function showSearchChoices() {
+    if (!standalone) {
+      $(".hs").classList.add("focus");
+      searchSuggestion = true;
+      if (scopeOpen) {
+        scopeOpen = false;
+        renderScope();
+      }
+      globalThis.NotMeterCharacter.homepageRecent($(".hs-input").value.trim());
+    }
+    renderSearchSuggestions();
+    $(".hs-drop").scrollTop = 0;
+  }
+
   root.addEventListener("focusin", event => {
     if (!event.target.closest(".dist-sort")) showDistSort(false);
-    if (event.target !== $(".hs-input")) return;
-    $(".hs").classList.add("focus");
-    if (standalone) return;
-    searchSuggestion = true;
-    scopeOpen = false;
-    renderScope();
-    if (!event.target.value) globalThis.NotMeterCharacter.homepageRecent();
-    renderSearchSuggestions();
+    if (event.target === $(".hs-input")) showSearchChoices();
   });
   root.addEventListener("input", event => {
-    if (event.target === $(".hs-input")) {
-      searchSuggestion = true;
-      if (!standalone) source("character-search-popover").hidden = true;
-      renderSearchSuggestions();
-    }
+    if (event.target === $(".hs-input")) showSearchChoices();
     if (event.target.matches(".hs-sv-head input")) filterSearchServers();
   });
   root.addEventListener("focusout", event => {
@@ -2064,6 +2075,18 @@
   });
   document.addEventListener("keydown", event => {
     if (host.hidden || event.isComposing || $(".t20-map[open]")) return;
+    const inSearch = event.composedPath().includes($(".hs"));
+    if (inSearch && !$(".hs-drop").hidden && ["ArrowDown", "ArrowUp"].includes(event.key)) {
+      const rows = [...host.querySelectorAll("#character-search-popover:not([hidden]) .character-search-open")];
+      const index = rows.indexOf(document.activeElement);
+      if (rows.length && (index >= 0 || root.activeElement === $(".hs-input"))) {
+        event.preventDefault();
+        const next = event.key === "ArrowDown" ? (index + 1) % rows.length : (index < 1 ? rows.length - 1 : index - 1);
+        rows[next].focus({ preventScroll: true });
+        rows[next].scrollIntoView({ block: "nearest" });
+        return;
+      }
+    }
     const sortControl = root.activeElement?.closest(".dist-sort");
     if (sortControl && ["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
       event.preventDefault();
@@ -2096,6 +2119,10 @@
     }
     if (event.key === "Escape" && !$(".dl-overlay").open) {
       if (menuOpen) actions["close-menu"]();
+      if (inSearch) {
+        event.preventDefault();
+        root.activeElement?.blur();
+      }
       closeTransient();
     }
     if (event.key === "Enter" && root.activeElement?.matches(".cp-input")) {
@@ -2186,6 +2213,8 @@
         history.replaceState(history.state, "", location.pathname + location.search);
         if (query) {
           $(".hs-input").value = query;
+          $(".hs-clear").hidden = false;
+          $(".hs-shortcut").hidden = true;
           globalThis.NotMeterCharacter.homepageSearch(query);
         }
       }

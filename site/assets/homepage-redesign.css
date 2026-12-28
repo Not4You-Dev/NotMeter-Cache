@@ -58,7 +58,7 @@ body.notmeter-shared-shell #character-search-popover .character-search-popover-h
   border: 0;
   background: transparent;
 }
-body.notmeter-shared-shell #character-search-popover :is(.character-search-popover-head strong, .character-search-popover-head span, .character-search-group-head, .character-search-empty) {
+body.notmeter-shared-shell #character-search-popover :is(.character-search-popover-head strong, .character-search-popover-head span, .character-search-empty) {
   color: var(--fg-3);
   font-size: 11.5px;
   font-weight: 500;
@@ -67,83 +67,204 @@ body.notmeter-shared-shell #character-search-popover .character-search-popover-h
   flex-wrap: wrap;
   gap: 6px 12px;
 }
+body.notmeter-shared-shell #character-search-popover .character-search-popover-head:has(.character-search-race-filters[hidden]) {
+  display: none;
+}
 body.notmeter-shared-shell #character-search-results {
+  container: finder / inline-size;
+  --finder-line: #29333f;
+  --finder-muted: #9cabbc;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: 0;
   max-height: none;
   overflow: visible;
-  padding: 6px 8px 12px;
+  padding: 5px 0 7px;
+  font: 550 14px/1.25 var(--sans);
+  letter-spacing: -.16px;
+  font-variant-numeric: tabular-nums;
 }
-body.notmeter-shared-shell #character-search-popover .character-search-group-head {
-  padding: 4px 12px;
-  border: 0;
-  background: transparent;
+body.notmeter-shared-shell #character-search-results .character-search-group-head {
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 15px;
+  color: #bec9d7;
 }
-body.notmeter-shared-shell #character-search-popover :is(.character-search-group-head strong, .character-search-group-head span) {
+body.notmeter-shared-shell #character-search-results .character-search-row + .character-search-group-head {
+  margin-top: 7px;
+  border-top: 1px solid var(--finder-line);
+  padding-top: 5px;
+  min-height: 42px;
+}
+body.notmeter-shared-shell #character-search-results .character-search-group-head strong {
+  font: 690 13px var(--sans);
   color: inherit;
-  font: inherit;
 }
-body.notmeter-shared-shell #character-search-popover .character-search-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px;
-  min-height: 0;
+body.notmeter-shared-shell #character-search-results .character-search-group-head span {
+  color: #899bb1;
+  font: 650 12px var(--sans);
+}
+body.notmeter-shared-shell #character-search-results .character-search-row {
+  --avatar: 32px;
+  --inset: 15px;
+  --column-gap: 11px;
+  --job-width: 70px;
+  --action-width: 29px;
+  --cp-width: 70px;
+  --cp-margin: 12px;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) calc(2 * var(--action-width));
+  gap: 0;
+  min-height: 56px;
+  padding: 0 9px 0 var(--inset);
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
 }
-body.notmeter-shared-shell #character-search-popover .character-search-row:is(:hover, :focus-within) {
+body.notmeter-shared-shell #character-search-results .character-search-row + .character-search-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 15px auto calc(var(--inset) + var(--avatar) + var(--column-gap));
+  height: 1px;
+  background: rgb(255 255 255 / .048);
+  pointer-events: none;
+}
+body.notmeter-shared-shell #character-search-results .character-search-row:is(:hover, :focus-within) { background: #1c2836; }
+body.notmeter-shared-shell #character-search-results .character-search-open {
+  grid-template-columns: var(--avatar) minmax(0, 1fr) var(--job-width) var(--cp-width);
+  gap: var(--column-gap);
+  min-height: 56px;
+  padding: 0 var(--cp-margin) 0 0;
+  color: #f2f5fa;
+  letter-spacing: inherit;
+}
+body.notmeter-shared-shell #character-search-results .character-search-avatar {
+  width: var(--avatar);
+  height: var(--avatar);
+  border: 0;
+  border-radius: 25%;
   background: var(--panel-2);
 }
-body.notmeter-shared-shell #character-search-popover .character-search-open {
-  grid-template-columns: 26px minmax(0, 1fr) auto;
-  gap: 12px;
-  min-height: 0;
-  padding: 9px 0 9px 12px;
-  color: var(--fg);
+body.notmeter-shared-shell #character-search-results .character-search-name-line > strong {
+  color: #f2f5fa;
+  font-size: 15px;
+  font-weight: 740;
+  letter-spacing: -.2px;
 }
-body.notmeter-shared-shell #character-search-popover .character-search-avatar {
-  width: 26px;
-  height: 26px;
+body.notmeter-shared-shell #character-search-results .character-search-meta { color: var(--finder-muted); font-weight: 520; }
+body.notmeter-shared-shell #character-search-results .character-search-job {
+  display: flex;
+  min-width: 0;
+  gap: 5px;
+  color: #c6d1df;
+  font-size: 12.5px;
+  font-weight: 610;
+}
+body.notmeter-shared-shell #character-search-results .character-search-job span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.notmeter-shared-shell #character-search-results .character-search-job img { width: 19px; height: 19px; flex: none; }
+body.notmeter-shared-shell #character-search-results .character-search-cp {
+  gap: 5px;
+  justify-self: end;
+  color: #71dce8;
+  font: 730 14px/18px var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.1px;
+  background: none;
   border: 0;
-  border-radius: 7px;
-  background: var(--accent-soft);
+  padding: 0;
 }
-body.notmeter-shared-shell #character-search-popover :is(.character-search-meta, .character-search-job) {
-  color: var(--fg-3);
-  font-size: 12px;
+body.notmeter-shared-shell #character-search-results .character-search-cp img { width: 14px; height: 14px; flex: none; }
+body.notmeter-shared-shell #character-search-results .character-search-cp.is-pending {
+  font-size: 11.5px;
+  max-width: var(--cp-width);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 1.15;
 }
-body.notmeter-shared-shell #character-search-popover .character-search-job img {
-  width: 20px;
-  height: 20px;
+body.notmeter-shared-shell #character-search-results .character-search-actions { gap: 0; padding: 0; }
+body.notmeter-shared-shell #character-search-results .character-search-action {
+  width: var(--action-width);
+  height: 33px;
+  color: #79899d;
+  border: 0;
+  border-radius: 6px;
+  background: none;
 }
-body.notmeter-shared-shell #character-search-popover .character-search-cp span {
-  color: var(--cp);
+body.notmeter-shared-shell #character-search-results .character-ranking-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-body.notmeter-shared-shell #character-search-popover :is(.character-search-action, .character-search-race-filters button) {
+body.notmeter-shared-shell #character-search-results .character-ranking-icon-recent { color: #91a3ba; }
+body.notmeter-shared-shell #character-search-results .character-favorite-button svg { width: 17px; height: 17px; stroke-width: 1.6; }
+body.notmeter-shared-shell #character-search-results .character-recent-delete svg { width: 15px; height: 15px; stroke-width: 2.1; }
+body.notmeter-shared-shell #character-search-results .character-search-group-head .character-ranking-icon-favorite,
+body.notmeter-shared-shell #character-search-results .character-favorite-button[aria-pressed="true"] svg { color: #f8c263; fill: currentColor; }
+body.notmeter-shared-shell #character-search-results .character-favorite-button:is(:hover,:focus-visible) { color: var(--gold); background: #f3bf6215; }
+body.notmeter-shared-shell #character-search-results .character-recent-delete:is(:hover,:focus-visible) { color: var(--accent); background: #ff807015; }
+body.notmeter-shared-shell #character-search-results .character-search-undo {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #192330;
+  color: #c1ccda;
+  font-size: 13px;
+  border-top: 1px solid var(--finder-line);
+  padding-inline: 15px;
+}
+body.notmeter-shared-shell #character-search-results .character-search-undo button {
+  background: none;
+  border: 0;
+  color: #a2ccef;
+  font: 700 13px var(--sans);
+  cursor: pointer;
+  min-height: 36px;
+}
+body.notmeter-shared-shell #character-search-popover .character-search-race-filters button {
   border-color: var(--line);
   border-radius: 7px;
   background: var(--panel);
   color: var(--fg-2);
 }
-body.notmeter-shared-shell #character-search-popover .character-search-action:is(:hover, :focus-visible),
 body.notmeter-shared-shell #character-search-popover .character-search-race-filters button[aria-pressed="true"] {
   border-color: var(--line-2);
   background: var(--panel-2);
   color: var(--fg);
 }
-body.notmeter-shared-shell #character-search-popover .character-favorite-button[aria-pressed="true"] {
-  color: var(--gold);
+@container finder (max-width: 407px) {
+  body.notmeter-shared-shell #character-search-results .character-search-row {
+    --inset: 9px;
+    --column-gap: 6px;
+    --job-width: 58px;
+    --cp-width: 65px;
+    --cp-margin: 3px;
+    padding-right: 6px;
+  }
+  body.notmeter-shared-shell #character-search-results .character-search-job { font-size: 12px; }
+  body.notmeter-shared-shell #character-search-results .character-search-meta { font-size: 11.5px; }
+  body.notmeter-shared-shell #character-search-results .character-search-cp { font-size: 12.5px; gap: 4px; }
+  body.notmeter-shared-shell #character-search-results .character-search-cp.is-pending { font-size: 10.5px; }
 }
-@media (max-width: 420px) {
-  body.notmeter-shared-shell #character-search-popover .character-search-open {
-    grid-template-columns: 26px minmax(0, 1fr) 20px;
-    gap: 8px;
+@container finder (max-width: 343px) {
+  body.notmeter-shared-shell #character-search-results .character-search-row {
+    --inset: 7px;
+    --avatar: 25px;
+    --job-width: 22px;
+    padding-right: 4px;
   }
-  body.notmeter-shared-shell #character-search-popover .character-search-job {
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  body.notmeter-shared-shell #character-search-popover .character-search-job img { flex: none; }
+  body.notmeter-shared-shell #character-search-results .character-search-job span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  body.notmeter-shared-shell #character-search-results .character-search-meta { font-size: 11px; }
 }
 body.notmeter-shared-shell #legal-consent:not([hidden]) {
   display: inline;

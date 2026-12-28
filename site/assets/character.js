@@ -774,27 +774,33 @@
     elements["character-search-popover-title"].textContent = copy.saved;
     elements["character-search-status"].textContent = copy.recentGuide;
     setRaceFiltersVisible(false);
-    renderSavedRows();
+    const query = elements["character-search-popover"].slot === "character-results"
+      ? elements["character-search-input"].value.trim().toLocaleLowerCase() : "";
+    return renderSavedRows(query);
   }
 
-  function renderSavedRows() {
+  function renderSavedRows(query = "") {
     const container = elements["character-search-results"];
     container.replaceChildren();
     const region = searchOfficialRegion();
-    const favorites = readFavorites().filter(item => matchesSearchScope(item, region));
+    const matches = item => matchesSearchScope(item, region) &&
+      (!query || String(item.name || "").toLocaleLowerCase().includes(query));
+    const favorites = readFavorites().filter(matches);
     const favoriteKeys = new Set(favorites.map(characterKey));
-    const recent = readRecent().filter(item => matchesSearchScope(item, region) && !favoriteKeys.has(characterKey(item)));
+    const recent = readRecent().filter(item => matches(item) && !favoriteKeys.has(characterKey(item)));
     if (!favorites.length && !recent.length) {
-      renderMessage(currentCopy().noRecent);
-      return;
+      if (!query) renderMessage(currentCopy().noRecent);
+      return false;
     }
     appendSavedGroup(container, currentCopy().favorites, favorites, "favorite");
     appendSavedGroup(container, currentCopy().recent, recent, "recent");
+    return true;
   }
 
   function appendSavedGroup(container, title, rows, context) {
     if (!rows.length) return;
     const heading = node("div", "character-search-group-head");
+    if (elements["character-search-popover"].slot === "character-results") heading.append(characterRankingIcon(context));
     heading.append(textNode("strong", title), textNode("span", formatNumber(rows.length)));
     container.append(heading);
     for (const item of rows) container.append(createSearchRow(item, context));
@@ -845,33 +851,38 @@
   }
 
   function createSearchRow(item, context = "search") {
+    const shared = elements["character-search-popover"].slot === "character-results";
     const row = node("div", "character-search-row");
     const button = node("button", "character-search-open");
     button.type = "button";
     const avatar = node("span", "character-search-avatar");
-    avatar.append(createImage(item.profileImage, item.name));
+    avatar.append(createImage(item.profileImage || "./assets/notmeter-icon.png", ""));
     const identity = node("span", "character-search-name");
     const serverName = characterServerName(item) || String(item.serverId || "—");
     const nameLine = node("span", "character-search-name-line");
     nameLine.append(textNode("strong", item.name || "—"));
-    const cp = node("strong", "character-search-cp cp-badge");
+    const cp = node("strong", shared ? "character-search-cp" : "character-search-cp cp-badge");
     const hasCp = Number(item.combatPower) > 0;
+    if (!hasCp) cp.classList.add("is-pending");
     cp.title = hasCp ? `${formatNumber(item.combatPower)} CP` : currentCopy().sortingCp;
     cp.append(createImage("./assets/combat-power.png", ""),
       textNode("span", hasCp ? formatCompactCombatPower(item.combatPower) : currentCopy().cpPending));
-    nameLine.append(cp);
-    identity.append(nameLine, textNode("span",
-      `${serverName} - ${localizeOfficialText(item.raceName) || "—"}`, "character-search-meta"));
+    if (!shared) nameLine.append(cp);
+    const meta = textNode("span", `${serverName} · ${localizeOfficialText(item.raceName) || "—"}`, "character-search-meta");
+    identity.append(nameLine, meta);
     const job = node("span", "character-search-job");
-    job.append(createImage(jobIcon(item.className), ""),
-      document.createTextNode(localizeOfficialText(item.className) || "—"));
+    const jobName = localizeOfficialText(item.className) || "—";
+    job.append(createImage(jobIcon(item.className), ""), textNode("span", jobName));
+    button.title = [item.name, meta.textContent, jobName].join(" · ");
     button.append(avatar, identity, job);
+    if (shared) button.append(cp);
     button.addEventListener("click", () => openCharacter(item));
     const actions = node("span", "character-search-actions");
     const favorite = node("button", "character-search-action character-favorite-button");
-    const favoriteActive = isFavorite(item);
+    const favoriteActive = context === "search" ? isFavorite(item) : context === "favorite";
     favorite.type = "button";
-    favorite.textContent = favoriteActive ? "★" : "☆";
+    if (shared) favorite.append(characterRankingIcon("favorite"));
+    else favorite.textContent = favoriteActive ? "★" : "☆";
     favorite.title = favoriteActive ? currentCopy().removeFavorite : currentCopy().addFavorite;
     favorite.setAttribute("aria-label", favorite.title);
     favorite.setAttribute("aria-pressed", String(favoriteActive));
@@ -885,13 +896,15 @@
     if (context === "recent") {
       const remove = node("button", "character-search-action character-recent-delete");
       remove.type = "button";
-      remove.textContent = "×";
+      if (shared) remove.append(characterRankingIcon("close"));
+      else remove.textContent = "×";
       remove.title = currentCopy().deleteRecent;
       remove.setAttribute("aria-label", remove.title);
       remove.addEventListener("click", event => {
         event.stopPropagation();
-        removeRecent(item);
+        const position = removeRecent(item);
         renderRecent();
+        if (shared && position >= 0) showRecentUndo(item, position);
       });
       actions.append(remove);
     }
@@ -2028,6 +2041,8 @@
 
   function characterRankingIcon(key) {
     const paths = {
+      favorite: "m12 2.5 2.95 6.1 6.75.94-4.85 4.7 1.15 6.64L12 17.75l-6 3.13 1.15-6.64-4.85-4.7 6.75-.94z",
+      recent: "M3 11a9 9 0 1 1 2.35 7M3 5.2v5.9h5.9M12 7.3V12l3 1.8",
       detail: "m9 18 6-6-6-6",
       copy: "M8 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1",
       check: "m5 12 4.5 4.5L19 7",
@@ -4775,8 +4790,36 @@
 
   function removeRecent(item) {
     const key = characterKey(item);
-    const recent = readRecent().filter(entry => characterKey(entry) !== key);
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch { /* ignored */ }
+    const recent = readRecent();
+    const position = recent.findIndex(entry => characterKey(entry) === key);
+    if (position < 0) return -1;
+    recent.splice(position, 1);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch { return -1; }
+    return position;
+  }
+
+  function showRecentUndo(item, position) {
+    const bar = node("div", "character-search-undo");
+    bar.setAttribute("role", "status");
+    const labels = {
+      ko: ["삭제됨", "실행 취소"], en: ["Removed", "Undo"], "zh-TW": ["已移除", "復原"],
+      "ja-JP": ["削除済み", "元に戻す"], "de-DE": ["Entfernt", "Rückgängig"], "fr-FR": ["Supprimé", "Annuler"],
+      "es-ES": ["Eliminado", "Deshacer"], "pt-BR": ["Removido", "Desfazer"], "ru-RU": ["Удалено", "Отменить"],
+      vi: ["Đã xóa", "Hoàn tác"], "zh-CN": ["已移除", "撤销"],
+    };
+    const [removed, undo] = labels[state.locale] || labels.en;
+    const restore = textNode("button", undo);
+    restore.type = "button";
+    restore.addEventListener("click", () => {
+      const recent = readRecent();
+      if (!recent.some(entry => characterKey(entry) === characterKey(item)) && recent.length < RECENT_LIMIT) {
+        recent.splice(position, 0, savedCharacter(item));
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch { return; }
+      }
+      renderRecent();
+    });
+    bar.append(textNode("span", `${item.name} · ${removed}`), restore);
+    elements["character-search-results"].append(bar);
   }
 
   function saveRecent(item) {
@@ -5437,12 +5480,13 @@
       elements["character-search-input"].value = name;
       return search(name);
     },
-    homepageRecent() {
+    homepageRecent(query = "") {
       cancelSearch();
       state.searchKey = "";
       state.searchResults = [];
-      renderRecent();
-      setPopover(true);
+      elements["character-search-input"].value = query;
+      const matched = renderRecent();
+      setPopover(!query || matched);
     },
     homepageWorld: () => state.globalRegion,
     setHomepageScope(region, serverId) {
