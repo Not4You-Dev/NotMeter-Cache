@@ -81,7 +81,8 @@
   let selection;
   let renderedGlobalScope = "";
   let view = "table";
-  let expanded = false;
+  let rankPage = 0;
+  let distributionSort = "p10";
   let onlyBoss = 0;
   let scoreOrder = false;
   const scoreLabels = {
@@ -177,7 +178,7 @@
   }
   const compact = value => {
     if (!(value > 0)) return "—";
-    if (value >= 1000000) return Number((value / 1000000).toFixed(2)) + "M";
+    if (value >= 1000000) return (value / 1000000).toFixed(2) + "M";
     if (value >= 1000) return Number((value / 1000).toFixed(value >= 100000 ? 0 : value >= 10000 ? 1 : 2)) + "K";
     return String(Math.round(value));
   };
@@ -198,6 +199,15 @@
       chart: '<path d="M5 21v-8M12 21V3M19 21V9"/>',
       table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
       minus: '<path d="M5 12h14"/>',
+      sort: '<path d="M3 5h12M3 12h8M3 19h4m11-9v10m-4-4 4 4 4-4"/>',
+      descending: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
+      crown: '<path d="m3 6 5 5 4-8 4 8 5-5-2 12H5ZM5 21h14"/>',
+      profile: '<path d="M6 18 18 6H8m10 0v10"/>',
+      check: '<path d="m5 12 5 5L20 7"/>',
+      up: '<path d="m6 15 6-6 6 6"/>',
+      down: '<path d="m6 9 6 6 6-6"/>',
+      right: '<path d="m9 6 6 6-6 6"/>',
+      boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16"/>',
       plus: '<path d="M5 12h14M12 5v14"/>',
     };
     return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
@@ -266,6 +276,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-frostwind">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -328,13 +339,18 @@
           <div class="nm-view-mode"></div>
         </div>
         <div class="nm-reward-note" role="status" hidden>${filterIcon("info")}<span></span></div>
-        <div class="nm-bosses"></div>
+        <section class="nm-stage" hidden>
+          <div class="nm-stage-art" aria-hidden="true"></div>
+          <div class="nm-stage-title"></div>
+          <div class="nm-bosses"></div>
+        </section>
         <div class="nm-main">
           <div class="nm-main-col">
             <div class="nm-card"><div class="nm-card-head"></div><div class="nm-dist"></div></div>
-            <slot name="ranking-discord"></slot>
           </div>
           <aside class="nm-top20"></aside>
+          <button type="button" class="rank-top" data-action="rank-top"></button>
+          <slot name="ranking-discord"></slot>
           <span class="nm-boss-switch-status" role="status" hidden></span>
         </div>
         <div class="help"></div>
@@ -739,15 +755,95 @@
     const rewardNote = $(".nm-reward-note");
     rewardNote.hidden = !normalArkanis;
     if (normalArkanis) setMarkup(rewardNote.querySelector("span"), esc(normalRewardNotice[locale] || normalRewardNotice.en));
-    const bossRail = $(".nm-bosses");
-    setMarkup(bossRail, bossOptions.map(boss => `<button type="button" class="boss" data-action="boss"
-      data-value="${boss.index}">${boss.index ? '<span class="bn">' + pad(boss.order) + '</span>' : ""}${esc(boss.name)}</button>`).join("") + '<span class="note"></span>');
-    updateChoices(bossRail, bossOptions.map(boss => ({ value: boss.index, active: boss.active })), "boss");
-    const notice = bossRail.querySelector(".note");
+    renderStage(currentDungeon, bossOptions);
+    const notice = $(".nm-bosses .note");
     notice.hidden = normalArkanis && !cpError && !snapshot.boss;
     notice.textContent = cpError || (snapshot.boss
       ? [currentDungeon?.text, currentDungeon?.selectedDiff || currentDungeon?.diff].filter(Boolean).join(" · ")
       : label("‘전체 보스’ 순번은 랭커 혜택 기준이 아닙니다", "All-boss ranks do not count toward ranker benefits"));
+  }
+
+  const bossPortraits = {
+    "sorrow-snowfield": [2301142, 2301145],
+    "arcanis-party": [2300373, 2300369],
+    "arcanis-solo": [2300373, 2300369],
+    "frostwind-canyon-3": [2300739, 2300740, 2300738],
+    "nightmare-armael-10": [2980369],
+    "fire-temple-stages": [2350311, 2350312, 2350315],
+    "global-cradle-difficulty": [2311302, 2311303, 2311301],
+    "global-dramata-difficulty": [2310508, 2310507, 2310509],
+    "global-sunken-temple-stages": [2300002, 2300001, 2300000],
+    "global-fire-temple-hard": [2350311, 2350312, 2350315],
+    "global-rudra-difficulty": [2301006, 2301007, 2301014],
+    "global-bakron-hard": [2300580, 2300581, 2300582],
+    "global-nightmare-kaisinel-10": [2980139],
+    "deus-research-hard": [2300556, 2300555, 2300481],
+    "noiran-legacy-4": [2300446, 2300447, 2300445],
+    "fire-temple-trial": [2350311, 2350312, 2350315],
+    "fallen-deva-hard": [2301601, 2301602, 2301603],
+    "abyss-horn-4": [2300544, 2300545, 2300546],
+    "nightmare-atheron-10": [2980289],
+    "bakron-trial": [2300580, 2300581, 2300582],
+    "musphel-hard": [2301059, 2301060],
+  };
+  const briefBoss = name => locale === "ko" && name.length > 5 && !name.endsWith("페이즈") &&
+    !name.includes("크로메데") ? name.split(" ").at(-1) : name;
+  function renderStage(dungeon, choices) {
+    const stage = $(".nm-stage");
+    const map = panoramaMap(dungeon?.key);
+    const boss = choices.find(item => item.active && item.index > 0);
+    const art = boss && bossPortraits[dungeon?.key]?.[boss.order - 1];
+    const banner = $(".nm-stage-art");
+    const src = art ? "./assets/boss-art/" + art + ".webp" : map ? panoramaPath(map) : "";
+    if (banner.dataset.scene !== src || banner.dataset.map !== (map || "")) {
+      banner.dataset.scene = src;
+      banner.dataset.map = map || "";
+      banner.dataset.boss = art || "";
+      const full = art === 2300739 || art === 2300740;
+      banner.classList.toggle("has-portrait", !!art && !full);
+      banner.classList.toggle("wide-boss", full);
+      banner.style.backgroundImage = art === 2300738 ? 'url("./assets/boss-art/frostwind.webp")'
+        : art && !full && map ? "url(" + panoramaPath(map) + ")" : "";
+      if (src) {
+        const image = new Image();
+        image.alt = "";
+        image.decoding = "async";
+        image.onerror = () => {
+          if (art && banner.firstElementChild === image) {
+            image.onerror = null;
+            banner.className = "nm-stage-art";
+            banner.dataset.boss = "";
+            if (map) image.src = panoramaPath(map);
+            else image.remove();
+          }
+        };
+        image.src = src;
+        banner.replaceChildren(image);
+      } else banner.replaceChildren();
+    }
+    const region = snapshot.service === "Global" ? label("글로벌", "Global") : label("한국 · 대만", "KR · TW");
+    const diff = source("dungeon-difficulty-buttons").querySelector('[aria-checked="true"]')?.textContent || dungeon?.selectedDiff || dungeon?.diff;
+    const tier = map === "FrostValley" && locale === "ko" ? "초월" : "";
+    const scope = [boss ? dungeon?.text : tier, diff].filter(Boolean);
+    const period = source("period-filter").selectedOptions[0]?.textContent;
+    setMarkup($(".nm-stage-title"), `<div>${scope.map(esc).join("<i></i>")}</div>
+      <h2>${esc(boss?.name || dungeon?.text || tr("allBosses"))}</h2><p>${[region, cpLabel(), period].filter(Boolean).map(esc).join("<i>/</i>")}</p>`);
+    const rail = $(".nm-bosses");
+    stage.hidden = !dungeon;
+    rail.hidden = !choices.length;
+    const shortNames = choices.map(item => item.index ? briefBoss(item.name) : item.name);
+    setMarkup(rail, choices.map((item, i) => {
+      const short = shortNames.indexOf(shortNames[i]) === shortNames.lastIndexOf(shortNames[i]) ? shortNames[i] : item.name;
+      return `<button type="button" class="boss" data-action="boss" data-value="${item.index}" aria-label="${esc(item.name)}"
+        title="${esc(item.name)}">${item.index ? '<span class="bn">' + pad(item.order) + '</span>' : filterIcon("boards")}<span class="boss-long">${esc(item.name)}</span><span class="boss-short">${esc(short)}</span></button>`;
+    }).join("") + '<span class="note"></span>');
+    updateChoices(rail, choices.map(item => ({ value: item.index, active: item.active })), "boss");
+    $(".nm-main").style.setProperty("--comparison", locale === "ko" ? '"비교"' : '""');
+    const active = rail.querySelector(".on");
+    if (active && rail.scrollWidth > rail.clientWidth) {
+      const start = active.offsetLeft - rail.scrollLeft;
+      if (start < 0 || start + active.offsetWidth > rail.clientWidth) rail.scrollLeft = active.offsetLeft - (rail.clientWidth - active.offsetWidth) / 2;
+    }
   }
 
   const top10 = () => label("상위 10%", "Top 10%");
@@ -775,27 +871,59 @@
       ${state === "error" ? button("retry", "", esc(source("retry-button").textContent)) : ""}</div>`;
   }
 
+  const distKeys = ["p10", "p25", "med", "max", "n"];
+  const distLabels = () => [top10(), tr("top25"), tr("median"), tr("max"), label("캐릭터", "Characters")];
+  const selectedMetric = () => snapshot.stageBased || snapshot.timeBased ? "p10" : distributionSort;
+  function showDistSort(open) {
+    const panel = $("#dist-options");
+    if (!panel || panel.hidden === !open) return;
+    panel.hidden = !open;
+    $('[data-action="dist-sort"]').setAttribute("aria-expanded", String(open));
+    if (open) panel.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+  }
   function distributionHeader(title, context, stageBased = false) {
-    setMarkup($(".nm-card-head"), `<h2>${esc(title)}</h2>
-      <span class="sub">${context.map(esc).join(" · ")}</span><span class="sp"></span>
-      <span class="sub">${esc(label("행을 선택하면 오른쪽에 TOP 20", "Select a row to view the top 20"))}</span>
+    const labels = distLabels();
+    const selected = labels[distKeys.indexOf(selectedMetric())];
+    const sort = stageBased || snapshot.timeBased || snapshot.summaryUnavailable ? "" : `<div class="dist-sort">
+      <button type="button" data-action="dist-sort" aria-haspopup="menu" aria-expanded="false" aria-controls="dist-options">${filterIcon("sort")}${esc(selected)}${filterIcon("down")}</button>
+      <div id="dist-options" role="menu" aria-label="${esc(title)}" hidden>${distKeys.map((key, i) =>
+        `<button type="button" role="menuitemradio" data-action="dist-metric" data-value="${key}" tabindex="-1" aria-checked="${key === distributionSort}">${esc(labels[i])}${filterIcon("check")}</button>`).join("")}</div></div>`;
+    setMarkup($(".nm-card-head"), `<div class="dist-intro"><h2>${esc(title)}</h2>
+      <span class="sub">${context.filter(Boolean).map(esc).join(" · ")}</span></div>${sort}
       ${stageBased ? `<span class="sub nm-ranking-order">${esc(api.stageRankingLabel(true))}</span>` : ""}`);
+  }
+
+  function distColumns(content, header = false, row) {
+    const selected = selectedMetric();
+    const other = selected === "med" ? "max" : "med";
+    return distKeys.map((key, index) => {
+      const kind = (key === "n" ? " c-n" : "") + (selected === key ? " hi" : other === key ? " secondary" : "");
+      const shortPercent = header && (key === "p10" || key === "p25") && /^(es|pt)-/.test(locale);
+      const text = shortPercent ? "Top " + key.slice(1) + "%" : content[index];
+      return header && !snapshot.stageBased && !snapshot.timeBased && !snapshot.summaryUnavailable
+        ? `<button type="button" class="c-num${kind}" data-action="dist-metric" data-value="${key}" aria-pressed="${selected === key}">${text}${selected === key ? filterIcon("descending") : ""}</button>`
+        : `<span${row && !snapshot.stageBased && row[key] != null ? ' title="' + esc(distLabels()[index] + " · " + integer(row[key])) + '"' : ""} class="c-num${header ? "" : " mono"}${kind}">${text}</span>`;
+    }).join("");
   }
 
   function renderDistribution(currentBoss) {
     const distribution = cpNoMatch === null ? snapshot.rows : [];
     const rows = distribution.filter(row => row.n > 0);
+    const sort = selectedMetric();
+    if (sort !== "p10") rows.sort((a, b) => b[sort] - a[sort]);
     const unranked = distribution.find(row => row.n === 0);
     const pendingJobs = cpNoMatch === null && snapshot.summaryUnavailable ? snapshot.rankingJobs || [] : [];
     const stageLabels = { ko: "단계", en: "Stage", "zh-TW": "階段", ja: "段階", th: "ด่าน", de: "Stufe", fr: "Palier", es: "Nivel", pt: "Estágio", ru: "Этап", vi: "Tầng" };
     const stageLabel = stageLabels[locale] || stageLabels[locale.split("-")[0]] || stageLabels.en;
     const metric = snapshot.metric === "ndps" ? "nDPS" : "DPS";
     const period = source("period-filter").selectedOptions[0]?.textContent;
-    const region = snapshot.service === "Global" ? label("글로벌", "Global") : label("한국 · 대만", "KR · TW");
+    const total = rows.reduce((sum, row) => sum + row.n, 0);
+    const count = total ? integer(total) + (locale === "ko" ? "명" : " " + label("캐릭터", "Characters")) : "";
     distributionHeader(snapshot.stageBased ? words()[3] : locale === "ko" ? "직업별 " + metric + " 분포" : metric + " · " + words()[3],
-      [region, currentBoss, cpLabel(), period], snapshot.stageBased);
+      [currentBoss, count, period], snapshot.stageBased);
+    setMarkup($(".rank-top"), filterIcon("up") + esc($(".nm-card-head h2").textContent));
     const limit = snapshot.stageBased ? (snapshot.timeBased ? 10 : 24) : Math.max(1, ...rows.map(row => row.max || 0)) * 1.04;
-    const peak = Math.max(1, ...rows.map(row => row.p10));
+    const peak = Math.max(1, ...rows.map(row => row[sort] || 0));
     const targetStep = snapshot.stageBased ? 2 : Math.max(limit / 5, limit > 400000 ? 100000 : 50000);
     const unit = 10 ** Math.floor(Math.log10(targetStep));
     const step = [1, 2, 2.5, 5, 10].map(size => size * unit).find(size => size >= targetStep);
@@ -807,7 +935,7 @@
       ? row.stageValues?.[key] ? `<span>${esc(api.trialStageLabel(row.stageValues[key].stage))}</span><br><small>${snapshot.timeBased ? esc(api.stageDuration(row.stageValues[key].milliseconds)) : compact(row.stageValues[key].dps) + " DPS"}</small>` : "—"
       : compact(row[key]);
     const dist = $(".nm-dist");
-    dist.className = "nm-dist view-" + view;
+    dist.className = "nm-dist view-" + view + (snapshot.stageBased ? " by-stage" : "");
     const coverage = snapshot.historyAvailableFrom;
     const coverageText = {
       ko: "보존된 실제 기록으로 집계했습니다. {date} 이전 일부 기록이 없어 이 기간 전체를 나타내지는 않습니다.",
@@ -830,31 +958,29 @@
       data-action="job" data-value="${esc(unranked.job)}" aria-pressed="${unranked.job === selectedJob}" style="--tint:${hue(unranked.job)}">
       <span class="c-rank mono">—</span><span class="c-cls"><img src="${esc(unranked.icon)}" alt=""><b>${esc(unranked.label)}</b></span>
       <span class="c-plot axis-label" style="height:auto">${esc(noRecords[locale] || noRecords[locale.split("-")[0]] || noRecords.en)}</span>
-      ${'<span class="c-num mono dim">—</span>'.repeat(4)}<span class="c-num c-n mono dim">${integer(0)}</span></button>` : "";
+      ${distColumns(distKeys.map(key => key === "n" ? integer(0) : "—"))}</button>` : "";
     const html = `${periodNotice}${coverageNotice}<div class="dist-head"><span class="c-rank">#</span><span class="c-cls">${esc(tr("job"))}</span><span class="c-plot">
       ${view === "chart" ? '<span class="axis">' + ticks.map(tick => `<span class="tick mono" style="left:${x(tick)}">${tick ? snapshot.stageBased ? esc(api.trialStageLabel(tick)) : compact(tick) : "0"}</span>`).join("") + '</span>' :
-        '<span class="axis-label">' + esc(snapshot.stageBased ? stageLabel : label("상위 10% 비교", "Top 10% comparison")) + '</span>'}</span>
-      ${[top10(), tr("top25"), tr("median"), tr("max"), label("캐릭터", "Characters")].map((text, index) => `<span class="c-num${index === 4 ? " c-n" : ""}">${esc(text)}</span>`).join("")}</div>
+        '<span class="axis-label">' + esc(snapshot.stageBased ? stageLabel : distLabels()[distKeys.indexOf(sort)] + (locale === "ko" ? " 비교" : "")) + '</span>'}</span>
+      ${distColumns(distLabels().map(esc), true)}</div>
       ${pendingJobs.length ? `<div class="nm-message" role="status">${esc(cpSummaryPending[locale] || cpSummaryPending[locale.split("-")[0]] || cpSummaryPending.en)}</div>` + pendingJobs.map(row =>
         `<button class="dist-row${row.job === selectedJob ? " on" : ""}" type="button" data-action="job" data-value="${esc(row.job)}"
           aria-pressed="${row.job === selectedJob}" style="--tint:${hue(row.job)}">
           <span class="c-rank mono">—</span><span class="c-cls"><img src="${esc(row.icon)}" alt=""><b>${esc(row.label)}</b></span>
-          <span class="c-plot"></span>${Array.from({ length: 5 }, (_, index) => `<span class="c-num mono dim${index === 4 ? " c-n" : ""}">—</span>`).join("")}</button>`).join("") :
+          <span class="c-plot"></span>${distColumns(distKeys.map(() => "—"))}</button>`).join("") :
       rows.map((row, index) => `<button class="dist-row${row.job === selectedJob ? " on" : ""}" type="button" data-action="job" data-value="${esc(row.job)}"
         aria-pressed="${row.job === selectedJob}" style="--tint:${hue(row.job)};--d:${index * 35}ms">
         <span class="c-rank mono">${index + 1}</span><span class="c-cls"><img src="${esc(row.icon)}" alt=""><b>${esc(row.label)}</b></span>
         <span class="c-plot"><span>${ticks.map(tick => plot("grid", tick)).join("")}</span>${plot("range", value(row, "min"), value(row, "max"))}${plot("iqr", value(row, "med"), value(row, "p10"))}
-          ${plot("p25", value(row, "p25"))}${plot("med", value(row, "med"))}${plot("mx", value(row, "max"))}<i class="tbar" style="width:${snapshot.stageBased ? value(row, "p10") / limit * 100 : row.p10 / peak * 100}%"></i></span>
-        <span class="c-num mono hi">${number(row, "p10")}</span><span class="c-num mono">${number(row, "p25")}</span>
-        <span class="c-num mono dim">${number(row, "med")}</span><span class="c-num mono">${number(row, "max")}</span>
-        <span class="c-num c-n mono dim">${integer(row.n)}</span></button>`).join("") || notice()}
+          ${plot("p25", value(row, "p25"))}${plot("med", value(row, "med"))}${plot("mx", value(row, "max"))}<i class="tbar" style="width:${snapshot.stageBased ? value(row, "p10") / limit * 100 : (row[sort] || 0) / peak * 100}%"></i></span>
+        ${distColumns(distKeys.map(key => key === "n" ? integer(row.n) : number(row, key)), false, row)}</button>`).join("") || notice()}
       ${unrankedRow}
       <div class="dist-legend">${[["range", label("최저 – 최고", "Lowest – highest")], ["iqr", label("중앙값 – 상위 10%", "Median – top 10%")],
         ["p25", tr("top25")], ["mx", tr("max")]].map(([key, text]) => `<span><i class="lg-${key}"></i>${esc(text)}</span>`).join("")}
         <span class="lg-note" title="${esc(snapshot.service === "Global" ? "" : tr("sampleBasisDescription"))}">${esc(snapshot.retainedSample
           ? label("공개된 글로벌 상위 기록 기준", "Distribution of retained global top records")
           : snapshot.service === "Global" ? label("캐릭터별 최고 기록 기준", "Personal best per character")
-            : label("캐릭터별 대표값 · 보스 DPS는 합산하지 않습니다", "One representative value per character · boss DPS is not added together"))}</span></div>`;
+            : label("캐릭터별 대표값 · 보스 DPS는 합산하지 않습니다", "One representative value per character · boss DPS is not added together"))}</span>${$(".nm-bosses .note").hidden || snapshot.boss ? "" : `<span class="board-notice">${esc($(".nm-bosses .note").textContent)}</span>`}</div>`;
     if (markup.get(dist) === html) return;
     markup.set(dist, html);
     const template = document.createElement("template");
@@ -862,6 +988,10 @@
     const currentRows = new Map([...dist.querySelectorAll(".dist-row")].map(row => [row.dataset.value, row]));
     const nextRows = [...template.content.querySelectorAll(".dist-row")];
     if (!currentRows.size || !nextRows.length || dist.querySelector(".nm-message") || template.content.querySelector(".nm-message")) {
+      dist.replaceChildren(template.content);
+      return;
+    }
+    if (periodNotice || dist.querySelector("[data-ranking-period-range]")) {
       dist.replaceChildren(template.content);
       return;
     }
@@ -1017,19 +1147,21 @@
     panel.style.setProperty("--tint", hue(job?.job));
     const byScore = snapshot.scoreEligible && scoreOrder;
     const labels = scoreLabels[locale] || scoreLabels[locale.split("-")[0]] || scoreLabels.en;
-    const records = cpNoMatch === null && snapshot.job === selectedJob ? (byScore ? snapshot.scoreRecords : snapshot.records).filter(Boolean) : [];
-    const top = records[0];
+    const sourceRecords = byScore ? snapshot.scoreRecords : snapshot.records;
+    const records = cpNoMatch === null && snapshot.job === selectedJob ? (sourceRecords || []).filter(Boolean) : [];
     const visible = onlyBoss ? records.filter(record => record.boss === onlyBoss) : records;
+    const top = visible[0];
     const bosses = bossOptions.filter(boss => boss.index > 0);
     const merged = !byScore && snapshot.boss === 0 && bosses.length > 1;
     const period = source("period-filter").selectedOptions[0]?.textContent;
     const metric = snapshot.timeBased ? tr("duration") : snapshot.metric === "ndps" ? "nDPS" : "DPS";
     const counts = bosses.map(boss => ({ ...boss, count: records.filter(record => record.boss === boss.index).length }));
-    const bossTag = (record, featured = false) => !merged || !record.bossName ? "" : `<span class="t20-boss${featured ? " lg" : ""}" style="--c:${bossColor(record.boss)}"><i></i>${esc(bosses.find(boss => boss.index === record.boss)?.name || record.bossName)}</span>`;
+    const bossName = record => bosses.find(boss => boss.index === record.boss)?.name || record.bossName || "";
+    const bossTag = record => !merged || !bossName(record) ? "" : `<span class="t20-boss" title="${esc(bossName(record))}" style="--c:${bossColor(record.boss)}"><i></i>${esc(briefBoss(bossName(record)))}</span>`;
     const meta = (record, duration) => [snapshot.stageBased && record.trialStage > 0 ? esc(api.trialStageLabel(record.trialStage)) : "",
       esc(record.server), Number(record.cp) > 0
       ? `<span class="t20-cp" title="${esc(integer(record.cp))} CP">${cpIcon("CP")} ${esc(api.combatPower(record.cp))}</span>` : "",
-      esc(duration)].filter(Boolean).join(" · ");
+      duration ? filterIcon("time") + esc(duration) : ""].filter(Boolean).join(" ");
     const measure = record => byScore ? integer(record.rankScore) : snapshot.timeBased ? record.durationText : compact(record.value);
     const orderControl = snapshot.scoreEligible ? seg("top20-order", byScore ? "score" : "damage", [
       ["damage", esc(labels[3].replace("DPS", metric))], ["score", esc(labels[0])]
@@ -1038,48 +1170,43 @@
     const privateNames = globalThis.NotMeterPrivateName;
     const identity = (record, tag, className = "") => `<span class="t20-identity">
       <${tag} class="${className}">${record.nameHidden ? privateNames.create(record, locale).outerHTML : esc(record.name)}</${tag}>${!record.nameHidden && record.profileHref
-        ? `<a class="t20-profile" href="${esc(record.profileHref)}" aria-label="${esc(record.name + " " + profileTitle)}">${esc(profileTitle)}</a>` : ""}</span>`;
-    const openRecord = record => `<button class="t20-open" type="button" data-action="${byScore ? "score-record" : "record"}" data-value="${byScore ? records.indexOf(record) : snapshot.records.indexOf(record)}"
+        ? `<a class="t20-profile" href="${esc(record.profileHref)}" title="${esc(profileTitle)}" aria-label="${esc(record.name + " " + profileTitle)}">${filterIcon("profile")}</a>` : ""}</span>`;
+    const openRecord = record => `<button class="t20-open" type="button" data-action="${byScore ? "score-record" : "record"}" data-value="${sourceRecords.indexOf(record)}"
       aria-label="${esc((record.nameHidden ? privateNames.label(locale, record) : record.name) + " · " + label("전투 상세", "Combat details"))}"></button>`;
-    const badge = rank => {
-      const tier = rank <= 5 ? "gold" : rank <= 10 ? "sky" : "purple";
-      const diamond = tier === "gold" && snapshot.period === "Weekly";
-      const effect = "./assets/ranker-previews/effect-";
-      return `<span class="rk rk-${tier}${diamond ? " rk-diamond" : ""}">
-        ${job ? `<img class="rk-job" src="${esc(job.icon)}" alt="" width="24" height="24">` : ""}
-        <picture class="rk-effect" aria-hidden="true">
-          ${diamond ? `<source media="(prefers-reduced-motion: reduce)" srcset="${effect}diamond.png">` : ""}
-          <img src="${effect}${diamond ? "diamond-animated" : tier}.png" alt="" width="144" height="144">
-        </picture><span class="rk-n">${rank}</span></span>`;
-    };
-    const base = `<div class="t20-head">${job ? `<img src="${esc(job.icon)}" alt="">` : ""}<div>
-      <span class="t20-eyebrow">${esc(period)} · ${esc(byScore ? labels[1] : metric)} TOP 20</span><h3>${esc(job?.label || words()[10])}</h3></div>${orderControl}</div>
-      <div class="t20-ctx${merged ? " all" : ""}"><span class="t20-ctx-l">${esc(label("기준 보스", "Boss scope"))}</span>
-        <b>${snapshot.boss ? `<i class="t20-bdot" style="background:${bossColor(snapshot.boss)}"></i>` : ""}${esc(merged
-          ? (locale === "ko" ? "전체 보스 " + bosses.length + "개 통합" : label("전체 보스", "All bosses")) : currentBoss)}</b>
-        <small>${[dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.key?.startsWith("arcanis-") ? tr(snapshot.dungeon.startsWith("arcanis-hard") ? "difficultyHard" : "difficultyNormal") : dungeon?.selectedDiff || dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : merged && !snapshot.timeBased ? label("보스 구분 없이 DPS 순", "Ranked across bosses") : ""].filter(Boolean).map(esc).join(" · ")}</small>
-        ${merged && top ? `<div class="t20-mix"><span class="t20-mixbar">${counts.filter(boss => boss.count).map(boss => `<i style="flex:${boss.count};background:${bossColor(boss.index)}"></i>`).join("")}</span>
-          <div class="t20-mixleg">${counts.map(boss => button("only-boss", boss.index, "<i></i>" + esc(boss.name) + '<span class="mono">' + boss.count + '</span>',
-            onlyBoss === boss.index, `style="--c:${bossColor(boss.index)}" ${boss.count ? "" : "disabled"}`)).join("")}</div></div>` : ""}
-        ${snapshot.boss && bossOptions.some(boss => !boss.index) ? `<button class="t20-ctx-x" type="button" data-action="boss" data-value="0">${esc(label("전체 보스로", "Back to all bosses"))}</button>` : ""}</div>`;
+    const details = [dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.key?.startsWith("arcanis-") ? tr(snapshot.dungeon.startsWith("arcanis-hard") ? "difficultyHard" : "difficultyNormal") : dungeon?.selectedDiff || dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : ""].filter(Boolean).map(esc).join(" · ");
+    const stats = !job?.n || snapshot.stageBased ? "" : `<div class="t20-stats">${distLabels().map((name, i) =>
+      `<div><span>${esc(name)}</span><b>${i === 4 ? integer(job.n) : compact(job[distKeys[i]])}</b></div>`).join("")}</div>`;
+    const heading = `<div class="t20-head">${job ? `<img src="${esc(job.icon)}" alt="">` : ""}<h3>${esc(job?.label || words()[10])}</h3>
+      <span class="t20-eyebrow" title="${esc([period, byScore ? labels[1] : metric].filter(Boolean).join(" · "))}">TOP 20</span>${orderControl}</div>${stats}`;
+    const context = `<div class="t20-ctx${merged && top ? " all" : ""}"><small>${details}</small>${merged && top
+      ? `<div class="t20-mix"><span class="t20-mixbar">${counts.filter(boss => boss.count).map(boss => `<i style="flex:${boss.count};background:${bossColor(boss.index)}"></i>`).join("")}</span>
+          <div class="t20-mixleg">${counts.map(boss => button("only-boss", boss.index, "<i></i>" + esc(briefBoss(boss.name)) + '<span>' + boss.count + (locale === "ko" ? "명" : "") + '</span>',
+            onlyBoss === boss.index, `style="--c:${bossColor(boss.index)}" title="${esc(boss.name)}" ${boss.count ? "" : "disabled"}`)).join("")}</div></div>`
+      : `<b>${esc(byScore && top ? bossName(top) || bosses.at(-1)?.name || currentBoss : currentBoss)}</b>
+         ${snapshot.boss && bossOptions.some(boss => !boss.index) ? `<button class="t20-ctx-x" type="button" data-action="boss" data-value="0">${esc(label("전체 보스로", "Back to all bosses"))}</button>` : ""}`}</div>`;
     const scoreEmpty = cpNoMatch === null && byScore && ["class", "empty"].includes(snapshot.name);
-    const changed = setMarkup(panel, base + (!top ? (scoreEmpty
-      ? `<div class="nm-message" role="status">${esc(labels[2])}</div>` : job && snapshot.name !== "empty" && snapshot.name !== "error"
-      ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice()) : `
-      <div class="t20-hero">${openRecord(top)}<div>
-        <span class="t20-k">${esc(label("1위", "Rank 1"))}</span>${identity(top, "span", "t20-name")}
-        <span class="t20-meta">${meta(top, top.durationText)}</span>${bossTag(top, true)}</div>
-        <span class="t20-big mono">${esc(byScore || snapshot.timeBased ? measure(top) : integer(top.value))}${byScore || snapshot.timeBased ? "" : "<small>" + esc(label("/초", "/s")) + "</small>"}</span></div>
-      <ol class="t20-list">${(expanded ? visible : visible.slice(0, 10)).map(record => {
-        const width = byScore ? record.rankScore / top.rankScore
-          : snapshot.timeBased ? top.duration / record.duration : record.value / top.value;
-        return `<li><div class="t20-entry">${openRecord(record)}
-          ${byScore ? `<span class="t20-score-rank mono">${record.rank}</span>` : badge(record.rank)}<span class="t20-who">${identity(record, "b")}<small>${meta(record)}</small>${bossTag(record)}</span>
-          <span class="t20-bar"><i style="width:${Math.max(0, Math.min(1, width || 0)) * 100}%"></i></span><span class="t20-dps mono">${esc(measure(record))}</span>
-        </div></li>`;
-      }).join("")}</ol><div class="t20-foot">${visible.length > 10
-        ? `<button class="t20-more" type="button" data-action="expand" aria-expanded="${expanded}">${esc(expanded ? label("10위까지만 보기", "Show first 10") : (locale === "ko" ? "11 – " + visible.length + "위 보기" : locale === "zh-TW" ? "顯示第 11–" + visible.length + " 名" : "Show 11–" + visible.length))}</button>`
-        : '<span class="t20-more-sp"></span>'}<span>${esc(label("이름을 누르면 전투 상세", "Select a name for combat details"))}</span></div>`));
+    const body = () => {
+      if (!top) return context + (scoreEmpty ? `<div class="nm-message" role="status">${esc(labels[2])}</div>`
+        : job && snapshot.name !== "empty" && snapshot.name !== "error"
+          ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice());
+      const rank = record => record.rank || records.indexOf(record) + 1;
+      const pageSize = 6;
+      rankPage = Math.min(rankPage, Math.max(0, Math.ceil((visible.length - 1) / pageSize) - 1));
+      const first = 1 + rankPage * pageSize;
+      const rest = visible.slice(first, first + pageSize);
+      const nav = (step, icon, disabled) => `<button type="button" data-action="rank-page" data-value="${step}" aria-label="${esc(step > 0 ? label("다음 순위", "Next rankings") : label("이전 순위", "Previous rankings"))}" ${disabled ? "disabled" : ""}>${filterIcon(icon)}</button>`;
+      const caption = bossName(top) || (byScore ? bosses.at(-1)?.name : "") || currentBoss;
+      return `<div class="t20-hero">${openRecord(top)}<div>
+        <span class="t20-k">${filterIcon("crown")}${esc(locale === "ko" ? rank(top) + "위" : "#" + rank(top))}<i></i>${esc(caption)}</span>${identity(top, "span", "t20-name")}
+        <span class="t20-meta">${meta(top, top.durationText)}</span></div>
+        <span class="t20-big mono">${esc(byScore || snapshot.timeBased ? measure(top) : integer(top.value))}<small>${esc(byScore || snapshot.timeBased ? "" : metric)}</small></span></div>
+        ${context}<ol class="t20-list">${rest.map(record => `<li><div class="t20-entry">${openRecord(record)}
+          <span class="t20-score-rank mono">${rank(record)}</span><span class="t20-who">${identity(record, "b")}<small>${meta(record)}</small></span>
+          ${bossTag(record)}<span class="t20-dps mono">${esc(measure(record))}</span>${filterIcon("right")}</div></li>`).join("")}</ol>
+        ${rest.length ? `<div class="t20-foot"><span aria-live="polite">${first + 1}${rest.length > 1 ? " – " + (first + rest.length) : ""}${locale === "ko" && !byScore && !onlyBoss ? "위" : ""} / ${visible.length}${locale === "ko" ? "명" : ""}</span>
+          ${nav(-1, "up", !rankPage)}${nav(1, "down", first + rest.length >= visible.length)}</div>` : ""}`;
+    };
+    const changed = setMarkup(panel, heading + body());
     if (changed) {
       api.projectRankingProfileLinks(host, panel);
     }
@@ -1149,7 +1276,7 @@
     else {
       cpError = "";
       cpNoMatch = k * 1000;
-      expanded = false;
+      rankPage = 0;
       onlyBoss = 0;
       renderRanking();
     }
@@ -1609,10 +1736,13 @@
     metric(value) { source("ranking-metric-" + value).click(); },
     view(value) { view = value; renderRanking(); },
     job(value) {
+      if (matchMedia("(max-width: 912px)").matches) {
+        requestAnimationFrame(() => $(".nm-top20").scrollIntoView({ block: "start" }));
+      }
       if (selectedJob === value && snapshot.job === value) return;
       closeTransient();
       selectedJob = value;
-      expanded = false;
+      rankPage = 0;
       onlyBoss = 0;
       api.selectJob(value);
     },
@@ -1632,20 +1762,41 @@
       const next = Math.min(options.at(-1).minCombatPower / 1000, current + Number(value));
       selectCpBracket(under ? next : Math.max(first, next));
     },
-    "only-boss"(value) { onlyBoss = onlyBoss === Number(value) ? 0 : Number(value); renderRanking(); },
+    "only-boss"(value) { rankPage = 0; onlyBoss = onlyBoss === Number(value) ? 0 : Number(value); renderRanking(); },
     "top20-order"(value) {
       if (!snapshot.scoreEligible) return;
       scoreOrder = value === "score";
       if (scoreOrder && !selectedJob) selectedJob = snapshot.unadjustedJobs?.[0]?.job;
       if (scoreOrder && selectedJob && snapshot.job !== selectedJob) api.selectJob(selectedJob);
-      expanded = false;
+      rankPage = 0;
       onlyBoss = 0;
       renderRanking();
     },
     "score-record"(value, control) {
       snapshot.scoreRecords?.[Number(value)]?.open(control);
     },
-    expand() { expanded = !expanded; renderRanking(); },
+    "dist-sort"(value, control) {
+      showDistSort(control.getAttribute("aria-expanded") !== "true");
+    },
+    "dist-metric"(value, control) {
+      if (!distKeys.includes(value) || snapshot.stageBased || snapshot.timeBased || snapshot.summaryUnavailable) return;
+      const fromMenu = control.closest(".dist-sort");
+      showDistSort(false);
+      distributionSort = value;
+      renderRanking();
+      const selector = fromMenu ? '[data-action="dist-sort"]' : '.dist-head [aria-pressed="true"]';
+      $(selector)?.focus({ preventScroll: true });
+    },
+    "rank-page"(value) {
+      rankPage = Math.max(0, rankPage + Number(value));
+      renderRanking();
+      const next = $('.t20-foot [data-value="' + value + '"]:not(:disabled)') || $('.t20-foot button:not(:disabled)');
+      next?.focus({ preventScroll: true });
+    },
+    "rank-top"() {
+      $(".nm-stage").scrollIntoView({ block: "start" });
+      $(".nm-bosses .on")?.focus({ preventScroll: true });
+    },
     record(value, control) { snapshot.records[Number(value)]?.open(control); },
     retry() { source("retry-button").click(); },
     faq(value, control) {
@@ -1703,6 +1854,7 @@
   });
   root.addEventListener("submit", event => { if (event.target === $(".hs")) submitSearch(event); });
   root.addEventListener("focusin", event => {
+    if (!event.target.closest(".dist-sort")) showDistSort(false);
     if (event.target !== $(".hs-input")) return;
     $(".hs").classList.add("focus");
     if (standalone) return;
@@ -1725,6 +1877,8 @@
   });
 
   function closeTransient() {
+    if (root.activeElement?.closest?.("#dist-options")) $('[data-action="dist-sort"]')?.focus({ preventScroll: true });
+    showDistSort(false);
     if (scopeOpen) { scopeOpen = false; renderScope(); }
     if (langOpen) { langOpen = false; renderHeader(); }
     searchSuggestion = false;
@@ -1736,11 +1890,23 @@
   document.addEventListener("pointerdown", event => {
     if (host.hidden) return;
     const inside = event.composedPath();
+    if (!inside.includes($(".dist-sort"))) showDistSort(false);
     if ((langOpen && !inside.includes($(".hd-pop"))) ||
         ((scopeOpen || searchSuggestion || source("character-search-popover")?.hidden === false) && !inside.includes($(".hs")))) closeTransient();
   });
   document.addEventListener("keydown", event => {
     if (host.hidden || event.isComposing) return;
+    const sortControl = root.activeElement?.closest(".dist-sort");
+    if (sortControl && ["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const options = [...sortControl.querySelectorAll('[role="menuitemradio"]')];
+      const current = options.indexOf(root.activeElement);
+      if (current < 0) return showDistSort(true);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 :
+        (current + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+      options[next].focus({ preventScroll: true });
+      return;
+    }
     if (root.activeElement?.matches(".dg") && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
       event.preventDefault();
       const tabs = [...root.querySelectorAll(".nm-rail .dg")];
@@ -1753,6 +1919,12 @@
     if (event.key === "/" && standalone !== "tutorial" && !event.ctrlKey && !event.metaKey && !event.altKey && !(root.activeElement || document.activeElement)?.matches("input,textarea,select,[contenteditable]")) {
       event.preventDefault();
       $(".hs-input").focus();
+    }
+    if (event.key === "Escape" && sortControl) {
+      event.preventDefault();
+      showDistSort(false);
+      $('[data-action="dist-sort"]').focus({ preventScroll: true });
+      return;
     }
     if (event.key === "Escape" && !$(".dl-overlay").open) {
       if (menuOpen) actions["close-menu"]();
@@ -1798,7 +1970,7 @@
     locale = snapshot.locale;
     const next = [snapshot.service, snapshot.chapter, snapshot.dungeon, snapshot.boss, snapshot.metric, snapshot.period, snapshot.cpValue].join("|");
     if (next !== selection) {
-      expanded = false;
+      rankPage = 0;
       onlyBoss = 0;
       cpError = "";
       selection = next;
