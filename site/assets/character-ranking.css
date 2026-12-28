@@ -230,9 +230,19 @@
 #character-rankings [data-map="VoidArkanis"] { object-position: 40% 23%; }
 #character-rankings [data-map="FireTemple"] { object-position: 40% 42%; }
 #character-rankings [data-map="FrozenLament"] { object-position: 40% 25%; }
-#character-rankings [data-map="LegionHideout"],
-#character-rankings [data-map="BossChallenge"] { width: 100%; left: 0; object-position: 65% 64%; }
-#character-rankings [data-map="BossChallenge"] { filter: brightness(1.45); object-position: 65% 79%; }
+#character-rankings [data-map="FrostValley"] { object-position: 40% 30%; }
+#character-rankings [data-map="LegionHideout"] {
+  width: 130%;
+  left: -24%;
+  object-position: 72% 35%;
+  mask-image: linear-gradient(90deg,transparent 46%,#000 75%);
+}
+#character-rankings [data-map="BossChallenge"] {
+  width: 100%;
+  left: 0;
+  filter: brightness(1.45);
+  object-position: 65% 79%;
+}
 #character-rankings .character-ranking-dungeon-name { display: flex; flex-direction: column; align-items: baseline; gap: 4px; }
 #character-rankings .character-ranking-dungeon-name h6 {
   margin: 0;

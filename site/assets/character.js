@@ -1888,7 +1888,7 @@
       const tier = node("span", "character-ranking-cp");
       tier.setAttribute("title", copy.rankingCpBracket);
       tier.append(createImage("./assets/combat-power.png", ""), textNode("small", "CP"),
-        textNode("b", commonTier, "character-ranking-number"));
+        textNode("b", commonTier.replace(/\d{4,}/g, value => formatNumber(Number(value))), "character-ranking-number"));
       context.append(tier);
     }
     const limit = global ? cpIndex ? globalThis.NotMeterGlobalCpRanking.text(state.locale, "title")
