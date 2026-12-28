@@ -325,21 +325,6 @@ body.notmeter-homepage #homepage-redesign > .nm-navigation-links {
   z-index: 2;
 }
 
-#homepage-redesign > a.t20-profile[slot] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 25px;
-  height: 25px;
-  margin: -2px 0 -2px -3px;
-  border: none;
-  background: transparent;
-  color: #849bb2;
-  border-radius: 5px;
-  flex: none;
-  padding: 0;
-}
-#homepage-redesign > a.t20-profile[slot]:hover { color: #d5edff; background: #ffffff12; }
 #notmeter-site #homepage-redesign > [slot="ranking-discord"] #notmeter-discord {
   grid-column: 1/-1; grid-row: auto; flex-wrap: nowrap; display: flex; align-items: center; min-width: 0; gap: 16px;
   min-height: 65px; padding: 10px 22px; background: #111a25 !important; color: #eef2f7;

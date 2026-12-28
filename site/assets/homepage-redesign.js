@@ -202,7 +202,6 @@
       sort: '<path d="M3 5h12M3 12h8M3 19h4m11-9v10m-4-4 4 4 4-4"/>',
       descending: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
       crown: '<path d="m3 6 5 5 4-8 4 8 5-5-2 12H5ZM5 21h14"/>',
-      profile: '<path d="M6 18 18 6H8m10 0v10"/>',
       check: '<path d="m5 12 5 5L20 7"/>',
       up: '<path d="m6 15 6-6 6 6"/>',
       down: '<path d="m6 9 6 6 6-6"/>',
@@ -276,7 +275,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261223-top20-server">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261228-panorama-slide">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-frostwind">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261228-ranker-marks">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -340,9 +339,7 @@
         </div>
         <div class="nm-reward-note" role="status" hidden>${filterIcon("info")}<span></span></div>
         <section class="nm-stage" hidden>
-          <div class="nm-stage-art" aria-hidden="true"></div>
-          <div class="nm-stage-title"></div>
-          <div class="nm-bosses"></div>
+          <div class="nm-bosses" role="group"></div>
         </section>
         <div class="nm-main">
           <div class="nm-main-col">
@@ -763,74 +760,13 @@
       : label("‘전체 보스’ 순번은 랭커 혜택 기준이 아닙니다", "All-boss ranks do not count toward ranker benefits"));
   }
 
-  const bossPortraits = {
-    "sorrow-snowfield": [2301142, 2301145],
-    "arcanis-party": [2300373, 2300369],
-    "arcanis-solo": [2300373, 2300369],
-    "frostwind-canyon-3": [2300739, 2300740, 2300738],
-    "nightmare-armael-10": [2980369],
-    "fire-temple-stages": [2350311, 2350312, 2350315],
-    "global-cradle-difficulty": [2311302, 2311303, 2311301],
-    "global-dramata-difficulty": [2310508, 2310507, 2310509],
-    "global-sunken-temple-stages": [2300002, 2300001, 2300000],
-    "global-fire-temple-hard": [2350311, 2350312, 2350315],
-    "global-rudra-difficulty": [2301006, 2301007, 2301014],
-    "global-bakron-hard": [2300580, 2300581, 2300582],
-    "global-nightmare-kaisinel-10": [2980139],
-    "deus-research-hard": [2300556, 2300555, 2300481],
-    "noiran-legacy-4": [2300446, 2300447, 2300445],
-    "fire-temple-trial": [2350311, 2350312, 2350315],
-    "fallen-deva-hard": [2301601, 2301602, 2301603],
-    "abyss-horn-4": [2300544, 2300545, 2300546],
-    "nightmare-atheron-10": [2980289],
-    "bakron-trial": [2300580, 2300581, 2300582],
-    "musphel-hard": [2301059, 2301060],
-  };
   const briefBoss = name => locale === "ko" && name.length > 5 && !name.endsWith("페이즈") &&
     !name.includes("크로메데") ? name.split(" ").at(-1) : name;
   function renderStage(dungeon, choices) {
     const stage = $(".nm-stage");
-    const map = panoramaMap(dungeon?.key);
-    const boss = choices.find(item => item.active && item.index > 0);
-    const art = boss && bossPortraits[dungeon?.key]?.[boss.order - 1];
-    const banner = $(".nm-stage-art");
-    const src = art ? "./assets/boss-art/" + art + ".webp" : map ? panoramaPath(map) : "";
-    if (banner.dataset.scene !== src || banner.dataset.map !== (map || "")) {
-      banner.dataset.scene = src;
-      banner.dataset.map = map || "";
-      banner.dataset.boss = art || "";
-      const full = art === 2300739 || art === 2300740;
-      banner.classList.toggle("has-portrait", !!art && !full);
-      banner.classList.toggle("wide-boss", full);
-      banner.style.backgroundImage = art === 2300738 ? 'url("./assets/boss-art/frostwind.webp")'
-        : art && !full && map ? "url(" + panoramaPath(map) + ")" : "";
-      if (src) {
-        const image = new Image();
-        image.alt = "";
-        image.decoding = "async";
-        image.onerror = () => {
-          if (art && banner.firstElementChild === image) {
-            image.onerror = null;
-            banner.className = "nm-stage-art";
-            banner.dataset.boss = "";
-            if (map) image.src = panoramaPath(map);
-            else image.remove();
-          }
-        };
-        image.src = src;
-        banner.replaceChildren(image);
-      } else banner.replaceChildren();
-    }
-    const region = snapshot.service === "Global" ? label("글로벌", "Global") : label("한국 · 대만", "KR · TW");
-    const diff = source("dungeon-difficulty-buttons").querySelector('[aria-checked="true"]')?.textContent || dungeon?.selectedDiff || dungeon?.diff;
-    const tier = map === "FrostValley" && locale === "ko" ? "초월" : "";
-    const scope = [boss ? dungeon?.text : tier, diff].filter(Boolean);
-    const period = source("period-filter").selectedOptions[0]?.textContent;
-    setMarkup($(".nm-stage-title"), `<div>${scope.map(esc).join("<i></i>")}</div>
-      <h2>${esc(boss?.name || dungeon?.text || tr("allBosses"))}</h2><p>${[region, cpLabel(), period].filter(Boolean).map(esc).join("<i>/</i>")}</p>`);
     const rail = $(".nm-bosses");
-    stage.hidden = !dungeon;
-    rail.hidden = !choices.length;
+    stage.hidden = !dungeon || !choices.length;
+    rail.setAttribute("aria-label", dungeon?.text || tr("allBosses"));
     const shortNames = choices.map(item => item.index ? briefBoss(item.name) : item.name);
     setMarkup(rail, choices.map((item, i) => {
       const short = shortNames.indexOf(shortNames[i]) === shortNames.lastIndexOf(shortNames[i]) ? shortNames[i] : item.name;
@@ -883,9 +819,10 @@
   }
   function distributionHeader(title, context, stageBased = false) {
     const labels = distLabels();
-    const selected = labels[distKeys.indexOf(selectedMetric())];
+    const selected = distKeys.indexOf(selectedMetric());
     const sort = stageBased || snapshot.timeBased || snapshot.summaryUnavailable ? "" : `<div class="dist-sort">
-      <button type="button" data-action="dist-sort" aria-haspopup="menu" aria-expanded="false" aria-controls="dist-options">${filterIcon("sort")}${esc(selected)}${filterIcon("down")}</button>
+      <button type="button" data-action="dist-sort" aria-haspopup="menu" aria-expanded="false" aria-controls="dist-options">${filterIcon("sort")}
+        <span class="dist-selection">${labels.map((text, i) => `<span aria-hidden="${i !== selected}">${esc(text)}</span>`).join("")}</span>${filterIcon("down")}</button>
       <div id="dist-options" role="menu" aria-label="${esc(title)}" hidden>${distKeys.map((key, i) =>
         `<button type="button" role="menuitemradio" data-action="dist-metric" data-value="${key}" tabindex="-1" aria-checked="${key === distributionSort}">${esc(labels[i])}${filterIcon("check")}</button>`).join("")}</div></div>`;
     setMarkup($(".nm-card-head"), `<div class="dist-intro"><h2>${esc(title)}</h2>
@@ -901,7 +838,7 @@
       const shortPercent = header && (key === "p10" || key === "p25") && /^(es|pt)-/.test(locale);
       const text = shortPercent ? "Top " + key.slice(1) + "%" : content[index];
       return header && !snapshot.stageBased && !snapshot.timeBased && !snapshot.summaryUnavailable
-        ? `<button type="button" class="c-num${kind}" data-action="dist-metric" data-value="${key}" aria-pressed="${selected === key}">${text}${selected === key ? filterIcon("descending") : ""}</button>`
+        ? `<button type="button" class="c-num${kind}" data-action="dist-metric" data-value="${key}" aria-pressed="${selected === key}">${filterIcon("descending")}${text}</button>`
         : `<span${row && !snapshot.stageBased && row[key] != null ? ' title="' + esc(distLabels()[index] + " · " + integer(row[key])) + '"' : ""} class="c-num${header ? "" : " mono"}${kind}">${text}</span>`;
     }).join("");
   }
@@ -1170,7 +1107,7 @@
     const privateNames = globalThis.NotMeterPrivateName;
     const identity = (record, tag, className = "") => `<span class="t20-identity">
       <${tag} class="${className}">${record.nameHidden ? privateNames.create(record, locale).outerHTML : esc(record.name)}</${tag}>${!record.nameHidden && record.profileHref
-        ? `<a class="t20-profile" href="${esc(record.profileHref)}" title="${esc(profileTitle)}" aria-label="${esc(record.name + " " + profileTitle)}">${filterIcon("profile")}</a>` : ""}</span>`;
+        ? `<a class="t20-profile" href="${esc(record.profileHref)}" title="${esc(profileTitle)}" aria-label="${esc(record.name + " " + profileTitle)}">${esc(profileTitle)}</a>` : ""}</span>`;
     const openRecord = record => `<button class="t20-open" type="button" data-action="${byScore ? "score-record" : "record"}" data-value="${sourceRecords.indexOf(record)}"
       aria-label="${esc((record.nameHidden ? privateNames.label(locale, record) : record.name) + " · " + label("전투 상세", "Combat details"))}"></button>`;
     const details = [dungeon?.text, dungeon?.key === "global-sunken-temple-stages" ? globalThis.NotMeterGlobalRanking.t("stage" + snapshot.dungeon.slice(-1)) : dungeon?.key?.startsWith("arcanis-") ? tr(snapshot.dungeon.startsWith("arcanis-hard") ? "difficultyHard" : "difficultyNormal") : dungeon?.selectedDiff || dungeon?.diff, snapshot.stageBased ? api.stageRankingLabel(true) : ""].filter(Boolean).map(esc).join(" · ");
@@ -1190,18 +1127,31 @@
         : job && snapshot.name !== "empty" && snapshot.name !== "error"
           ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice());
       const rank = record => record.rank || records.indexOf(record) + 1;
+      const badge = (record, leader = false) => {
+        const place = rank(record);
+        if (byScore || !job?.icon) return leader ? "" : `<span class="t20-score-rank mono">${place}</span>`;
+        const tier = place <= 5 ? "gold" : place <= 10 ? "sky" : "purple";
+        const diamond = tier === "gold" && snapshot.period === "Weekly";
+        const effect = "./assets/ranker-previews/effect-";
+        return `<span class="rk rk-${tier}${diamond ? " rk-diamond" : ""}">
+          <img class="rk-job" src="${esc(job.icon)}" alt="" width="24" height="24">
+          <picture class="rk-effect" aria-hidden="true">
+            ${diamond ? `<source media="(prefers-reduced-motion: reduce)" srcset="${effect}diamond.png">` : ""}
+            <img src="${effect}${diamond ? "diamond-animated" : tier}.png" alt="" width="144" height="144">
+          </picture>${leader ? "" : `<span class="rk-n t20-score-rank mono">${place}</span>`}</span>`;
+      };
       const pageSize = 6;
       rankPage = Math.min(rankPage, Math.max(0, Math.ceil((visible.length - 1) / pageSize) - 1));
       const first = 1 + rankPage * pageSize;
       const rest = visible.slice(first, first + pageSize);
       const nav = (step, icon, disabled) => `<button type="button" data-action="rank-page" data-value="${step}" aria-label="${esc(step > 0 ? label("다음 순위", "Next rankings") : label("이전 순위", "Previous rankings"))}" ${disabled ? "disabled" : ""}>${filterIcon(icon)}</button>`;
       const caption = bossName(top) || (byScore ? bosses.at(-1)?.name : "") || currentBoss;
-      return `<div class="t20-hero">${openRecord(top)}<div>
+      return `<div class="t20-hero">${openRecord(top)}<div>${badge(top,true)}
         <span class="t20-k">${filterIcon("crown")}${esc(locale === "ko" ? rank(top) + "위" : "#" + rank(top))}<i></i>${esc(caption)}</span>${identity(top, "span", "t20-name")}
         <span class="t20-meta">${meta(top, top.durationText)}</span></div>
         <span class="t20-big mono">${esc(byScore || snapshot.timeBased ? measure(top) : integer(top.value))}<small>${esc(byScore || snapshot.timeBased ? "" : metric)}</small></span></div>
         ${context}<ol class="t20-list">${rest.map(record => `<li><div class="t20-entry">${openRecord(record)}
-          <span class="t20-score-rank mono">${rank(record)}</span><span class="t20-who">${identity(record, "b")}<small>${meta(record)}</small></span>
+          ${badge(record)}<span class="t20-who">${identity(record, "b")}<small>${meta(record)}</small></span>
           ${bossTag(record)}<span class="t20-dps mono">${esc(measure(record))}</span>${filterIcon("right")}</div></li>`).join("")}</ol>
         ${rest.length ? `<div class="t20-foot"><span aria-live="polite">${first + 1}${rest.length > 1 ? " – " + (first + rest.length) : ""}${locale === "ko" && !byScore && !onlyBoss ? "위" : ""} / ${visible.length}${locale === "ko" ? "명" : ""}</span>
           ${nav(-1, "up", !rankPage)}${nav(1, "down", first + rest.length >= visible.length)}</div>` : ""}`;
@@ -1794,7 +1744,7 @@
       next?.focus({ preventScroll: true });
     },
     "rank-top"() {
-      $(".nm-stage").scrollIntoView({ block: "start" });
+      ($(".nm-stage").hidden ? $(".nm-main") : $(".nm-stage")).scrollIntoView({ block: "start" });
       $(".nm-bosses .on")?.focus({ preventScroll: true });
     },
     record(value, control) { snapshot.records[Number(value)]?.open(control); },
