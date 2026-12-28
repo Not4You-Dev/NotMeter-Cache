@@ -1736,3 +1736,283 @@ body.character-view .ranking-panel { display: none !important; }
   .character-equipped-title-item strong { font-size: 14px; }
   .character-equipped-title-item i { font-size: 11.5px; }
 }
+
+
+#character-equipment, .equipment-inspector {
+  --gear-line: #303a47;
+  --gear-text: #eef2f6;
+  --gear-muted: #a4b2c3;
+  --gear-gold: #ffce7b;
+  --gear-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  --gear-surface: #131a23;
+  --gear-inset: 24px;
+  container-type: inline-size;
+  color: var(--gear-text);
+  font-family: "Pretendard Variable", Pretendard, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.018em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#character-equipment { padding: 0; background: #090e14; border: 1px solid var(--gear-line); border-radius: 0 0 14px 14px; }
+#character-equipment button { font-family: inherit; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+#character-equipment button:disabled { cursor: default; }
+#character-equipment :is(button,summary):focus-visible { outline: 2px solid #a3d7ff; outline-offset: -2px; }
+#character-equipment [hidden] { display: none; }
+#character-equipment .equipment-sticky-controls {
+  display: flex; align-items: center; gap: 24px; margin: 0; min-height: 70px; padding: 0 var(--gear-inset);
+  background: #121821; border-bottom: 1px solid var(--gear-line);
+}
+#character-equipment .equipment-tabs { align-self: stretch; gap: 24px; padding: 0; border: 0; }
+#character-equipment .equipment-tab {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 0;
+  background: none; border: 0; border-radius: 0; font-size: 19px; font-weight: 740;
+  color: var(--gear-muted); letter-spacing: -.035em; box-shadow: none;
+}
+#character-equipment .equipment-tab strong { color: inherit; opacity: 1; font: 580 14px var(--gear-mono); }
+#character-equipment .equipment-tab:hover, #character-equipment .equipment-tab[aria-selected=true] { color: var(--gear-text); }
+#character-equipment .equipment-tab[aria-selected=true] { box-shadow: inset 0 -2px #ff9687; }
+#character-equipment .equipment-tab[aria-selected=true] strong { color: #ff9687; }
+#character-equipment .equipment-loadout-tabs { border: 1px solid #323d4a; border-radius: 8px; background: #0c1118; gap: 2px; padding: 3px; }
+#character-equipment .equipment-loadout-tab { min-width: 56px; min-height: 28px; padding: 0 6px; font-size: 13px; border: 0; border-radius: 5px; color: var(--gear-muted); background: transparent; font-weight: 700; }
+#character-equipment .equipment-loadout-tab:disabled { opacity: .7; }
+#character-equipment .equipment-loadout-tab.selected { color: var(--gear-text); background: #2a3544; }
+#character-equipment .equipment-loadout-tab[data-current=true]::after { color: #70d1a6; }
+#character-equipment .equipment-snapshot-button { justify-content: center; margin-left: auto; min-height: 38px; font-size: 14px; border-radius: 8px; background: #1c2530; border-color: #354251; }
+#character-equipment .equipment-snapshot-button-icon { width: 17px; flex-basis: 17px; height: 13px; border: 1.5px solid currentColor; border-radius: 3px; }
+#character-equipment .equipment-snapshot-button-icon::before { inset: -4px auto auto 3px; width: 7px; height: 3px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; background: #1c2530; }
+#character-equipment .equipment-snapshot-button-icon::after { inset: 50% auto auto 50%; width: 6px; height: 6px; transform: translate(-50%,-50%); border: 1.5px solid currentColor; border-radius: 50%; background: transparent; }
+#character-equipment .equipment-snapshot-button:enabled:hover { background: #273544; }
+.gear-chevron { width: 8px; height: 8px; flex: none; display: inline-block; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+[aria-expanded=true] .gear-chevron { transform: translateY(2px) rotate(225deg); }
+.gear-totals { display: grid; grid-template-columns: 1.04fr 1fr; background: var(--gear-surface); padding: 20px 0; border-bottom: 1px solid var(--gear-line); }
+.gear-total { background: none; color: var(--gear-text); display: grid; gap: 14px; min-width: 0; border: 0; padding: 0 var(--gear-inset); text-align: left; }
+.gear-total + .gear-total { border-left: 1px solid var(--gear-line); }
+.gear-total-head, .gear-total-preview, .gear-total-preview > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gear-total-head strong { font-size: 15px; font-weight: 680; }
+.gear-total-head small, .gear-total-head > span, .gear-total-head i { font-size: 13px; font-weight: 550; color: var(--gear-muted); }
+.gear-total-head > span { margin-left: auto; }
+.gear-total:is(:hover,[aria-expanded=true]) .gear-total-head :is(span,i) { color: #ff9687; }
+.gear-total-preview { justify-content: space-between; gap: 12px; }
+.gear-total-preview > span { font-size: 13px; font-weight: 550; color: #cbd6e2; gap: 6px; }
+.gear-total-preview > span > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gear-total-preview img { width: 28px; height: 28px; border-radius: 6px; }
+.gear-total-preview b { color: #72dce6; font: 650 14px var(--gear-mono); letter-spacing: -.045em; }
+[data-gear-summary=stones] .gear-total-preview b { font-size: 18px; color: var(--gear-gold); }
+#character-equipment :is(.equipment-soul-skill-summary,.equipment-stone-summary) { border: 0; border-bottom: 1px solid var(--gear-line); border-radius: 0; padding: 16px var(--gear-inset); margin: 0; }
+#character-equipment .equipment-summary-heading span { font-size: 12px; }
+#character-equipment .equipment-list { padding: 18px; gap: 14px; }
+#character-equipment .equipment-card { display: block; min-width: 0; background: var(--gear-surface); padding: 0; border: 1px solid var(--gear-line); border-radius: 10px; overflow: hidden; }
+#character-equipment .equipment-card:not(.equipment-pending) { cursor: pointer; transition: border-color .15s; }
+#character-equipment .equipment-card:not(.equipment-pending):hover { border-color: #566374; }
+.gear-heading { display: flex; align-items: stretch; background: #1b232e; }
+#character-equipment .equipment-identity {
+  flex: 1; min-width: 0; display: flex; gap: 16px; align-items: center; padding: 16px 0 16px var(--gear-inset);
+  background: none; border: 0; text-align: left; color: var(--gear-text);
+}
+.gear-heading:has(button:enabled):hover { background: #202a36; }
+#character-equipment .equipment-icon { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 8px; }
+#character-equipment .equipment-icon img { object-fit: contain; }
+#character-equipment .equipment-grade-Epic .equipment-icon { background: linear-gradient(145deg,#291c1c,#49352b); border-color: #73513d; }
+#character-equipment .equipment-grade-Unique .equipment-icon { background: linear-gradient(145deg,#2a2418,#443b23); border-color: #756039; }
+#character-equipment .equipment-copy { display: grid; gap: 4px; }
+.gear-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; color: var(--gear-muted); font-size: 13px; font-weight: 570; }
+.gear-meta span + span { border-left: 1px solid #49515c; padding-left: 10px; line-height: 1; }
+.equipment-grade-Epic .gear-grade { color: #ffa977; }
+.equipment-grade-Unique .gear-grade { color: #ffda7a; }
+.equipment-grade-Legend .gear-grade { color: #98b9e4; }
+.equipment-grade-Rare .gear-grade { color: #a1cea8; }
+#character-equipment .equipment-title { min-height: 0; color: var(--gear-text); font-size: 20px; font-weight: 740; letter-spacing: -.035em; }
+#character-equipment .equipment-title strong { white-space: normal; overflow: visible; }
+#character-equipment .equipment-enhance-value { color: var(--gear-gold); font: 700 .94em var(--gear-mono); letter-spacing: -.05em; margin-right: 8px; }
+.equipment-fold { background: none; min-width: 64px; color: var(--gear-muted); border: 0; }
+.equipment-fold:hover { color: white; background: #ffffff08; }
+.gear-heading + .equipment-options { border-top: 1px solid var(--gear-line); }
+#character-equipment .equipment-options { display: grid; grid-template-columns: 1.06fr 1fr 1fr; padding: 20px 0; }
+#character-equipment .equipment-options > div { min-width: 0; border: 0; margin: 0; padding: 0 var(--gear-inset); }
+#character-equipment .equipment-options > div + div { border-left: 1px solid var(--gear-line); }
+#character-equipment .equipment-options h6 { font-size: 14px; font-weight: 620; letter-spacing: -.015em; color: var(--gear-muted); margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--gear-line); }
+#character-equipment .equipment-options :is(ul,.equipment-stone-grid) { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+#character-equipment .equipment-options :is(li,.equipment-stone) {
+  display: flex; min-height: 29px; align-items: center; gap: 8px; width: 100%; padding: 2px 0;
+  font-size: 14px; font-weight: 520; line-height: 1.4; color: #b5c1cf; white-space: normal; overflow: visible;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+}
+#character-equipment .equipment-options li span, #character-equipment .equipment-options .equipment-stone b { color: inherit; font: inherit; white-space: normal; overflow: visible; }
+#character-equipment .equipment-options li b, #character-equipment .equipment-stone em {
+  color: var(--gear-text); margin-left: auto; white-space: nowrap; font: 560 13.5px var(--gear-mono); letter-spacing: -.04em;
+}
+#character-equipment .equipment-options li em { color: var(--gear-gold); font-style: normal; }
+#character-equipment .equipment-options .equipment-skill-option b { color: #72dce6; }
+#character-equipment .equipment-options img { height: 22px; width: 22px; border-radius: 5px; }
+#character-equipment .equipment-options .equipment-stone { min-height: 33px; }
+#character-equipment .equipment-options .equipment-stone > span { flex: 1; }
+#character-equipment .equipment-stone.amplification :is(b,em) { color: var(--gear-gold); }
+#character-equipment .equipment-stone.amplification img { filter: sepia(.9) saturate(1.7) brightness(1.09); }
+#character-equipment .equipment-stone.amplification-low :is(b,em) { color: #98b9e4; }
+#character-equipment .equipment-options .godstone b { color: #cbb8f3; }
+#character-equipment .equipment-options .godstone { flex-wrap: wrap; }
+.gear-stone-info { display: contents; }
+.gear-stone-info summary { list-style: none; border-radius: 50%; border: 1px solid currentColor; text-align: center; line-height: 14px; width: 16px; height: 16px; font-size: 11px; color: #b6a1db; cursor: pointer; }
+.gear-stone-info summary::-webkit-details-marker { display: none; }
+.gear-stone-info > span { flex-basis: 100%; font-size: 13px; color: #cbb8f3; white-space: pre-line; }
+#character-equipment .equipment-options .empty-detail { font-size: 13px; color: var(--gear-muted); }
+
+
+body:has(.equipment-inspector[open]) { overflow: hidden; }
+dialog.equipment-inspector {
+  margin: auto; padding: 0; width: min(1248px, 95vw); max-width: 95vw; max-height: 92dvh; --gear-inset: 18px;
+  border-radius: 16px; border: 1px solid #415061; box-shadow: 0 30px 80px -20px #000b;
+  background: #10161e; color: var(--gear-text); scrollbar-width: thin; scrollbar-color: #455469 transparent; overscroll-behavior: contain;
+}
+.equipment-inspector::backdrop { background: #030508c9; }
+.gear-inspector-header, .gear-inspector-nav { display: flex; gap: 12px; align-items: center; }
+.gear-inspector-header { position: sticky; top: 0; z-index: 2; background: #141b24; border-bottom: 1px solid var(--gear-line); padding: 12px 20px; }
+.gear-inspector-header h3, .gear-inspector-nav h4 { font-weight: 720; margin: 0 auto 0 0; font-size: 19px; }
+.gear-close, .gear-step { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; color: #becbd9; border-radius: 7px; border: 1px solid #394552; background: #121a24; }
+.gear-close::before, .gear-close::after { content: ""; position: absolute; width: 16px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
+.gear-close::after { transform: rotate(-45deg); }
+.gear-step:disabled { opacity: .4; }
+.gear-step[data-gear-step="-1"] i { transform: translateX(2px) rotate(135deg); }
+.gear-step[data-gear-step="1"] i { transform: translateX(-2px) rotate(-45deg); }
+.gear-rack { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); padding: 18px 20px; gap: 10px; border-bottom: 1px solid var(--gear-line); }
+.gear-rack-accessories { grid-template-columns: repeat(8,minmax(0,1fr)); }
+.gear-choice { display: grid; position: relative; justify-items: center; align-items: center; gap: 4px; min-width: 0; padding: 8px 4px; background: #171d25; border: 1px solid #2d3742; border-radius: 8px; }
+.gear-choice:hover, .gear-close:hover, .gear-step:enabled:hover { background: #232e3c; }
+.gear-choice[aria-pressed=true] { border-color: #e2ba70; background: #30291e; }
+.gear-choice img { width: min(100%,72px); height: 72px; object-fit: contain; filter: drop-shadow(0 3px 3px #090c10a8); }
+.gear-choice b { position: absolute; right: 8px; top: 60px; color: var(--gear-gold); font: 700 15px var(--gear-mono); letter-spacing: -.05em; text-shadow: 0 0 4px black, 0 1px 2px black; }
+.gear-choice span { color: #cbd6e2; font-size: 14px; font-weight: 650; }
+.gear-choice[aria-pressed=true] span { color: var(--gear-gold); }
+.gear-rack-accessories img { height: 54px; }
+.gear-rack-accessories b { top: 42px; }
+.gear-showcase { display: grid; grid-template-columns: 30% minmax(0,1fr); background: #151b23; }
+.gear-painting {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; min-height: 412px;
+  border-right: 1px solid #514436; text-align: center;
+  background: linear-gradient(180deg,#090d13a1,#0a101629 35%,#10141aed 81%,#10141a), url("./backgrounds/sanctuary.webp") center 57%/cover;
+}
+.gear-kind { display: flex; align-items: center; justify-content: center; gap: 10px; color: #ede4cf; text-shadow: 0 1px 3px black; font-size: 14px; font-weight: 650; }
+.gear-kind::before, .gear-kind::after { content: ""; height: 1px; width: 48px; background: linear-gradient(90deg,transparent,#a99369); }
+.gear-kind::after { transform: rotate(180deg); }
+.gear-painting-art { position: relative; width: 204px; aspect-ratio: 1; margin: 16px auto; border-radius: 50%; border: 1px solid #dfc28173; background: radial-gradient(circle,#1a1b1cca,#13171c84 65%,#21181033); box-shadow: 0 0 0 4px #13181536, 0 0 0 5px #eed29a35; }
+.gear-painting-art::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px dashed #e4c58958; }
+.gear-painting-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(1px 6px 8px #090806bb); }
+#character-equipment .gear-painting .equipment-title { color: #ffda92; font-size: 21px; text-shadow: 0 1px 3px black; }
+.gear-level { font-size: 13px; color: #c4cbd3; margin-top: 6px; }
+.gear-inspector-options { padding: 24px; align-self: center; min-width: 0; }
+.gear-inspector-nav { border-bottom: 1px solid #36404c; padding-bottom: 16px; }
+.gear-inspector-nav h4 { font-size: 21px; }
+.gear-inspector-nav > span { font: 540 13px var(--gear-mono); letter-spacing: -.055em; color: #bac6d5; }
+#character-equipment .gear-inspector-options .equipment-options { padding: 20px 0 0; }
+#character-equipment .gear-inspector-options .equipment-options > div:first-child { padding-left: 0; }
+#character-equipment .gear-inspector-options .equipment-options > div:last-child { padding-right: 0; }
+#character-equipment .gear-inspector-options .equipment-options h6 { border: 0; font-size: 15px; }
+#character-equipment .gear-inspector-options .equipment-options li { min-height: 34px; font-size: 13.5px; }
+#character-equipment .gear-inspector-options .equipment-stone { min-height: 39px; font-size: 13.5px; }
+@container (max-width: 1140px) {
+  #character-equipment :is(.equipment-sticky-controls,.gear-totals,.equipment-list) { --gear-inset: 16px; }
+  .gear-total-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  .gear-total-preview b { margin-left: auto; }
+  .gear-rack { padding: 12px; gap: 6px; }
+  .gear-choice img { height: 56px; }
+  .gear-choice b { top: 42px; font-size: 13px; }
+  .gear-inspector-options { padding: 18px; --gear-inset: 14px; }
+  .gear-painting-art { width: 176px; }
+  #character-equipment .gear-inspector-options .equipment-options { grid-template-columns: 1fr 1fr; row-gap: 16px; }
+  #character-equipment .gear-inspector-options .equipment-stone-column { grid-column: 1/-1; border: 0; padding: 0; }
+  #character-equipment .gear-inspector-options .equipment-stone-grid { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; }
+}
+@container (max-width: 860px) {
+  .gear-showcase { display: block; }
+  .gear-painting { display: grid; grid-template-columns: 132px minmax(0,1fr); align-content: center; justify-items: start; text-align: left; gap: 4px 22px; min-height: 172px; padding: 16px 6%; border-right: 0; border-bottom: 1px solid #57482e; background-image: linear-gradient(90deg,#0d121d54,#0c1118c9 42%,#0c111896),url("./backgrounds/sanctuary.webp"); }
+  .gear-painting-art { grid-area: 1/1/4/2; width: 132px; margin: 0; }
+  .gear-kind::before, .gear-kind::after { display: none; }
+  #character-equipment .equipment-options { grid-template-columns: 1fr 1fr; row-gap: 16px; }
+  #character-equipment .equipment-options .equipment-stone-column { grid-column: 1/-1; border: 0; }
+  #character-equipment .equipment-options .equipment-stone-grid { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; }
+  #character-equipment .equipment-snapshot-button { width: 36px; min-width: 36px; padding: 0; }
+  #character-equipment .equipment-snapshot-button span + span { display: none; }
+  #character-equipment .equipment-sticky-controls, #character-equipment .equipment-tabs { gap: 14px; }
+  #character-equipment .equipment-tab { font-size: 17px; }
+  #character-equipment .equipment-list { padding: 10px; gap: 10px; }
+  .gear-choice span { font-size: 12px; }
+  .gear-choice img { height: 46px; }
+  .gear-choice b { top: 34px; right: 4px; }
+}
+@container (max-width: 760px) {
+  .gear-totals { padding: 0; grid-template-columns: 1fr 1fr; }
+  .gear-total { padding: 12px; }
+  .gear-total-preview, .gear-total-head > span { display: none; }
+  .gear-total-head { gap: 6px; }
+  .gear-total-head i { margin-left: auto; }
+  .gear-total-head strong { font-size: 13px; }
+  .gear-total-head small { white-space: nowrap; font-size: 12px; }
+  .gear-rack { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 8px; gap: 6px; }
+  .gear-rack-accessories { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .gear-choice { grid-template-columns: 40px minmax(0,1fr); min-height: 52px; padding: 4px; gap: 0; }
+  .gear-choice img { grid-area: 1/1/3/2; width: 40px; height: 40px; }
+  .gear-choice span { grid-area: 1/2; align-self: end; }
+  .gear-choice b { grid-area: 2/2; position: static; align-self: start; }
+  #character-equipment .equipment-sticky-controls { min-height: 56px; gap: 10px; flex-wrap: wrap; padding: 0 12px; }
+  #character-equipment .equipment-tabs { gap: 12px; margin-right: auto; }
+  #character-equipment .equipment-tab { min-height: 54px; font-size: 16px; gap: 4px; }
+  #character-equipment .equipment-tab strong { font-size: 12px; }
+  #character-equipment .equipment-loadout-tab { font-size: 11px; min-height: 24px; min-width: 38px; padding: 0 4px; }
+  #character-equipment .equipment-snapshot-button { margin-left: 0; width: 34px; min-width: 34px; min-height: 34px; }
+  #character-equipment .equipment-identity { gap: 10px; padding: 12px 0 12px 12px; }
+  #character-equipment .equipment-title { font-size: 16px; }
+  #character-equipment .equipment-icon { width: 44px; height: 44px; }
+  #character-equipment .equipment-enhance-value { margin-right: 6px; }
+  .gear-meta { font-size: 12px; gap: 4px 6px; }
+  .gear-meta span + span { padding-left: 6px; }
+  .equipment-fold { min-width: 42px; }
+  .gear-inspector-header { padding: 10px 14px; }
+  .gear-inspector-header h3, .gear-inspector-nav h4 { font-size: 17px; }
+  .gear-inspector-nav { padding-bottom: 12px; gap: 8px; }
+  .gear-inspector-options { padding: 16px; }
+  .gear-painting { grid-template-columns: 96px minmax(0,1fr); gap: 3px 14px; padding: 16px; min-height: 144px; }
+  .gear-painting-art { width: 96px; }
+  .gear-kind, .gear-level { font-size: 12px; margin: 0; }
+  #character-equipment .gear-painting .equipment-title { font-size: 17px; }
+}
+@container (max-width: 560px) {
+  #character-equipment .equipment-list { padding: 8px; --gear-inset: 12px; }
+  #character-equipment .equipment-tab { font-size: 15px; }
+  #character-equipment .equipment-sticky-controls { padding: 0 10px; gap: 6px; }
+  #character-equipment .equipment-title { font-size: 15px; }
+  #character-equipment .equipment-icon { width: 40px; height: 40px; }
+  .gear-rack-accessories .gear-choice { display: flex; flex-direction: column; }
+  .gear-rack-accessories .gear-choice :is(b,span) { align-self: center; }
+  .gear-rack-accessories .gear-choice img { width: 32px; height: 32px; }
+  #character-equipment .equipment-options > .equipment-identity-options { padding-right: 8px; }
+  #character-equipment .equipment-options > .equipment-soul-column { padding-left: 8px; }
+  #character-equipment .equipment-options > div + div { border-left: 0; }
+  #character-equipment .gear-inspector-options .equipment-options > .equipment-soul-column { padding-right: 0; }
+  #character-equipment .equipment-options li, #character-equipment .gear-inspector-options .equipment-options li { font-size: 13px; gap: 4px; min-height: 29px; }
+  #character-equipment .equipment-options li b, #character-equipment .equipment-stone em { font-size: 12px; }
+  #character-equipment .equipment-options img { height: 18px; width: 18px; }
+  #character-equipment .equipment-options .equipment-stone, #character-equipment .gear-inspector-options .equipment-stone { gap: 5px; min-height: 32px; font-size: 12px; }
+  #character-equipment .equipment-options .equipment-stone-grid { column-gap: 12px; }
+  #character-equipment .equipment-options h6, #character-equipment .gear-inspector-options .equipment-options h6 { font-size: 13px; }
+}
+@container (max-width: 337px) {
+  #character-equipment .equipment-options, #character-equipment .gear-inspector-options .equipment-options { grid-template-columns: minmax(0,1fr); }
+  #character-equipment .equipment-options > div { padding-inline: 12px; }
+  #character-equipment .gear-inspector-options .equipment-options > div { padding-inline: 0; }
+  #character-equipment .equipment-options .equipment-stone-grid { grid-template-columns: minmax(0,1fr); }
+  #character-equipment .equipment-tab { font-size: 14px; }
+  #character-equipment .equipment-tabs { gap: 8px; }
+  #character-equipment .equipment-loadout-tab { min-width: 32px; padding: 0 2px; }
+  #character-equipment .equipment-identity { gap: 7px; padding-left: 8px; }
+  #character-equipment .equipment-identity .equipment-title { font-size: 14px; }
+  .gear-meta { font-size: 11px; }
+  .gear-total { padding: 10px 8px; }
+  .gear-total-head strong { font-size: 12px; }
+  .gear-choice { grid-template-columns: 30px minmax(0,1fr); padding: 3px; }
+  .gear-choice img { width: 30px; height: 30px; }
+  .gear-painting { grid-template-columns: 74px minmax(0,1fr); padding: 12px; }
+  .gear-painting-art { width: 74px; }
+  #character-equipment .gear-painting .equipment-title { font-size: 15px; }
+}
+#character-equipment [hidden]:is(.equipment-options,.equipment-soul-skill-summary,.equipment-stone-summary) { display: none; }

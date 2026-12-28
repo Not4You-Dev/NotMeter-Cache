@@ -1237,6 +1237,8 @@
     ensureCharacterBuilds(data);
     // Ranking selections are the fallback when no submitted build exists.
     const rankings = renderCharacterRankings(data);
+    const inspected = content.querySelector(".equipment-inspector[open]");
+    const restoreSlot = inspected?.dataset.profileKey === state.profileKey ? inspected.dataset.slot : null;
     const equipment = renderEquipment(regularEquipment, itemDetails, data, loadoutView.type);
     const tabs = [
       { key: "equipment", label: copy.equipment, content: equipment },
@@ -1267,6 +1269,11 @@
       globalThis.NotMeterCharacterTabs?.create(tabs, copy.heading) || renderSectionFallback(tabs),
       textNode("p", copy.officialNote, "character-data-note"),
     );
+    if (restoreSlot && equipment.offsetWidth) {
+      const trigger = Array.from(equipment.querySelectorAll(".equipment-list:not([hidden]) .equipment-identity"))
+        .find(button => button.dataset.slot === restoreSlot);
+      trigger?.click();
+    }
   }
 
   function resolveLoadoutView(data) {
@@ -2205,8 +2212,10 @@
 
   function renderEquipment(items, details, loadoutData, selectedLoadoutType) {
     const copy = currentCopy();
-    const section = createSection("character-equipment", "EQUIPMENT LOADOUT", copy.equipment, copy.equipmentNote,
-      formatCopy("itemCount", { value: items.length }));
+    const section = node("section", "character-section");
+    section.id = "character-equipment";
+    section.setAttribute("aria-label", copy.equipment);
+
     const sorted = items.slice().sort((a, b) => Number(a.slotPos) - Number(b.slotPos));
     const gear = sorted.filter(item => !ACCESSORY_SLOT_TYPES.has(String(item.slotPosName)));
     const accessories = sorted.filter(item => ACCESSORY_SLOT_TYPES.has(String(item.slotPosName)))
@@ -2234,7 +2243,7 @@
       list.dataset.equipmentPanel = key;
       list.setAttribute("role", "tabpanel");
       list.hidden = !selected;
-      for (const item of groupItems) list.append(renderEquipmentCard(item, details));
+      for (const item of groupItems) list.append(renderEquipmentCard(item, details, groupItems));
       button.addEventListener("click", () => {
         state.activeEquipmentTab = key;
         for (const tab of tabs.querySelectorAll(".equipment-tab")) {
@@ -2247,12 +2256,11 @@
       tabs.append(button);
       panels.append(list);
     }
-    const sectionHead = section.querySelector(".character-section-head");
-    const headActions = node("div", "character-section-actions");
-    const itemCount = sectionHead?.querySelector(".character-section-count");
-    if (itemCount) headActions.append(itemCount);
+    stickyControls.append(tabs);
+
     const snapshotButton = node("button", "equipment-snapshot-button");
     snapshotButton.type = "button";
+    snapshotButton.setAttribute("aria-label", copy.equipmentSnapshot);
     snapshotButton.setAttribute("aria-haspopup", "dialog");
     const snapshotIcon = node("span", "equipment-snapshot-button-icon");
     snapshotIcon.setAttribute("aria-hidden", "true");
@@ -2262,15 +2270,65 @@
     snapshotButton.disabled = waitingForDetails;
     if (waitingForDetails) snapshotButton.title = copy.equipmentSnapshotWaiting;
     snapshotButton.addEventListener("click", () => openEquipmentSnapshot(snapshotButton));
-    if (currentOfficialRegion() !== "ww") headActions.append(snapshotButton);
-    sectionHead?.append(headActions);
-    if (currentOfficialRegion() !== "ww") stickyControls.append(renderCompactLoadoutSelector(loadoutData, selectedLoadoutType));
-    stickyControls.append(tabs);
-    if (items.every(item => details[item.slotPos])) {
-      section.append(stickyControls, renderSetSummary(items, details),
-        renderSoulSkillSummary(items, details), renderMagicStoneSummary(items, details), panels);
+    if (currentOfficialRegion() !== "ww") {
+      stickyControls.append(renderCompactLoadoutSelector(loadoutData, selectedLoadoutType), snapshotButton);
+    }
+    if (items.length && items.every(item => details[item.slotPos] && equipmentCardDetail(item, details))) {
+      section.append(stickyControls, renderEquipmentSummaries(items, details), renderSetSummary(items, details), panels);
     } else section.append(stickyControls, panels);
     return section;
+  }
+
+  function renderEquipmentSummaries(items, details) {
+    const copy = currentCopy();
+    const area = node("div", "gear-summaries");
+    const controls = node("div", "gear-totals");
+    const skills = renderSoulSkillSummary(items, details);
+    const stones = renderMagicStoneSummary(items, details);
+    const panels = [
+      ["skills", copy.soulSkillTotal, skills.rows, skills.summary],
+      ["stones", copy.stoneTotal, stones.rows, stones.summary],
+    ];
+    const compactLabels = {
+      ko: ["영혼 각인 스킬", "장착 마석"], en: ["Soul Bind skills", "Manastones"],
+      "zh-TW": ["靈魂刻印技能", "鑲嵌魔石"],
+    };
+    area.append(controls);
+    for (const [kind, label, rows, panel] of panels) {
+      const skill = kind === "skills";
+      const button = node("button", "gear-total");
+      button.type = "button";
+      button.dataset.gearSummary = kind;
+      button.setAttribute("aria-expanded", "false");
+      panel.id = "gear-total-" + kind;
+      panel.hidden = true;
+      button.setAttribute("aria-controls", panel.id);
+      const head = node("span", "gear-total-head");
+      const count = skill ? rows.length : rows.reduce((sum, row) => sum + row.count, 0);
+      const unit = state.locale === "ko" ? (skill ? "종" : "개") : "";
+      head.append(textNode("strong", compactLabels[state.locale]?.[skill ? 0 : 1] || label),
+        textNode("small", count + unit), textNode("span", copy.searchAll), node("i", "gear-chevron"));
+      const preview = node("span", "gear-total-preview");
+      for (const row of rows.slice(0, skill ? 4 : 3)) {
+        const part = node("span");
+        if (skill) part.append(createImage(row.icon, ""));
+        part.append(textNode("span", row.name), textNode("b", skill
+          ? copy.soulSkillLevel.replace("{value}", row.level) : row.valueText));
+        part.title = part.textContent;
+        preview.append(part);
+      }
+      button.append(head, preview);
+      button.addEventListener("click", () => {
+        const show = panel.hidden;
+        for (const [key, , , entry] of panels) {
+          entry.hidden = !show || key !== kind;
+          controls.querySelector('[data-gear-summary="' + key + '"]').setAttribute("aria-expanded", String(!entry.hidden));
+        }
+      });
+      controls.append(button);
+      area.append(panel);
+    }
+    return area;
   }
 
   function renderSoulSkillSummary(items, details) {
@@ -2290,7 +2348,7 @@
     }
     if (!rows.length) grid.append(textNode("span", copy.emptyOption, "empty-detail"));
     summary.append(heading, grid);
-    return summary;
+    return { rows, summary };
   }
 
   function renderSetSummary(items, details) {
@@ -2373,7 +2431,7 @@
     }
     if (!rows.length) grid.append(textNode("span", copy.emptyOption, "empty-detail"));
     summary.append(heading, grid);
-    return summary;
+    return { rows, summary };
   }
 
   function collectSoulSkillTotals(items, details) {
@@ -2931,16 +2989,24 @@
     card.setAttribute("aria-busy", String(!state.profileDetailsUnavailable));
   }
 
-  function renderEquipmentCard(item, details) {
-    const detail = equipmentCardDetail(item, details);
-    const copy = currentCopy();
-    const card = node("article", `equipment-card equipment-grade-${item.grade || "Common"}`);
-    const identity = node("div", "equipment-identity");
-    const icon = node("div", "equipment-icon");
-    const itemName = localizedItem(item);
-    icon.append(createImage(item.icon, itemName));
-    const itemCopy = node("div", "equipment-copy");
-    const title = node("div", "equipment-title");
+  function equipmentSlot(item) {
+    if (state.locale === "ko") {
+      if (item.slotPosName === "MainHand") return "주무기";
+      if (item.slotPosName === "SubHand") return "보조무기";
+    }
+    return equipmentSnapshotSlotLabel(item.slotPosName);
+  }
+
+  function equipmentMetadata(item, detail) {
+    const meta = node("span", "gear-meta");
+    meta.append(textNode("span", equipmentSlot(item)));
+    if (detail?.gradeName) meta.append(textNode("span", localizeOfficialText(detail.gradeName), "gear-grade"));
+    if (number(detail?.level)) meta.append(textNode("span", currentCopy().itemLevel + " " + detail.level));
+    return meta;
+  }
+
+  function equipmentTitle(item) {
+    const title = node("span", "equipment-title");
     const exceedLevel = number(item.exceedLevel);
     if (exceedLevel > 0) {
       const exceed = node("span", "equipment-exceed-mark");
@@ -2952,39 +3018,172 @@
     }
     title.append(
       textNode("span", `+${number(item.enchantLevel)}`, "equipment-enhance-value"),
-      textNode("strong", itemName || "—"),
+      textNode("strong", localizedItem(item) || "—"),
     );
-    itemCopy.append(title);
+    return title;
+  }
 
+  function renderEquipmentCard(item, details, group) {
+    const detail = equipmentCardDetail(item, details);
+    const card = node("article", `equipment-card equipment-grade-${item.grade || "Common"}`);
+    const head = node("div", "gear-heading");
+    const identity = node("button", "equipment-identity");
+    identity.type = "button";
+    identity.dataset.slot = item.slotPos;
+    const icon = node("span", "equipment-icon");
+    icon.append(createImage(item.icon, ""));
+    const itemCopy = node("span", "equipment-copy");
+    itemCopy.append(equipmentMetadata(item, detail), equipmentTitle(item));
     identity.append(icon, itemCopy);
-    card.append(identity);
+    head.append(identity);
+    card.append(head);
     if (!detail) {
       markPendingEquipment(card);
+      identity.disabled = true;
       return card;
     }
-    const basicOptions = node("div", "equipment-identity-options");
-    basicOptions.append(textNode("h6", copy.basicOptions));
-    const basicList = node("ul");
-    const optionLines = basicItemOptions(detail);
-    if (!optionLines.length) basicList.append(textNode("li", copy.emptyOption, "empty-detail"));
-    for (const line of optionLines.slice(0, 12)) basicList.append(textNode("li", line));
-    basicOptions.append(basicList);
-    itemCopy.append(basicOptions);
-    card.append(
-      renderSoulEngravingColumn(copy.soulEngraving, detail),
-      renderStoneColumn(copy.manastones, detail),
-    );
+    const options = renderEquipmentOptions(detail);
+    const fold = node("button", "equipment-fold");
+    fold.type = "button";
+    options.id = "gear-options-" + item.slotPos;
+    fold.setAttribute("aria-controls", options.id);
+    fold.setAttribute("aria-expanded", "true");
+    fold.setAttribute("aria-label", localizedItem(item) + " · " + currentCopy().basicOptions);
+    fold.append(node("i", "gear-chevron"));
+    fold.addEventListener("click", () => {
+      options.hidden = !options.hidden;
+      fold.setAttribute("aria-expanded", String(!options.hidden));
+    });
+    head.append(fold);
+    card.append(options);
+    identity.setAttribute("aria-haspopup", "dialog");
+    identity.addEventListener("click", () => openEquipmentInspector(identity, item, group, details));
+    card.addEventListener("click", event => {
+      if (event.target.closest("button, a, summary, details") || window.getSelection()?.toString()) return;
+      identity.click();
+    });
     return card;
   }
 
-  function renderEquipmentColumn(title, lines) {
-    const column = node("div", "equipment-detail-column");
-    column.append(textNode("h6", title));
+  function renderEquipmentOptions(detail) {
+    const copy = currentCopy();
+    const options = node("div", "equipment-options");
+    const basic = node("div", "equipment-identity-options");
+    basic.append(textNode("h6", copy.basicOptions));
     const list = node("ul");
-    if (!lines.length) list.append(textNode("li", currentCopy().emptyOption, "empty-detail"));
-    for (const line of lines.slice(0, 12)) list.append(textNode("li", line));
-    column.append(list);
-    return column;
+    const base = [...(Array.isArray(detail.mainStats) ? detail.mainStats : []),
+      ...(Array.isArray(detail.surpassStats) ? detail.surpassStats : [])];
+    for (const stat of base) {
+      const { name, value } = statParts(stat);
+      if (!name && !value) continue;
+      const line = node("li");
+      const parts = value.match(/^(.*) (\([+-].*\))$/);
+      const amount = textNode("b", parts ? parts[1] : value);
+      if (parts) amount.append(textNode("em", " " + parts[2]));
+      line.append(textNode("span", name), " ", amount);
+      list.append(line);
+    }
+    if (!list.childElementCount) list.append(textNode("li", copy.emptyOption, "empty-detail"));
+    basic.append(list);
+    options.append(basic, renderSoulEngravingColumn(copy.soulEngraving, detail),
+      renderStoneColumn(copy.manastones, detail));
+    return options;
+  }
+
+  function openEquipmentInspector(trigger, initial, group, details) {
+    const items = group.filter(item => equipmentCardDetail(item, details));
+    let index = items.indexOf(initial);
+    if (index < 0) return;
+    const copy = currentCopy();
+    const dialog = node("dialog", "equipment-inspector");
+    dialog.dataset.profileKey = state.profileKey;
+    dialog.setAttribute("aria-labelledby", "gear-inspector-heading");
+    const body = node("div", "gear-inspector-body");
+    const header = node("div", "gear-inspector-header");
+    const heading = textNode("h3", copy.equipment);
+    heading.id = "gear-inspector-heading";
+    const close = node("button", "gear-close");
+    close.type = "button";
+    close.dataset.gearClose = "";
+    close.setAttribute("aria-label", copy.snapshotClose);
+    close.addEventListener("click", () => dialog.close());
+    close.autofocus = true;
+    header.append(heading, close);
+    const rack = node("div", "gear-rack");
+    if (items.length > 9) rack.classList.add("gear-rack-accessories");
+    const showcase = node("div", "gear-showcase");
+    const painting = node("div", "gear-painting");
+    const detailPanel = node("div", "gear-inspector-options");
+    const nav = node("div", "gear-inspector-nav");
+    const caption = node("h4");
+    const position = node("span");
+    const buttons = items.map((item, slot) => {
+      const button = node("button", "gear-choice");
+      button.type = "button";
+      button.title = localizedItem(item);
+      button.setAttribute("aria-label", equipmentSlot(item) + " · " + button.title);
+      button.append(createImage(item.icon, ""), textNode("span", equipmentSlot(item)),
+        textNode("b", "+" + number(item.enchantLevel)));
+      button.addEventListener("click", () => select(slot));
+      rack.append(button);
+      return button;
+    });
+    function step(delta) {
+      const button = node("button", "gear-step");
+      button.type = "button";
+      button.dataset.gearStep = String(delta);
+      button.disabled = items.length === 1;
+      button.append(node("i", "gear-chevron"));
+      button.addEventListener("click", () => select(index + delta));
+      return button;
+    }
+    const previous = step(-1);
+    const next = step(1);
+    const options = node("div", "gear-item-options");
+    painting.setAttribute("aria-live", "polite");
+    nav.append(caption, previous, position, next);
+    detailPanel.append(nav, options);
+    showcase.append(painting, detailPanel);
+    body.append(header, rack, showcase);
+    dialog.append(body);
+    function select(slot) {
+      index = (slot + items.length) % items.length;
+      const item = items[index];
+      const detail = equipmentCardDetail(item, details);
+      const label = equipmentSlot(item);
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      dialog.dataset.slot = item.slotPos;
+      previous.setAttribute("aria-label", "← " + equipmentSlot(items[(index - 1 + items.length) % items.length]));
+      next.setAttribute("aria-label", "→ " + equipmentSlot(items[(index + 1) % items.length]));
+      position.textContent = (index + 1) + " / " + items.length;
+      caption.textContent = state.locale === "ko" ? label + " 옵션" : label;
+      const art = node("div", "gear-painting-art");
+      const image = createImage(item.icon, "");
+      image.loading = "eager";
+      art.append(image);
+      const kind = node("div", "gear-kind");
+      if (detail.gradeName) kind.append(textNode("span", localizeOfficialText(detail.gradeName), "gear-grade"));
+      kind.append(textNode("span", label));
+      painting.className = "gear-painting equipment-grade-" + (item.grade || "Common");
+      painting.replaceChildren(kind, art, equipmentTitle(item));
+      if (number(detail.level)) painting.append(textNode("span", copy.itemLevel + " " + detail.level, "gear-level"));
+      options.replaceChildren(renderEquipmentOptions(detail));
+    }
+    dialog.addEventListener("keydown", event => {
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      select(index + (event.key === "ArrowLeft" ? -1 : 1));
+      if (rack.contains(document.activeElement)) buttons[index].focus({ preventScroll: true });
+    });
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    select(index);
+    trigger.closest("#character-equipment").append(dialog);
+    dialog.showModal();
   }
 
   function renderSoulEngravingColumn(title, detail) {
@@ -3032,9 +3231,18 @@
       stoneCopy.append(textNode("b", stoneName || "—"));
       if (stone.value != null) {
         const combined = stone.kind === "magic" && frontBackStatId(stone);
-        stoneCopy.append(textNode("em", combined ? equipmentSnapshotStone(stone, 0).valueText : String(stone.value)));
+        const raw = String(stone.value);
+        const value = combined ? equipmentSnapshotStone(stone, 0).valueText : /^\d/.test(raw) ? "+" + raw : raw;
+        stoneCopy.append(textNode("em", value));
       }
       tile.append(stoneCopy);
+      if (stone.kind === "god" && stone.desc) {
+        const info = node("details", "gear-stone-info");
+        const toggle = textNode("summary", "?");
+        toggle.setAttribute("aria-label", stoneName);
+        info.append(toggle, textNode("span", localizeEffect(stone.desc)));
+        tile.append(info);
+      }
       stones.append(tile);
     }
     column.append(stones);
