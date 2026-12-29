@@ -270,7 +270,7 @@
     ["notmeter-discord", "https://discord.com/invite/DuAuuhdrwy", "NotMeter Discord"],
   ].map(([id, href, text]) => {
     const link = source(id);
-    return { href: link?.getAttribute("href") || href, text,
+    return { id, href: link?.getAttribute("href") || href, text,
       external: link?.target === "_blank" || href.startsWith("https:") };
   });
   const legalLinks = () => {
@@ -288,7 +288,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-full-menu">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-footer-wings">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261229-header-locales">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
@@ -2229,13 +2229,39 @@
     const schedule = inactive ? "" : global && surface !== "ranking" ? globalThis.NotMeterWeeklyReset.schedule(locale) :
       source("weekly-reset")?.querySelector("[data-reset-schedule]").textContent || "";
     const cadence = snapshot?.archived && inactive ? label("챕터 1-1 · 전체 기간 보관본", "Chapter 1-1 · All-time archive") : inactive ? label("챕터 1-2 · 새 던전 등록 대기", "Chapter 1-2 · Awaiting the new dungeon catalog") : global?.items[6][0] || label("매시 정각·30분 집계 시작", "Aggregation starts on the hour and half hour");
-    $(".ft").innerHTML = `<div class="ft-top"><div class="ft-brand">${navigationSlot("footer-brand", brand)}
-      <p>${esc(label("아이온2 딜미터기 · 던전 통계. 실시간 전투 정보와 DPS / nDPS 분석.", "AION 2 damage meter · Dungeon statistics and real-time DPS / nDPS analysis."))}</p>${download()}</div>
+    const footerBrand = '<a class="nm-logo ft-home" href="./"><strong>NotMeter</strong></a>';
+    const description = locale === "ko" ? "아이온2 실시간 딜미터기<br>던전 통계와 DPS / nDPS 분석" :
+      esc(shellText("AION 2 damage meter · Dungeon statistics and real-time DPS / nDPS analysis."));
+    const streamLabel = {
+      ko: "방송 등록 문의", en: "List your stream", "zh-TW": "申請直播登錄", "ja-JP": "配信の掲載依頼",
+      "de-DE": "Stream eintragen", "fr-FR": "Ajouter un stream", "es-ES": "Añadir directo",
+      "pt-BR": "Cadastrar live", "ru-RU": "Добавить стрим", vi: "Đăng ký phát trực tiếp", th: "ลงทะเบียนสตรีม",
+    };
+    const discord = extraLinks().find(link => link.id === "notmeter-discord");
+    const inquiry = `<a class="ft-inquiry" href="${esc(discord.href)}" target="_blank" rel="noopener noreferrer"
+      title="${esc(locale === "ko" ? "방송 등록은 낫미터 디스코드에서 ‘낫포유’에게 DM으로 문의해 주세요." : "NotMeter Discord · DM @Not4You")}">
+      ${esc(streamLabel[locale] || streamLabel.en)}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>`;
+    const calendar = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4m8-4v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>';
+    const resetText = locale === "ko" ? esc(schedule).replace(/\d{2}:\d{2}/, "<b>$&</b>") + " 초기화" : esc(schedule);
+    const cadenceText = locale === "ko" ? esc(cadence).replace("30분", "<b>30</b>분") : esc(cadence);
+    $(".ft").innerHTML = `<div class="ft-top">
+      <div class="ft-brand">
+        <span class="ft-wings" aria-hidden="true"><i></i><i></i></span>
+        ${navigationSlot("footer-brand", footerBrand)}
+        <p>${description}</p>${download(true)}
+      </div>
       ${menu.map((group, index) => `<div class="ft-col"><h5>${esc(menuGroup(group))}</h5>
-        ${navigationSlot("footer-" + index, group[2].map(route => `<a href="${route.href}"${currentLink(route)}>${esc(navLabel(route))}</a>`).join(""))}</div>`).join("")}</div>
-      <div class="ft-bot"><span>${esc(schedule)} ${standalone ? "" : (schedule ? " · " : "") + esc(cadence)}</span>
-        <span>${navigationSlot("legal", legalLinks().map(([href, text]) => `<a href="${esc(href)}">${esc(text)}</a>`).join(" · "))}
-          <slot name="ad-consent"></slot></span></div>`;
+        ${navigationSlot("footer-" + index, group[2].map(route => `<a href="${route.href}"${currentLink(route)}>${esc(navLabel(route))}</a>`).join("") +
+          (group[2].some(route => route.key === "meter-sharing") ? inquiry : ""))}</div>`).join("")}
+      </div>
+      <div class="ft-bot">
+        ${schedule || !standalone ? `<div class="ft-schedule">
+          ${schedule ? `<span>${calendar}<span>${resetText}</span></span>` : ""}
+          ${standalone ? "" : `<span>${headerIcon("clock")}<span>${cadenceText}</span></span>`}
+        </div>` : ""}
+        <div class="ft-terms">${navigationSlot("legal", legalLinks().map(([href, text]) => `<a href="${esc(href)}">${esc(text)}</a>`).join(""))}
+          <slot name="ad-consent"></slot></div>
+      </div>`;
   }
 
   const searchRegions = () => [...source("character-search-regions").querySelectorAll("[data-character-region]")].map(input => ({

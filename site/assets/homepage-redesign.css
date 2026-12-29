@@ -422,8 +422,28 @@ body.notmeter-shared-shell .guide-option {
     &[slot="navigation-sheet-extra"] a:last-child span { display: none; }
   }
   .live-tag { font-style: normal; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: oklch(0.8 0.14 150 / .15); color: var(--up); font-family: var(--mono); }
-  &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a { display: block; padding: 5px 0; font-size: 13.5px; color: var(--fg-2); }
-  &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a:hover { color: var(--fg); }
+  &[slot="navigation-footer-brand"] .nm-logo.ft-home { flex-direction: column; gap: 2px; color: var(--fg); }
+  .ft-home::before { content: ""; display: block; width: 60px; height: 60px; background: url("./notmeter-mark.svg") center / contain no-repeat; }
+  .ft-home strong { font-size: 28px; line-height: 1.1; font-weight: 820; letter-spacing: -.045em; }
+  &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a { display: flex; align-items: center; gap: 6px; min-height: 30px; color: var(--fg-2); font-size: 14px; line-height: 1.45; font-weight: 510; }
+  &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a.ft-inquiry { font-weight: 520; }
+  .ft-inquiry svg { width: 14px; height: 14px; color: var(--ft-dim); flex: none; }
+  &[slot="navigation-legal"] a { display: inline-flex; align-items: center; min-height: 26px; }
+  &[slot="navigation-legal"] a:nth-child(2) { font-weight: 660; color: rgb(233 237 242 / .84); }
+  &:is([slot^="navigation-footer-"], [slot="navigation-legal"]) a:not(.ft-home):hover { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+  &:is([slot^="navigation-footer-"], [slot="navigation-legal"]) a:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 5px; }
+  @media (max-width: 860px) {
+    .ft-home::before { width: 50px; height: 50px; }
+    .ft-home strong { font-size: 24px; }
+    &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a { font-size: 13px; }
+  }
+  @media (max-width: 740px) {
+    .ft-home::before { width: 52px; height: 52px; }
+  }
+  @media (max-width: 560px) {
+    &[slot^="navigation-footer-"]:not([slot="navigation-footer-brand"]) a { justify-content: center; font-size: 13.5px; min-height: 36px; }
+    &[slot="navigation-legal"] a { min-height: 32px; }
+  }
   .nv-qr i { display: block !important; width: 6px; height: 6px; border: 1.6px solid; border-radius: 1px; }
   .nv-qr i:nth-child(2) { right: 0; }
   .nv-qr i:nth-child(3) { bottom: 0; }
