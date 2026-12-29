@@ -84,9 +84,7 @@
   };
   const scripts = new Map(), data = new Map();
   const asset = path => "./assets/character-qr-" + path + (path === "decode.js" ? "?v=20261223-front-back"
-    : path === "skills.js" ? "?v=20261228-qr-inline"
-    : path === "details.js" ? "?v=20261223-front-back-sheet"
-    : path === "skills/WW.json" ? "?v=20261223-ww-chains"
+    : path === "skills.js" || path === "details.js" || /^skills\/(KR|WW)(\.|$)/.test(path) ? "?v=20261230-client"
     : path.endsWith(".js") ? "?v=20261223-client-141" : "?v=20261220-wings");
   function script(path) {
     if (!scripts.has(path)) scripts.set(path, new Promise((resolve,reject) => {

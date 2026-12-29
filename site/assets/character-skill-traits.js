@@ -53,7 +53,7 @@
     if (requests.has(id)) return requests.get(id);
     const expected = identity(region, locale);
     const request = (async () => {
-      const response = await fetch(`./assets/skill-traits/${id}.json?v=20261223-client-141`, {
+      const response = await fetch(`./assets/skill-traits/${id}.json?v=20261230-client`, {
         cache: "force-cache", signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new Error(`Skill trait catalog HTTP ${response.status}`);

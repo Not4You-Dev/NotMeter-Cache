@@ -241,7 +241,7 @@
   let policyRequest;
   async function loadDetailPolicy() {
     if (detailPolicy) return detailPolicy;
-    if (!policyRequest) policyRequest = fetch("./assets/global-details/presentation.json?v=20261223-ww-chains", {
+    if (!policyRequest) policyRequest = fetch("./assets/global-details/presentation.json?v=20261230-client", {
       cache: "force-cache", signal: globalThis.AbortSignal?.timeout?.(15000),
     }).then(async response => {
       if (!response.ok) throw new Error("Global detail policy unavailable");
@@ -275,8 +275,8 @@
   async function loadDetailLanguage(locale) {
     locale = globalThis.NotMeterI18n?.gameLocale(locale) || locale;
     if (!detailLanguages.has(locale)) {
-      const [names,icons,policy] = await Promise.all([fetch(`./assets/global-details/${locale}.json?v=20261216-global-brawler`).then(r=>{if(!r.ok)throw new Error("Global language unavailable");return r.json();}),
-        detailIcons || fetch("./assets/global-details/icons.json?v=20261216-global-brawler").then(r=>{if(!r.ok)throw new Error("Global icons unavailable");return r.json();}),
+      const [names,icons,policy] = await Promise.all([fetch(`./assets/global-details/${locale}.json?v=20261230-client`).then(r=>{if(!r.ok)throw new Error("Global language unavailable");return r.json();}),
+        detailIcons || fetch("./assets/global-details/icons.json?v=20261230-client").then(r=>{if(!r.ok)throw new Error("Global icons unavailable");return r.json();}),
         loadDetailPolicy()]);
       detailLanguages.set(locale,names); detailIcons=icons; detailPolicy=policy;
     }

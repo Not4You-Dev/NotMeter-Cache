@@ -9324,7 +9324,7 @@
   let detailStigmaLoad;
   function loadDetailStigma() {
     if (globalThis.NotMeterStigmaTraits || detailStigmaLoad) return;
-    detailStigmaLoad = import("./stigma-trait-data.js?v=20261223-client-141")
+    detailStigmaLoad = import("./stigma-trait-data.js?v=20261230-client")
       .then(() => import("./stigma-traits.js?v=20261218-ww-traits"))
       .then(() => {
         if (state.selectedDetail) renderCombatDetail();
@@ -9886,7 +9886,7 @@
 
   async function loadIconAtlases() {
     await Promise.all([
-      ["skill", "20261223-client-141"], ["buff", "20261223-client-141"],
+      ["skill", "20261230-client"], ["buff", "20261230-client"],
     ].map(([type, version]) => {
       if (state.iconAtlases[type]) return;
       if (iconAtlasLoads.has(type)) return iconAtlasLoads.get(type);

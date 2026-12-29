@@ -29,7 +29,8 @@
     };
     const tree = snapshot.QuickBar?.Tree;
     function resolve(value,original) {
-      let id = family(value);
+      const origin = family(value);
+      let id = origin;
       if (!all.has(id) && (global || Math.floor(id/1000000) === 19)) id = catalog.aliases[id] || id;
       const meta = all.get(id);
       const profile = original || snapshot.Profile.Skills.find(s => family(s.Id) === id);
@@ -50,7 +51,7 @@
       });
       const group = meta?.Category || (profile?.Category === "Dp" ? "Stigma" : profile?.Category);
       return {id,level,traits,icon:meta?.icon,condition:meta?.condition,category:group,
-        name:words[0] || profile?.Name || "#" + value};
+        name:strings.terms[origin]?.[0] || words[0] || profile?.Name || "#" + value};
     }
     return {...strings,...catalog,lang,resolve,sprite};
   }

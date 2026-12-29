@@ -38,8 +38,8 @@
 
   function load(file) {
     if (!cache.has(file)) {
-      const version = file.startsWith("character-qr-details/") ? "?v=20261223-pantheon-wings"
-        : file === "icons/buff-icons" ? "?v=20261223-client-141" : "";
+      const version = file === "character-qr-details/catalog" || file === "icons/buff-icons" ? "?v=20261230-client"
+        : file.startsWith("character-qr-details/") ? "?v=20261223-pantheon-wings" : "";
       const url = new URL(file + ".json" + version, file.startsWith("global-details/") ? pinned : base);
       cache.set(file, fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" })
         .then(response => {
@@ -453,7 +453,7 @@
     const nameKey = locale === "ko" ? "namesKo" : locale === "zh-TW" ? "namesZhTw" : "namesEn";
     const nameIndex = locale === "ko" ? 0 : locale === "zh-TW" ? 2 : 1;
     for (const id of ids) {
-      if (!includes.has(id) || id === 11021 || (global && id >= 181600001 && id <= 181600501 && id % 100 === 1)) continue;
+      if (!includes.has(id) || id === 11021) continue;
       const extra = global ? null : data.supplements[id];
       const index = global ? icons.buffs[id] : icons.icons[extra?.[3]?.replace(/\.png$/, "") || icons.codes[id]];
       if (!Number.isInteger(index)) continue;

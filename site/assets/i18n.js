@@ -73,7 +73,7 @@
   const catalogs = new Map(), requests = new Map();
   let officialNames;
   function loadOfficialNames() {
-    officialNames ??= fetch("./assets/game-data.zh-TW.json?v=20261223-client-141", {
+    officialNames ??= fetch("./assets/game-data.zh-TW.json?v=20261230-client", {
       cache: "force-cache", signal: AbortSignal.timeout(6000),
     }).then(response => {
       if (!response.ok) throw new Error(`Official name catalog HTTP ${response.status}`);
