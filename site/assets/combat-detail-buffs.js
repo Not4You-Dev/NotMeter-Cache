@@ -109,9 +109,13 @@
       !NON_GAMEPLAY_DETAIL_SKILL_CODES.has(code(skill?.skillCode));
   }
 
-  function dodgeIcon(rawCode, fallbackCode) {
+  function dodgeIcon(rawCode, fallbackCode, type = "buff") {
     const id = code(rawCode) || code(fallbackCode);
-    return id === 193 || id === 200 ? { type: "skill", key: "11000100" } : null;
+    const effect = id >= 193 && id <= 200;
+    const variant = id >= 11000101 && id <= 19000101 && id % 1000000 === 101 &&
+      (id !== 12000101 || code(fallbackCode) === 12000100);
+    const skill = type === "skill" && (variant || id === 4001 || id === 4002 || id === 9951);
+    return effect || skill ? { type: "skill", key: "11000100" } : null;
   }
 
   function iconSource(buff) {
@@ -144,7 +148,7 @@
   }
 
   function skillIconSource(skill) {
-    const dodge = dodgeIcon(skill?.rawSkillCode, skill?.skillCode);
+    const dodge = dodgeIcon(skill?.rawSkillCode, skill?.skillCode, "skill");
     if (dodge) return dodge;
     const spiritPacketSkill = resolveSpiritPacketSkill(skill);
     if (spiritPacketSkill?.[1]) {

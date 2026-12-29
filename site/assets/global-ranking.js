@@ -362,7 +362,7 @@
   function detailIcon(element,type,codes,size) {
     if (codes.map(Number).includes(2147483647)) return false;
     const identity = detailIdentity(type, codes);
-    const dodge = identity?.type === "buffs" && globalThis.NotMeterCombatDetailBuffs?.dodgeIcon?.(identity.key);
+    const dodge = globalThis.NotMeterCombatDetailBuffs?.dodgeIcon?.(codes[0], codes[1], type);
     const index = dodge ? detailIcons?.skills?.[dodge.key] : lookupDetail(detailIcons, identity);
     if(!Number.isInteger(index))return false;
     element.style.backgroundImage='url("./assets/global-details/icons.webp?v=20261216-global-brawler")';
