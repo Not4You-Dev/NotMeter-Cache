@@ -48,13 +48,31 @@ const EFFECTS = [
   ["r.BloomQuality", [3, 4, 4, 5, 5]],
   ["r.LensFlareQuality", [0, 1, 2, 2, 2]],
   ["r.SceneColorFringeQuality", [0, 0, 1, 1, 1], "switch"],
+  ["r.Shadow.CSM.MaxCascades", [3, 3, 4, 4, 4]],
+  ["r.Shadow.RadiusThreshold", [0.04, 0.03, 0.02, 0.01, 0]],
+  ["r.AmbientOcclusion.QualityLevel", [0, 1, 2, 3, 4], "quality"],
+  ["r.Lumen.Reflections.Allow", [0, 0, 1, 1, 1], "switch"],
+  ["r.Lumen.ScreenProbeGather.RadianceCache.ProbeResolution", [8, 8, 8, 16, 32], "px"],
+  ["r.SSR.HalfResSceneColor", [1, 1, 1, 1, 0], "ssrResolution"],
+  ["r.Streaming.Boost", [0.5, 1, 1, 1, 1], "×"],
+  ["r.Streaming.PoolSize.AdjustBasedOnAvailableMem.Percentage", [0.4, 0.5, 0.6, 0.7, 0.8], "%"],
+  ["r.Streaming.PoolSize.AdjustBasedOnAvailableMem.MinPoolSizeMB", [128, 256, 512, 1024, 1024], "MB"],
+  ["foliage.CullDistanceScale", [0.6, 0.7, 0.8, 0.9, 1], "%"],
+  ["r.SkeletalMeshLODRadiusScale", [0.5, 0.65, 0.75, 0.85, 1], "%"],
+  ["r.LightMaxDrawDistanceScale", [0.3, 0.5, 0.7, 0.9, 1], "%"],
+  ["r.LocalHeightFog", [0, 0, 0, 1, 1], "switch"],
+  ["r.VolumetricFog.GridPixelSize", [16, 16, 16, 16, 8], "px"],
+  ["r.VolumetricFog.GridSizeZ", [64, 64, 64, 96, 128]],
+  ["r.VolumetricCloud", [0, 0, 1, 1, 1], "switch"],
+  ["r.LightShaftQuality", [0, 0, 1, 1, 1], "switch"],
+  ["r.SkyLight.RealTimeReflectionCapture", [0, 0, 1, 1, 1], "switch"],
 ].map(([key, levels, unit], id) => ({ id, key, levels, unit, choices: [...new Set(levels)] }));
 
 const SCENES = [
   [
     "DaevaCitadel",
     [
-      [0, 56, 72],
+      [0, 56, 62],
       [3, 35, 30],
       [6, 24, 65],
       [4, 84, 61],
@@ -75,7 +93,7 @@ const SCENES = [
     "BakronIsland",
     [
       [13, 34, 59],
-      [1, 63, 69],
+      [1, 63, 62],
       [7, 78, 33],
       [2, 21, 29],
       [8, 50, 17],
@@ -86,10 +104,41 @@ const SCENES = [
     [
       [5, 37, 28],
       [12, 67, 38],
-      [14, 55, 68],
+      [14, 55, 62],
       [17, 22, 63],
-      [4, 80, 72],
+      [4, 80, 62],
     ],
+  ],
+];
+
+const EXTRA_POINTS = [
+  [
+    [18, 56, 62],
+    [19, 24, 65],
+    [20, 35, 28],
+    [28, 68, 33],
+    [29, 83, 60],
+  ],
+  [
+    [22, 60, 42],
+    [21, 26, 65],
+    [34, 35, 16],
+    [23, 74, 64],
+    [29, 16, 43],
+  ],
+  [
+    [27, 34, 59],
+    [30, 63, 62],
+    [33, 50, 17],
+    [35, 78, 33],
+    [32, 20, 29],
+  ],
+  [
+    [24, 37, 28],
+    [25, 67, 38],
+    [26, 55, 62],
+    [31, 22, 63],
+    [21, 82, 64],
   ],
 ];
 
@@ -104,7 +153,17 @@ function preset(profile, goal) {
     clarity: [t, Math.min(t, 2), Math.min(4, t + 1), Math.min(t, 2), t, 0],
     low: [0, 0, 0, 0, 0, 0],
   }[goal];
-  return Object.fromEntries(EFFECTS.map(({ key, levels }, id) => [key, levels[groups[Math.floor(id / 3)]]]));
+  const [shadows, lighting, textures, , environment] = groups;
+  const tiers = [
+    ...groups,
+    shadows,
+    lighting,
+    Math.min(textures, t),
+    Math.min(textures, environment),
+    environment,
+    Math.min(environment, lighting),
+  ];
+  return Object.fromEntries(EFFECTS.map(({ key, levels }, id) => [key, levels[tiers[Math.floor(id / 3)]]]));
 }
 
 function allowed(values) {
@@ -181,6 +240,7 @@ function allowed(values) {
   let locale = normalizeLocale(get(LOCALE_STORAGE_KEY));
   let gameServer = readGameServer();
   let scene = 0,
+    layer = 0,
     selected = 0,
     query = "",
     changedOnly = false;
@@ -222,6 +282,12 @@ function allowed(values) {
     g2: "m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5",
     g3: "m13 2-10 12h8l-1 8 11-13h-9z",
     g4: "M2 6q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 18q2-3 5 0t5 0 5 0 5 0",
+    g6: "M3 5h18M3 12h18M3 19h18M8 5l-4 7m10-7-4 7m10-7-4 7m-7 0-4 7m10-7-4 7m10-7-4 7",
+    g7: "M3 12h18M6 9l6-6 6 6M6 15l6 6 6-6",
+    g8: "M4 6h16v12H4zM7 3v3m5-3v3m5-3v3M7 18v3m5-3v3m5-3v3M8 10h8v4H8z",
+    g9: "M2 18l6-10 4 6 4-8 6 12H2ZM7 10l2 2 1-1m4-2 2 2 2-2",
+    g10: "M3 7h11m3 0h4M6 12h15M3 17h6m3 0h6",
+    g11: "M16 19H7a4 4 0 1 1 1-8 5 5 0 0 1 9 2 3 3 0 1 1-1 6ZM15 3v2m6 1-2 2M8 5l2 2",
     g5: "M9 3h6v5l5 3v7l-6 3h-4l-6-3v-7l5-3zM9 8h6m-7 6h8",
   };
   const icon = (id, size = 16) =>
@@ -239,6 +305,7 @@ function allowed(values) {
     const { unit } = EFFECTS[id];
     if (unit === "switch") return v ? t.on : t.off;
     if (unit === "quality") return t.level[v];
+    if (unit === "ssrResolution") return v ? "50%" : "100%";
     if (unit === "reflection") return v === 2 ? extra[6] : "SSR";
     if (unit === "%") return Math.round(100 * v) + "%";
     if (unit === "×") return v ? v + "×" : t.off;
@@ -279,21 +346,31 @@ function allowed(values) {
         [3, 0],
         [9, 1],
         [11, 1],
+        [18, 1],
+        [21, 0],
+        [23, 0],
       ],
       [
         [15, 0],
         [16, 0],
+        [34, 0],
       ],
       [
         [7, 1],
         [8, 1],
+        [24, 0],
       ],
     ];
     for (const i of symptoms) for (const [id, level] of fixes[i]) next[EFFECTS[id].key] = EFFECTS[id].levels[level];
     commit({ profile: p, goal: g, issues: symptoms, values: next });
   }
+  const activePoints = () => (layer === 1 ? EXTRA_POINTS[scene] : SCENES[scene][1]);
   function sceneMarkup() {
-    const [name, points] = SCENES[scene];
+    const name = SCENES[scene][0];
+    const points = activePoints();
+    const layers = t.layers
+      .map((label, index) => button("layer:" + index, label, "", pressed(layer === index)))
+      .join("");
     const d = EFFECTS[selected];
     const [title, desc] = effects[selected];
     const hot = points
@@ -330,7 +407,7 @@ function allowed(values) {
       .join("");
     return `<div class="scene-box">
     <div class="scene-media"><div class="scene-image"><img alt="${t.scenes[scene]}" src="${art(name)}" fetchpriority="high">
-    ${hot}<div class="legend">${icon("focus", 18)}${t.scenes[scene]}</div></div><div class="maps">${maps}</div></div>
+    ${hot}<div class="legend">${icon("focus", 18)}${t.scenes[scene]}</div><div class="segments layers" role="group" aria-label="${t.related}">${layers}</div></div><div class="maps">${maps}</div></div>
     <section class="scene-panel"><div class="active-effect"><div class="effect-title"><h2>${title}</h2>${button("edit:" + selected, icon("tune", 18), "btn small", pop + " " + hint(t.adjust + " · " + title))}</div>
     <p>${desc}</p><div class="now"><span>${t.current}</span><b>${display(selected)}</b></div><div class="inline-edit"><div class="segments" role="group" aria-label="${title}">${options}</div>${button("keep", icon("reset", 15), "small", hint(t.keep))}</div></div>
     <div class="related-group"><h3>${t.related}</h3>${related}</div></section></div>`;
@@ -614,9 +691,11 @@ function allowed(values) {
     const [action, raw] = trigger.dataset.do.split(":");
     const id = Number(raw);
     switch (action) {
+      case "layer":
       case "scene":
-        scene = id;
-        selected = SCENES[scene][1][0][0];
+        if (action === "layer") layer = id;
+        else scene = id;
+        selected = activePoints()[0][0];
         render();
         break;
       case "spot":
