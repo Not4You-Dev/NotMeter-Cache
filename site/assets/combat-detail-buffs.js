@@ -109,7 +109,14 @@
       !NON_GAMEPLAY_DETAIL_SKILL_CODES.has(code(skill?.skillCode));
   }
 
+  function dodgeIcon(rawCode, fallbackCode) {
+    const id = code(rawCode) || code(fallbackCode);
+    return id === 193 || id === 200 ? { type: "skill", key: "11000100" } : null;
+  }
+
   function iconSource(buff) {
+    const dodge = dodgeIcon(buff?.rawCode, buff?.code);
+    if (dodge) return dodge;
     const name = String(buff?.name || "").trim().toLocaleLowerCase();
     const isAmplificationPrayer =
       name === "증폭의 기도" ||
@@ -137,6 +144,8 @@
   }
 
   function skillIconSource(skill) {
+    const dodge = dodgeIcon(skill?.rawSkillCode, skill?.skillCode);
+    if (dodge) return dodge;
     const spiritPacketSkill = resolveSpiritPacketSkill(skill);
     if (spiritPacketSkill?.[1]) {
       return { type: "skill", key: String(spiritPacketSkill[1]) };
@@ -272,6 +281,7 @@
   globalThis.NotMeterCombatDetailBuffs = Object.freeze({
     displayName,
     qualifyDisplayName,
+    dodgeIcon,
     iconSource,
     isEnhanced,
     shouldDisplay,
