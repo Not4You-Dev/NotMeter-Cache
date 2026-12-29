@@ -223,6 +223,13 @@
       tiles: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
       boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16"/>',
       plus: '<path d="M5 12h14M12 5v14"/>',
+      book: '<path d="M12 7v14M3 3h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 1 3 3 0 0 0-3-1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/>',
+      external: '<path d="M7 17 17 7M7 7h10v10"/>',
+      link: '<path d="M9 7H7a5 5 0 0 0 0 10h2m6-10h2a5 5 0 0 1 0 10h-2M8 12h8"/>',
+      download: '<path d="M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/>',
+      save: '<path d="M12 3v12m5-5-5 5-5-5M4 21h16"/>',
+      refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8m0-6v6h-6m6 4a9 9 0 0 1-15 6.7L3 16m6 0H3v6"/>',
+      copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/>',
     };
     return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
   };
@@ -288,7 +295,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-footer-wings">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-download-tower">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261229-header-locales">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
@@ -2529,6 +2536,94 @@
     [...source(id).querySelectorAll("button")].find(control => control.dataset[key] === value)?.click();
   };
 
+  const downloadWords = {
+    ko: [
+      "아이온2 실시간 딜미터기 · DPS / nDPS 분석", "미터기 다운로드", "다운로드", "무료", "필수", "전투 데이터 수집 드라이버", "받기", "다운로드 링크 복사",
+      "설치 순서", "사용 가이드", "게임과 같은 PC에서 진행하세요.", "Npcap을 기본 옵션으로 설치하세요.", "NotMeter.zip의 압축을 푸세요.", "NotMeter.exe를 실행하세요.", "아이온2에서 전투를 시작하세요.",
+      "기존 사용자", "미터기 설정", "업데이트 확인", "쿠폰", "링크 복사됨", "다시 다운로드", "다운로드를 요청했습니다. 설치 순서를 확인하세요."
+    ],
+    en: [
+      "AION 2 live meter · DPS / nDPS analysis", "Download NotMeter", "Download", "Free", "Required", "Combat data capture driver", "Get Npcap", "Copy download link",
+      "Installation", "User guide", "Use the PC you play on.", "Install Npcap with the default options.", "Extract NotMeter.zip.", "Run NotMeter.exe.", "Start combat in AION 2.",
+      "Already installed?", "Meter settings", "Check for updates", "Coupon", "Link copied", "Download again", "Download requested. Follow the installation steps."
+    ],
+    "zh-TW": [
+      "AION 2 即時傷害統計 · DPS / nDPS 分析", "下載 NotMeter", "下載", "免費", "必要", "戰鬥資料擷取驅動程式", "下載", "複製下載連結",
+      "安裝步驟", "使用指南", "請在玩遊戲的電腦上操作。", "使用預設選項安裝 Npcap。", "解壓縮 NotMeter.zip。", "執行 NotMeter.exe。", "在 AION 2 中開始戰鬥。",
+      "已安裝", "統計器設定", "檢查更新", "優惠碼", "已複製連結", "重新下載", "已要求下載。請依安裝步驟操作。"
+    ],
+    "ja-JP": [
+      "AION 2 リアルタイム計測 · DPS / nDPS 分析", "NotMeter のダウンロード", "ダウンロード", "無料", "必須", "戦闘データ取得用ドライバー", "入手", "ダウンロードリンクをコピー",
+      "インストール手順", "ガイド", "ゲームと同じ PC で行ってください。", "既定の設定で Npcap をインストールします。", "NotMeter.zip を展開します。", "NotMeter.exe を実行します。", "AION 2 で戦闘を開始します。",
+      "導入済みの方", "メーター設定", "更新を確認", "クーポン", "コピーしました", "再ダウンロード", "ダウンロードをリクエストしました。手順に沿って進めてください。"
+    ],
+    vi: [
+      "Đo sát thương AION 2 · Phân tích DPS / nDPS", "Tải NotMeter", "Tải xuống", "Miễn phí", "Bắt buộc", "Trình điều khiển thu dữ liệu chiến đấu", "Tải về", "Sao chép liên kết tải",
+      "Cách cài đặt", "Hướng dẫn", "Cài trên máy tính dùng để chơi game.", "Cài Npcap với tùy chọn mặc định.", "Giải nén NotMeter.zip.", "Chạy NotMeter.exe.", "Bắt đầu chiến đấu trong AION 2.",
+      "Đã cài đặt", "Cài đặt NotMeter", "Kiểm tra cập nhật", "Mã", "Đã sao chép", "Tải lại", "Đã yêu cầu tải xuống. Hãy làm theo các bước cài đặt."
+    ],
+    "de-DE": [
+      "AION 2 in Echtzeit · DPS- und nDPS-Analyse", "NotMeter herunterladen", "Download", "Kostenlos", "Erforderlich", "Treiber zur Erfassung von Kampfdaten", "Laden", "Downloadlink kopieren",
+      "Installation", "Anleitung", "Auf dem PC installieren, auf dem du spielst.", "Npcap mit den Standardoptionen installieren.", "NotMeter.zip entpacken.", "NotMeter.exe starten.", "In AION 2 einen Kampf beginnen.",
+      "Bereits installiert?", "Einstellungen", "Nach Updates suchen", "Code", "Link kopiert", "Erneut laden", "Download angefordert. Folge der Installationsanleitung."
+    ],
+    "fr-FR": [
+      "Suivi en direct sur AION 2 · Analyse DPS / nDPS", "Télécharger NotMeter", "Télécharger", "Gratuit", "Requis", "Pilote de capture des données de combat", "Obtenir", "Copier le lien de téléchargement",
+      "Installation", "Guide", "Utilisez le PC sur lequel vous jouez.", "Installez Npcap avec les options par défaut.", "Décompressez NotMeter.zip.", "Lancez NotMeter.exe.", "Engagez un combat dans AION 2.",
+      "Déjà installé ?", "Paramètres", "Rechercher des mises à jour", "Code", "Lien copié", "Retélécharger", "Téléchargement demandé. Suivez les étapes d’installation."
+    ],
+    "es-ES": [
+      "Medidor de AION 2 en vivo · Análisis de DPS / nDPS", "Descargar NotMeter", "Descargar", "Gratis", "Obligatorio", "Controlador de captura de datos de combate", "Obtener", "Copiar enlace de descarga",
+      "Instalación", "Guía", "Usa el PC en el que juegas.", "Instala Npcap con las opciones predeterminadas.", "Descomprime NotMeter.zip.", "Ejecuta NotMeter.exe.", "Inicia un combate en AION 2.",
+      "¿Ya lo tienes?", "Ajustes", "Buscar actualizaciones", "Cupón", "Enlace copiado", "Volver a descargar", "Descarga solicitada. Sigue los pasos de instalación."
+    ],
+    "pt-BR": [
+      "Medidor de AION 2 ao vivo · Análise de DPS / nDPS", "Baixar NotMeter", "Baixar", "Grátis", "Obrigatório", "Driver de captura de dados de combate", "Baixar", "Copiar link de download",
+      "Instalação", "Guia", "Use o PC em que você joga.", "Instale o Npcap com as opções padrão.", "Extraia NotMeter.zip.", "Execute NotMeter.exe.", "Inicie um combate no AION 2.",
+      "Já instalou?", "Configurações", "Verificar atualizações", "Cupom", "Link copiado", "Baixar novamente", "Download solicitado. Siga as etapas de instalação."
+    ],
+    "ru-RU": [
+      "Урон в AION 2 в реальном времени · Анализ DPS / nDPS", "Скачать NotMeter", "Скачать", "Бесплатно", "Обязательно", "Драйвер для сбора боевых данных", "Скачать", "Скопировать ссылку",
+      "Установка", "Руководство", "Используйте тот же ПК, на котором играете.", "Установите Npcap с настройками по умолчанию.", "Распакуйте NotMeter.zip.", "Запустите NotMeter.exe.", "Начните бой в AION 2.",
+      "Уже установлено?", "Настройки", "Проверить обновления", "Купон", "Ссылка скопирована", "Скачать ещё раз", "Загрузка запрошена. Следуйте инструкции по установке."
+    ],
+  };
+
+  function downloadText() {
+    const [subtitle, title, getMeter, free, required, driver, getDriver, copyLink, installation, guide, computer,
+      npcap, unzip, run, combat, returning, settings, update, coupon, copied, retry, requested] = downloadWords[locale] || downloadWords.en;
+    return { subtitle, title, getMeter, free, required, driver, getDriver, copyLink, installation, guide, computer,
+      steps: [npcap, unzip, run, combat], returning, settings, update, coupon, copied, retry, requested };
+  }
+
+  function mountDownloadSponsor(coupon) {
+    host.querySelector('[slot="download-ad"]')?.remove();
+    if (!globalThis.NotMeterExitLag?.makeCard) return;
+    const card = globalThis.NotMeterExitLag.makeCard("exitlag-download-title");
+    const brand = card.querySelector(".exitlag-promotion-brand");
+    const link = card.querySelector("a");
+    const button = card.querySelector("button");
+    const code = card.querySelector("code");
+    const status = card.querySelector("[role=status]");
+    link.title = card.querySelector('[data-exitlag-text="2"]').textContent;
+    link.replaceChildren(card.querySelector("h3"));
+    link.insertAdjacentHTML("beforeend", filterIcon("external"));
+    button.setAttribute("aria-label", button.textContent + " " + code.textContent);
+    const caption = document.createElement("span");
+    caption.textContent = coupon;
+    button.replaceChildren(caption, code);
+    button.insertAdjacentHTML("beforeend", filterIcon("copy"));
+    let reset;
+    button.addEventListener("click", () => {
+      clearTimeout(reset);
+      reset = setTimeout(() => { status.textContent = ""; }, 2600);
+    });
+    card.classList.add("dl-sponsor");
+    card.slot = "download-ad";
+    card.replaceChildren(brand, link, button, status);
+    host.append(card);
+  }
+
   function openDownload() {
     const dialog = $(".dl-overlay");
     if (dialog.open) return;
@@ -2537,38 +2632,48 @@
     const release = new URL(link.href);
     // A cached GitHub /latest redirect can point to an asset removed during a release.
     release.searchParams.set("t", String(Math.floor(Date.now() / 60000)));
-    const steps = [
-      [label("Npcap 설치", "Install Npcap"), tr("downloadStepNpcapDescription")],
-      [label("압축 풀기", "Extract the ZIP"), tr("downloadStepMeterDescription")],
-      ["NotMeter.exe", label("압축을 푼 폴더에서 NotMeter.exe를 실행하세요.", "Run NotMeter.exe from the extracted folder.")],
-      [label("게임에서 전투", "Enter combat in game"), label("아이온2에서 전투를 시작하면 미터기가 전투 데이터를 표시합니다.", "NotMeter displays combat data when you enter combat in AION 2.")],
-    ];
-    dialog.innerHTML = `<div class="dl" aria-label="${esc(label("미터기 다운로드", "Download NotMeter"))}">
-      <button class="x dl-x" type="button" data-action="close-download" aria-label="${esc(words()[13])}"></button>
-      <header class="dl-hero"><img src="./assets/notmeter-icon.png" alt=""><div>
-        <div class="dl-title">${esc(label("NotMeter 미터기", "NotMeter"))}<span class="dl-ver mono"><i></i>${esc(label("최신", "Latest"))}</span></div>
-        <p>${esc(label("아이온2 실시간 딜미터기 · DPS / nDPS 분석 · 랭커 마크", "AION 2 live meter · DPS / nDPS analysis · Ranker marks"))}</p></div></header>
-      <div class="dl-cta"><a class="dl-btn" href="${esc(release.href)}" download="${esc(link.download)}" autofocus>
-        <span class="dl-arrow"></span><span><b>${esc(tr("downloadMeterButton"))}</b><small class="mono">${esc(link.download)}</small></span></a>
-        <div class="dl-req"><span>Windows 10 · 11 (64-bit)</span><span>${esc(label("게임과 같은 PC", "Same PC as the game"))}</span><span>${esc(label("무료", "Free"))}</span></div>
-        <div class="dl-pre"><span class="dl-pre-tag mono">${esc(label("필수", "Required"))}</span>
-          <div><b>Npcap</b><small>${esc(label("전투 데이터 패킷 캡처 드라이버", "Packet capture driver for combat data"))}</small></div>
-          <a class="dl-pre-btn" href="${esc(npcap.href)}" download="${esc(npcap.download)}">${esc(label("Npcap 받기", "Get Npcap"))}<i></i></a></div>
-        <div class="dl-done" hidden aria-live="polite"><i></i>${esc(label("다운로드를 시작했습니다. 아래 순서대로 설치하세요.", "Download requested. Follow the steps below to install."))}</div>
+    const text = downloadText();
+    const arch = locale === "ko" ? "64비트" : "64-bit";
+    const guide = navigationSlot("download-guide",
+      `<a href="./tutorial.html">${filterIcon("book")}${esc(text.guide)}${filterIcon("external")}</a>`);
+    dialog.setAttribute("aria-label", text.title);
+    dialog.innerHTML = `<div class="dl" lang="${esc(locale)}">
+      <button class="dl-x" type="button" data-action="close-download" aria-label="${esc(words()[13])}">${filterIcon("close")}</button>
+      <div class="dl-scroll" tabindex="-1" autofocus>
+        <header class="dl-poster">
+          <img src="./assets/backgrounds/tower.webp" alt="" fetchpriority="high">
+          <div><h2>NotMeter</h2><p>${esc(text.subtitle)}</p></div>
+        </header>
+        <div class="dl-body">
+          <section class="dl-files">
+            <h3>${esc(text.title)}</h3>
+            <div class="dl-specs"><span class="dl-win" aria-hidden="true"></span>Windows 10 · 11 (${arch})<i></i>${esc(text.free)}</div>
+            <a class="dl-btn" href="${esc(release.href)}" download="${esc(link.download)}">
+              ${filterIcon("download")}<b>${esc(text.getMeter)}</b><code>${esc(link.download)}</code>
+            </a>
+            <div class="dl-done" role="status" hidden>${esc(text.requested)}</div>
+            <div class="dl-driver">
+              <div><strong>Npcap <em>${esc(text.required)}</em></strong><p>${esc(text.driver)}</p></div>
+              <a class="dl-pre-btn" href="${esc(npcap.href)}" download="${esc(npcap.download)}" aria-label="Npcap · ${esc(text.getDriver)}">
+                ${filterIcon("save")}${esc(text.getDriver)}
+              </a>
+            </div>
+            <button class="dl-share" type="button" data-action="copy-download">${filterIcon("link")}<span aria-live="polite">${esc(text.copyLink)}</span></button>
+          </section>
+          <section class="dl-install">
+            <div class="dl-heading"><h3>${esc(text.installation)}</h3>${guide}</div>
+            <p>${esc(text.computer)}</p>
+            <ol class="dl-steps">${text.steps.map((step, i) =>
+              `<li><span class="dl-n" aria-hidden="true">${i + 1}</span><p>${esc(step)}</p></li>`).join("")}</ol>
+            <div class="dl-note">${filterIcon("refresh")}<span>${esc(text.returning)}</span>
+              <strong>${esc(text.settings)} ${filterIcon("right")} ${esc(text.update)}</strong>
+            </div>
+          </section>
+        </div>
+        <slot name="download-ad"></slot>
       </div>
-      <ol class="dl-steps">${steps.map(([title, text], index) => `<li><span class="dl-n mono">${index + 1}</span><div><b>${esc(title)}</b>
-        ${index === 0 ? '<span class="dl-req-tag">' + esc(label("필수", "Required")) + '</span>' : ""}<small>${esc(text)}</small></div></li>`).join("")}</ol>
-      <div class="dl-note"><span class="se3-bang">!</span><p><b>${esc(label("이전 버전을 쓰고 있나요?", "Using an older version?"))}</b>
-        ${esc(label("미터기 설정 › 업데이트 확인에서 갱신할 수 있습니다.", "Check for updates in NotMeter settings."))}</p></div>
-      <slot name="download-ad"></slot>
-      <footer class="dl-foot"><button class="se3-link" type="button" data-action="copy-download">${esc(label("다운로드 링크 복사", "Copy download link"))}</button>
-        ${navigationSlot("download-guide", `<a href="./tutorial.html">${esc(label("처음 사용자 가이드", "Getting started guide"))}</a>`)}</footer></div>`;
-    if (globalThis.NotMeterExitLag?.makeCard) {
-      host.querySelector('[slot="download-ad"]')?.remove();
-      const card = globalThis.NotMeterExitLag.makeCard("exitlag-download-title");
-      card.slot = "download-ad";
-      host.append(card);
-    }
+    </div>`;
+    mountDownloadSponsor(text.coupon);
     dialog.showModal();
     document.body.classList.add("download-open");
   }
@@ -2642,8 +2747,14 @@
     "close-download"() { $(".dl-overlay").close(); },
     async "copy-download"(value, control) {
       const url = new URL("./?download=1", location.href);
-      try { await navigator.clipboard.writeText(url.href); } catch { return; }
-      control.textContent = label("링크 복사됨 ✓", "Link copied ✓");
+      const caption = control.querySelector("span");
+      try {
+        await navigator.clipboard.writeText(url.href);
+        caption.textContent = downloadText().copied;
+        setTimeout(() => { caption.textContent = downloadText().copyLink; }, 2200);
+      } catch {
+        window.prompt(downloadText().copyLink, url.href);
+      }
     },
     "clear-search"() {
       const input = $(".hs-input");
@@ -2818,7 +2929,7 @@
       $(".dl").classList.add("started");
       $(".dl-steps li").classList.add("now");
       $(".dl-done").hidden = false;
-      $(".dl-btn b").textContent = label("다시 다운로드", "Download again");
+      $(".dl-btn b").textContent = downloadText().retry;
     }
   });
   $(".dl-overlay").addEventListener("close", event => {

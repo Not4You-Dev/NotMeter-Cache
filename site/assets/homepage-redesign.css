@@ -550,3 +550,99 @@ body.notmeter-homepage #homepage-redesign > .nm-navigation-links {
   #notmeter-site #homepage-redesign #notmeter-discord :is(.discord-community-members strong,.discord-community-presence) { font-size: 11px; }
   #notmeter-site #homepage-redesign #notmeter-discord .discord-community-join { grid-column: 3; grid-row: 1/3; border: 0; font-size: 12px; padding: 0; gap: 3px; max-width: 110px; }
 }
+
+#homepage-redesign > [slot="navigation-download-guide"] a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  font: 560 13px/1.5 var(--sans);
+  letter-spacing: -.168px;
+  color: var(--fg-2);
+  text-decoration: none;
+}
+#homepage-redesign > [slot="navigation-download-guide"] a:hover { color: var(--sky); }
+#homepage-redesign > [slot="navigation-download-guide"] svg { width: 15px; height: 15px; flex: none; stroke-width: 1.8; }
+#homepage-redesign > [slot="navigation-download-guide"] svg:last-child { width: 14px; height: 14px; margin-left: -4px; }
+#homepage-redesign > .dl-sponsor[slot="download-ad"] {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  min-height: 68px;
+  gap: 16px;
+  padding: 16px var(--dl-pad);
+  background: var(--panel);
+  margin: 0;
+  color: var(--fg-2);
+  font: 500 14px/1.5 var(--sans);
+  letter-spacing: -.012em;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+
+  & .exitlag-promotion-brand { gap: 8px; justify-content: flex-start; }
+  & .exitlag-promotion-brand img { width: 84px; height: auto; }
+  & .exitlag-promotion-brand span { padding: 1px 4px; color: inherit; font-size: 10.5px; line-height: 1.3; border: 1px solid var(--line-2); border-radius: 5px; }
+  & svg { width: 14px; height: 14px; stroke-width: 1.8; flex: none; }
+  & a, & button {
+    background: none;
+    color: inherit;
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    min-height: 0;
+    gap: 4px;
+    text-align: start;
+    filter: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  & a { justify-self: start; font-weight: 530; font-size: 13px; }
+  & a:hover { color: var(--fg); }
+  & h3 { margin: 0; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-wrap: pretty; }
+  & button {
+    justify-self: end;
+    min-height: 36px;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px dashed var(--dl-edge);
+    font-size: 11.5px;
+  }
+  & button:hover { background: rgb(190 210 235 / .06); border-color: var(--fg-3); }
+  & code { background: none; padding: 0; color: var(--dl-text); font: 670 13px/1.5 var(--mono); font-feature-settings: "tnum","zero"; letter-spacing: .01em; }
+  & [role=status] { position: absolute; bottom: calc(100% + 8px); right: var(--dl-pad); max-width: 85%; margin: 0; padding: 8px 12px; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; border-radius: 9px; pointer-events: none; }
+  & [role=status]:empty { padding: 0; }
+}
+@media (max-width: 620px) {
+  #homepage-redesign > [slot="navigation-download-guide"] a { gap: 5px; min-height: 34px; font-size: 12.5px; }
+  #homepage-redesign > .dl-sponsor[slot="download-ad"] {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    min-height: 74px;
+    gap: 5px 8px;
+    padding-block: 14px;
+    & .exitlag-promotion-brand img { width: 72px; }
+    & a { grid-area: 2/1; font-size: 12px; gap: 3px; }
+    & a svg { width: 13px; height: 13px; }
+    & button { grid-area: 1/2/3/3; gap: 6px; padding: 0 10px; }
+    & code { font-size: 12px; }
+  }
+}
+@media (max-width: 480px) {
+  #homepage-redesign > .dl-sponsor button span { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  #homepage-redesign > [slot="navigation-download-guide"] svg:first-child { display: none; }
+  #homepage-redesign > .dl-sponsor[slot="download-ad"] {
+    & a { font-size: 11.5px; }
+    & button { padding: 0 8px; }
+    & button span { display: none; }
+  }
+}
