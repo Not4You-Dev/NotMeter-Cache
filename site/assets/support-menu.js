@@ -31,7 +31,7 @@
   });
   const coffee = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/><path d="M17 9h2a3 3 0 0 1 0 6h-2M7 3v2M11 2v3M15 3v2"/></svg>';
   const benefits = {
-    en: ["NotMeter is free to use. Your support helps cover server costs and ongoing development.", "Get a nickname effect coupon", "Support NotMeter and receive a coupon that unlocks nickname effects for a limited time.", "Redeem your coupon in NotMeter → Settings → Nickname Effects."],
+    en: ["NotMeter is free. Your support covers server costs and funds new features.", "Nickname effect coupon", "Support NotMeter to get a coupon for limited-time nickname effects.", "In NotMeter, open Settings → Nickname Effects to redeem your coupon."],
     "zh-TW": ["NotMeter 提供免費服務。您的贊助將用於伺服器費用與持續開發。", "獲得角色名稱特效兌換券", "贊助 NotMeter 即可獲得兌換券，在限定期間內使用角色名稱特效。", "請至 NotMeter → 設定 → 角色名稱特效，登錄兌換券。"],
     "ja-JP": ["NotMeter は無料でご利用いただけます。ご支援はサーバー費用と継続的な開発に役立てられます。", "名前エフェクトのクーポン", "NotMeter を支援すると、名前エフェクトを一定期間利用できるクーポンを受け取れます。", "NotMeter → 設定 → 名前エフェクトでクーポンを登録できます。"],
     "de-DE": ["NotMeter ist kostenlos. Deine Unterstützung hilft, Serverkosten und die Weiterentwicklung zu finanzieren.", "Gutschein für Namenseffekte erhalten", "Unterstütze NotMeter und erhalte einen Gutschein, der Namenseffekte für einen begrenzten Zeitraum freischaltet.", "Löse deinen Gutschein in NotMeter → Einstellungen → Namenseffekte ein."],
@@ -41,8 +41,20 @@
     "ru-RU": ["NotMeter бесплатен. Ваша поддержка помогает оплачивать серверы и дальнейшую разработку.", "Получите купон на эффекты имени", "Поддержите NotMeter и получите купон, открывающий эффекты имени на ограниченный срок.", "Активируйте купон в NotMeter → Настройки → Эффекты имени."],
     vi: ["NotMeter hoàn toàn miễn phí. Sự ủng hộ của bạn giúp trang trải chi phí máy chủ và duy trì việc phát triển.", "Nhận mã kích hoạt hiệu ứng tên", "Ủng hộ NotMeter để nhận mã kích hoạt hiệu ứng tên trong thời gian giới hạn.", "Nhập mã tại NotMeter → Cài đặt → Hiệu ứng tên."],
   };
-  const gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4ZM3 7h18v4H3ZM12 7v14M12 7H7.5A2.5 2.5 0 1 1 10 4.5L12 7Zm0 0h4.5A2.5 2.5 0 1 0 14 4.5L12 7Z"/></svg>';
-  const heartCup = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M17 8h2a3 3 0 0 1 0 6h-2"/><path d="m6.5 11.7 3.5 4 3.5-4c1.6-2.7-2.2-4-3.5-1.7-1.3-2.3-5.1-1-3.5 1.7Z" fill="currentColor" stroke="none"/></svg>';
+  const methodsHeading = {
+    en: "Ways to support", "zh-TW": "贊助方式", "ja-JP": "支援方法", "de-DE": "So kannst du helfen",
+    "fr-FR": "Comment nous soutenir", "es-ES": "Formas de apoyar", "pt-BR": "Como apoiar",
+    "ru-RU": "Способы поддержки", vi: "Cách ủng hộ",
+  };
+  const icons = {
+    paypal: '<svg viewBox="0 0 32 32"><path fill="#1844a3" d="M9.2 2C8.5 2 8 2.45 7.9 3.1L3.8 27H10l1.4-8.7H16c6.1 0 9.9-3.1 10.7-9.5C27.3 4.1 24 2 18.4 2z"/><path fill="#12a9ef" d="M13 9h8c6.8 0 9.1 3.6 7.2 9-1.3 4-4.3 6.1-9.3 6.1h-2.3L15.5 30H9l3.2-20q.1-1 .8-1"/><path fill="#092676" d="M13 9h8q3.6 0 5.5 1.1-1.6 8.2-10.5 8.2h-5l1.2-8.3q.1-1 .8-1"/></svg>',
+    kofi: '<svg viewBox="0 0 34 30"><path fill="white" fill-rule="evenodd" d="M3 5h22a8 8 0 1 1 0 16h-2c-.6 3-2 4-5 4H9c-5 0-6-2-6-5L2 7q0-2 1-2m21 4v8h1a4 4 0 0 0 0-8Z"/><path fill="#fa534e" d="M13.2 21 7 15c-3.9-4.6 2.2-9 6.2-5 3.9-4 9.8.4 6.1 5z"/></svg>',
+    USDT: '<svg viewBox="0 0 32 32"><path fill="white" d="M6 5.8h20V10h-7.6v15.7h-4.8V10H6Z"/><ellipse cx="16" cy="15.3" rx="12" ry="2.5" stroke="white" fill="none" stroke-width="1.25"/></svg>',
+    USDC: '<svg viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round"><path d="M11 4.8a12.3 12.3 0 0 0 0 22.4M21 4.8a12.3 12.3 0 0 1 0 22.4M20.7 12.6q-1.1-3.2-4.7-3.2c-5.8 0-6.4 5.9-.1 6.5 6.9.6 6 6.9 0 6.9q-4 0-5.1-3.6M16 6.9v2.4m0 13.7v2.2"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>',
+    open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.2"/></svg>',
+  };
   const anchor = document.createElement("div");
   anchor.className = "nm-support s-menu-anchor";
   anchor.hidden = true;
@@ -52,6 +64,9 @@
     shell.append(anchor);
   } else language.closest(".language-select-wrap").before(anchor);
   const trigger = anchor.querySelector("button");
+  const shade = document.createElement("div");
+  shade.className = "s-menu-shade";
+  shade.hidden = true;
   const panel = document.createElement("section");
   panel.className = "nm-support s-menu-panel";
   panel.id = "support-panel";
@@ -59,20 +74,44 @@
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-labelledby", "support-title");
   panel.innerHTML = `
-    <div class="s-panel-heading"><h2 id="support-title"></h2><button type="button" class="s-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <p class="s-description"></p>
-    <section class="s-benefit" aria-labelledby="support-benefit-title">
-      <div class="s-benefit-heading">${gift}<h3 id="support-benefit-title"></h3></div>
-      <p class="s-benefit-description"></p><p class="s-benefit-redeem"></p>
-    </section>
-    <div class="s-method"><span class="s-mark paypal" aria-hidden="true">P</span><span class="s-copy"><strong>PayPal</strong><span class="s-address">${email}</span></span><button type="button" class="s-action" data-support-copy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/></svg></button></div>
-    <div class="s-method"><span class="s-mark kofi" aria-hidden="true">${heartCup}</span><span class="s-copy"><strong>Ko-fi</strong><span class="s-address">ko-fi.com/notmeter</span></span><a class="s-action kofi" href="https://ko-fi.com/notmeter" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6"/></svg></a></div>
-    <section class="s-crypto" hidden aria-labelledby="support-crypto-title"><h3 id="support-crypto-title"></h3>
-      ${wallets.map((wallet, index) => `<div class="s-wallet"><div class="s-wallet-heading"><strong>${wallet.coin}</strong><span>${wallet.network}</span></div><code class="s-wallet-address" dir="ltr">${wallet.address}</code><button type="button" class="s-action" data-wallet-copy="${index}"></button></div>`).join("")}
-      <p class="s-crypto-note"></p>
-    </section>
-    <p class="s-note"></p><div class="s-status" role="status" aria-live="polite"></div>`;
-  document.body.append(panel);
+    <button type="button" class="s-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="s-cover">
+      <div class="s-intro">
+        <h2 id="support-title"></h2>
+        <p class="s-description"></p>
+      </div>
+      <section class="s-benefit" aria-labelledby="support-benefit-title">
+        <span class="s-nickname">Not4You</span>
+        <h3 id="support-benefit-title"></h3>
+        <p class="s-benefit-description"></p><p class="s-benefit-redeem"></p>
+      </section>
+    </div>
+    <section class="s-options" aria-labelledby="support-methods-title">
+      <h3 id="support-methods-title"></h3>
+      <div class="s-method">
+        <span class="s-mark paypal" aria-hidden="true">${icons.paypal}</span>
+        <span class="s-copy"><strong>PayPal</strong><span class="s-address">${email}</span></span>
+        <button type="button" class="s-action" data-support-copy>${icons.copy}</button>
+      </div>
+      <div class="s-method">
+        <span class="s-mark kofi" aria-hidden="true">${icons.kofi}</span>
+        <span class="s-copy"><strong>Ko-fi</strong><span class="s-address">ko-fi.com/notmeter</span></span>
+        <a class="s-action kofi" href="https://ko-fi.com/notmeter" target="_blank" rel="noopener noreferrer">${icons.open}</a>
+      </div>
+      <section class="s-crypto" hidden aria-labelledby="support-crypto-title">
+        <h4 id="support-crypto-title"></h4>
+        ${wallets.map((wallet, index) => `
+          <div class="s-wallet">
+            <span class="s-mark ${wallet.coin}" aria-hidden="true">${icons[wallet.coin]}</span>
+            <div class="s-wallet-heading"><strong>${wallet.coin}</strong><span>${wallet.network}</span></div>
+            <button type="button" class="s-action" data-wallet-copy="${index}">${icons.copy}</button>
+            <code class="s-wallet-address" dir="ltr">${wallet.address}</code>
+          </div>`).join("")}
+        <p class="s-crypto-note">${icons.info}<span></span></p>
+      </section>
+      <div class="s-status" role="status" aria-live="polite"></div>
+    </section>`;
+  document.body.append(shade, panel);
   const close = panel.querySelector(".s-close");
   const copyButton = panel.querySelector("[data-support-copy]");
   const kofi = panel.querySelector("a");
@@ -83,18 +122,37 @@
   let words = copy.en;
   let cryptoWords = cryptoCopy.en;
 
+  const nickname = panel.querySelector(".s-nickname");
+  const preview = new Image();
+  preview.addEventListener("load", () => {
+    nickname.style.backgroundImage = `url("${preview.src}")`;
+    nickname.classList.add("is-ready");
+  });
+  preview.addEventListener("error", () => preview.removeAttribute("src"));
+  let statusTimer;
+  let copySequence = 0;
+
   function positionPanel() {
     if (panel.hidden) return;
     const rect = trigger.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > innerHeight) { setOpen(false); return; }
+    const center = (document.documentElement.clientWidth - panel.offsetWidth) / 2;
     panel.style.top = `${Math.max(16, Math.min(rect.bottom + 12, innerHeight - panel.offsetHeight - 16))}px`;
-    panel.style.left = `${Math.max(16, Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 16))}px`;
+    panel.style.left = `${Math.max(16, Math.round(center))}px`;
+  }
+  function resetStatus() {
+    clearTimeout(statusTimer);
+    status.textContent = "";
+    status.classList.remove("s-manual");
+    for (const button of [copyButton, ...walletButtons]) button.classList.remove("is-copied");
   }
   function setOpen(open, restoreFocus = false) {
-    panel.hidden = !open || anchor.hidden;
+    panel.hidden = shade.hidden = !open || anchor.hidden;
     trigger.setAttribute("aria-expanded", String(!panel.hidden));
+    copySequence++;
+    resetStatus();
     if (!panel.hidden) {
-      status.textContent = "";
+      if (!preview.src) preview.src = "./assets/support-nebula.webp?v=20261229-nebula";
       panel.scrollTop = 0;
       positionPanel();
       if (!panel.hidden) close.focus({ preventScroll: true });
@@ -118,24 +176,24 @@
     panel.querySelector("#support-benefit-title").textContent = benefit[1];
     panel.querySelector(".s-benefit-description").textContent = benefit[2];
     panel.querySelector(".s-benefit-redeem").textContent = benefit[3];
-    panel.querySelector(".s-note").textContent = crypto.hidden ? words[3] : cryptoWords[5];
-    crypto.querySelector("h3").textContent = cryptoWords[0];
-    crypto.querySelector(".s-crypto-note").textContent = cryptoWords[4];
+    panel.querySelector("#support-methods-title").textContent = methodsHeading[locale] || methodsHeading.en;
+    crypto.querySelector("h4").textContent = cryptoWords[0];
+    crypto.querySelector(".s-crypto-note span").textContent = cryptoWords[4];
     walletButtons.forEach((button, index) => {
-      button.textContent = cryptoWords[1];
+      button.title = cryptoWords[1];
       button.setAttribute("aria-label", `${cryptoWords[1]} · ${wallets[index].coin} · ${wallets[index].network}`);
     });
     for (const [element, text] of [[copyButton, words[4]], [kofi, words[5]], [close, words[6]]]) {
       element.setAttribute("aria-label", text);
       element.title = text;
     }
-    status.textContent = "";
   }
 
+  shade.addEventListener("click", () => setOpen(false, true));
   trigger.addEventListener("click", () => setOpen(panel.hidden));
   close.addEventListener("click", () => setOpen(false, true));
   document.addEventListener("pointerdown", event => {
-    if (!panel.hidden && !panel.contains(event.target) && !anchor.contains(event.target)) setOpen(false);
+    if (!panel.hidden && event.target !== shade && !panel.contains(event.target) && !anchor.contains(event.target)) setOpen(false);
   });
   document.addEventListener("keydown", event => {
     if (panel.hidden) return;
@@ -153,23 +211,30 @@
   panel.addEventListener("focusout", event => {
     if (event.relatedTarget && !panel.contains(event.relatedTarget) && !anchor.contains(event.relatedTarget)) setOpen(false);
   });
-  copyButton.addEventListener("click", async () => {
+  async function copyValue(button, value, success, failure) {
+    const request = ++copySequence;
+    resetStatus();
     try {
-      await navigator.clipboard.writeText(email);
-      status.textContent = words[7];
+      await navigator.clipboard.writeText(value);
+      if (request !== copySequence) return;
+      button.classList.add("is-copied");
+      status.textContent = success;
+      statusTimer = setTimeout(resetStatus, 2200);
     } catch {
-      status.textContent = `${words[8]} ${email}`;
+      if (request !== copySequence) return;
+      status.classList.add("s-manual");
+      status.textContent = `${failure} ${value}`;
+      const range = document.createRange();
+      range.selectNodeContents(button.parentElement.querySelector(".s-address, .s-wallet-address"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
     }
-  });
-  walletButtons.forEach((button, index) => button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(wallets[index].address);
-      button.textContent = cryptoWords[2];
-      status.textContent = `${wallets[index].coin} · ${wallets[index].network}: ${cryptoWords[2]}`;
-    } catch {
-      status.textContent = `${cryptoWords[3]} ${wallets[index].address}`;
-    }
-    positionPanel();
+  }
+  copyButton.addEventListener("click", () => copyValue(copyButton, email, words[7], words[8]));
+  walletButtons.forEach((button, index) => button.addEventListener("click", () => {
+    const wallet = wallets[index];
+    copyValue(button, wallet.address, `${wallet.coin} · ${wallet.network} · ${cryptoWords[2]}`, cryptoWords[3]);
   }));
   addEventListener("resize", positionPanel);
   addEventListener("scroll", positionPanel, { passive: true });
