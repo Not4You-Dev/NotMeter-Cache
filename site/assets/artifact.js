@@ -358,7 +358,6 @@
       ["ranking", "bars", "", "던전 랭킹", "Dungeon rankings"],
       ["class-top10", "stack", "class-top10-button", "직업 종합 TOP 10"],
       ["class-performance", "dot-line", "class-performance-button", "직업 DPS 비교"],
-      ["boss-resistance", "shield", "boss-resistance-button", "보스 저항"],
     ]],
     ["tools", [
       ["setup-guide", "grid", "contribution-button", "세팅 가이드"],

@@ -44,7 +44,6 @@
       item("ranking", "던전 랭킹", "bars", "보스·직업·CP 구간별 DPS TOP 20과 상위 %"),
       item("class-top10", "직업 종합 TOP 10", "stack", "여러 던전·CP 구간 성적을 합산한 직업별 종합 순위"),
       item("class-performance", "직업 DPS 비교", "dot-line", "CP 보정 · 중앙값 100 기준 직업 성능과 신뢰도"),
-      item("boss-resistance", "보스 저항", "shield", "보스별 강타·완벽 저항, 치명타·회피 판정 통계"),
     ]],
     ["빌드 · 도구", "Builds · Tools", [
       item("setup-guide", "세팅 가이드", "grid", "상위 랭커의 PVE 장비·마석·아르카나·스킬 채택률"),
@@ -63,7 +62,7 @@
   const optimizationRoute = item("optimization", "최적화", "grid", "그래픽 설정과 성능 최적화 가이드", "./optimization.html");
   const routes = menu.flatMap(group => group[2]);
   const navKeys = {
-    "class-top10": "classTop10", "class-performance": "classPerformance", "boss-resistance": "bossResistanceStats",
+    "class-top10": "classTop10", "class-performance": "classPerformance",
     "setup-guide": "contributionStats", "stat-efficiency": "statEfficiencyCalculator", "field-boss": "fieldBoss",
     artifact: "artifactStatus", optimization: "optimization",
   };
@@ -247,18 +246,19 @@
     return `<slot name="${slot}"></slot>`;
   }
   const gridIcon = '<span class="nv-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
-  const panoramaIcon = name => standalone ? "" : `<svg class="panorama-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/ranking-icons.svg?v=20261228-panorama#${name}"/></svg>`;
+  const panoramaIcon = name => standalone ? "" : headerIcon(name);
+  const headerIcon = name => `<svg class="panorama-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/ranking-icons.svg?v=20261228-panorama#${name}"/></svg>`;
   const brand = '<a class="nm-logo" href="./"><img src="./assets/notmeter-icon.png" alt=""><span>NotMeter</span></a>';
-  const download = (withIcon = false) => `<a class="hd-dl" href="?download=1" data-action="download">${withIcon ? panoramaIcon("download") : ""}${esc(label("미터기 다운로드", "Download NotMeter"))}</a>`;
+  const download = (withIcon = false) => `<a class="hd-dl" href="?download=1" data-action="download">${withIcon ? headerIcon("download") : ""}${esc(label("미터기 다운로드", "Download NotMeter"))}</a>`;
   const navLabel = route => route.key === "character-qr" ? qrName[locale] || qrName.en : locale === "ko" ? route.label : route.key === "ranking" ? words()[2] :
     (navKeys[route.key] && tr(navKeys[route.key])) ||
     shellText({
-      "class-top10": "Class TOP 10", "class-performance": "Class DPS Comparison", "boss-resistance": "Boss Resistance",
+      "class-top10": "Class TOP 10", "class-performance": "Class DPS Comparison",
       "setup-guide": "Build Guide", "stat-efficiency": "Stat Efficiency Calculator", "pet-tracker": "Pet Tracker",
       "field-boss": "Field Boss", artifact: "Artifact Status", "meter-sharing": "Meter Sharing",
     }[route.key] || route.label);
   const menuGroup = group => label(group[0], group[1]);
-  const routeKeys = { classTop10: "class-top10", classPerformance: "class-performance", bossResistance: "boss-resistance",
+  const routeKeys = { classTop10: "class-top10", classPerformance: "class-performance",
     contribution: "setup-guide", statEfficiency: "stat-efficiency", fieldBoss: "field-boss", meterSharing: "meter-sharing", characterQr: "character-qr" };
   const sameNav = route => route.key === (routeKeys[surface] || surface);
   const currentLink = route => sameNav(route) ? ' aria-current="page"' : "";
@@ -288,7 +288,7 @@
   };
 
   root.innerHTML = `
-    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-ranking-guide">
+    <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-full-menu">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261229-header-locales">'}
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
@@ -320,6 +320,7 @@
         </div></div>
         <nav class="hd-row2"><div class="hd-in"></div></nav>
       </header>
+      <div class="menu-layer" id="site-menu"></div>
       <main class="nm-wrap nm-ranking">
         <section class="nm-hero">
           <div class="hero-scene" aria-hidden="true"></div>
@@ -374,7 +375,6 @@
       <slot name="service"></slot>
       <div class="nm-wrap nm-footer"><footer class="ft"></footer></div>
       <nav class="mtabs"></nav>
-      <div class="menu-layer"></div>
       <dialog class="dl-overlay" aria-label="NotMeter"></dialog>
     </div>`;
   const shellStyle = $("link");
@@ -489,9 +489,9 @@
     $(".nv-all").innerHTML = (ranking ? panoramaIcon("menu") : gridIcon) + `<span>${esc(words()[9])}</span>`;
     $(".nv-all").setAttribute("aria-label", words()[9]);
     $(".hd-burger").setAttribute("aria-label", words()[9]);
-    $(".hd-download").innerHTML = download(ranking);
+    $(".hd-download").innerHTML = download(true);
     navRow.innerHTML = menu.map((group, index) => `<div class="nv-group" role="group" aria-label="${esc(menuGroup(group))}">
-      <div class="nv-items">${navigationSlot("desktop-" + index, group[2].filter(route => route.key !== "boss-resistance").map(route => navLink(route, "nv")).join(""))}</div></div>`).join("");
+      <div class="nv-items">${navigationSlot("desktop-" + index, group[2].map(route => navLink(route, "nv")).join(""))}</div></div>`).join("");
     navObserver.disconnect();
     if (ranking) {
       navObserver.observe(navRow);
@@ -510,23 +510,209 @@
     renderMenu();
   }
 
+  const compactMenu = matchMedia("(max-width: 860px)");
+  const sheetDescriptions = {
+    "ranking": {
+      "ko": "보스·직업·CP별 DPS 순위",
+      "en": "DPS by boss, class and CP",
+      "zh-TW": "依首領、職業與 CP 查看 DPS 排名",
+      "ja-JP": "ボス・クラス・CP別のDPS順位",
+      "de-DE": "DPS nach Boss, Klasse und CP",
+      "fr-FR": "DPS par boss, classe et CP",
+      "es-ES": "DPS por jefe, clase y CP",
+      "pt-BR": "DPS por chefe, classe e CP",
+      "vi": "DPS theo boss, class và CP",
+      "ru-RU": "DPS по боссам, классам и CP",
+    },
+    "class-top10": {
+      "ko": "여러 던전의 직업별 종합 순위",
+      "en": "Combined ranks across dungeons",
+      "zh-TW": "跨副本職業綜合排行",
+      "ja-JP": "複数ダンジョンのクラス別総合順位",
+      "de-DE": "Gesamtrang über alle Dungeons",
+      "fr-FR": "Classement cumulé des donjons",
+      "es-ES": "Clasificación conjunta de mazmorras",
+      "pt-BR": "Ranking geral das masmorras",
+      "vi": "Tổng hạng các phó bản theo class",
+      "ru-RU": "Общий зачёт по подземельям",
+    },
+    "class-performance": {
+      "ko": "CP를 보정한 직업별 성능 차이",
+      "en": "Class DPS adjusted for CP",
+      "zh-TW": "比較 CP 校正後的職業傷害",
+      "ja-JP": "CP補正後のクラス別DPSを比較",
+      "de-DE": "CP-bereinigter DPS-Vergleich",
+      "fr-FR": "DPS des classes ajusté selon les CP",
+      "es-ES": "DPS de las clases ajustado por CP",
+      "pt-BR": "DPS das classes ajustado por CP",
+      "vi": "So sánh DPS sau khi cân bằng CP",
+      "ru-RU": "Сравнение DPS с поправкой на CP",
+    },
+    "setup-guide": {
+      "ko": "상위 랭커의 장비와 스킬 구성",
+      "en": "Top players’ gear and skills",
+      "zh-TW": "高排名玩家的裝備與技能",
+      "ja-JP": "上位プレイヤーの装備とスキル",
+      "de-DE": "Ausrüstung und Skills der Besten",
+      "fr-FR": "Équipement et compétences des meilleurs",
+      "es-ES": "Equipo y habilidades de los mejores",
+      "pt-BR": "Itens e habilidades dos melhores",
+      "vi": "Trang bị và kỹ năng của cao thủ",
+      "ru-RU": "Экипировка и умения лидеров",
+    },
+    "stat-efficiency": {
+      "ko": "옵션 변경에 따른 피해 증가량",
+      "en": "Damage gains from stat changes",
+      "zh-TW": "更換屬性後的傷害提升",
+      "ja-JP": "ステータス変更によるダメージ増加量",
+      "de-DE": "Mehr Schaden durch neue Werte",
+      "fr-FR": "Gain de dégâts selon les stats",
+      "es-ES": "Daño extra al cambiar atributos",
+      "pt-BR": "Ganho de dano ao trocar atributos",
+      "vi": "Sát thương tăng khi đổi chỉ số",
+      "ru-RU": "Прирост урона от смены параметров",
+    },
+    "pet-tracker": {
+      "ko": "이해도를 채울 펫의 출현 위치",
+      "en": "Pet locations by knowledge level",
+      "zh-TW": "查找理解度未滿的寵物",
+      "ja-JP": "理解度が未達のペットの出現場所",
+      "de-DE": "Fundorte fehlender Haustiere",
+      "fr-FR": "Où trouver les familiers à étudier",
+      "es-ES": "Dónde encontrar mascotas por estudiar",
+      "pt-BR": "Onde achar mascotes para estudar",
+      "vi": "Vị trí thú cưng cần tìm hiểu",
+      "ru-RU": "Где найти неизученных питомцев",
+    },
+    "optimization": {
+      "ko": "그래픽과 성능 설정 가이드",
+      "en": "Graphics and performance settings",
+      "zh-TW": "畫質與效能設定指南",
+      "ja-JP": "画質と動作設定のガイド",
+      "de-DE": "Grafik und Leistung einstellen",
+      "fr-FR": "Réglages graphiques et performances",
+      "es-ES": "Ajustes gráficos y rendimiento",
+      "pt-BR": "Ajustes gráficos e desempenho",
+      "vi": "Cài đặt đồ họa và hiệu năng",
+      "ru-RU": "Графика и производительность",
+    },
+    "field-boss": {
+      "ko": "서버별 출현 시간과 알림",
+      "en": "Spawn times and server alerts",
+      "zh-TW": "各伺服器的出現時間與通知",
+      "ja-JP": "サーバー別の出現時刻と通知",
+      "de-DE": "Spawnzeiten und Serveralarme",
+      "fr-FR": "Horaires et alertes par serveur",
+      "es-ES": "Horarios y avisos por servidor",
+      "pt-BR": "Horários e alertas por servidor",
+      "vi": "Giờ xuất hiện và báo thức theo máy chủ",
+      "ru-RU": "Время появления и оповещения",
+    },
+    "artifact": {
+      "ko": "대진별 점령 현황",
+      "en": "Control by server matchup",
+      "zh-TW": "各組對戰的佔領狀況",
+      "ja-JP": "対戦ごとの占領状況",
+      "de-DE": "Besitz je Serverpaarung",
+      "fr-FR": "Contrôle par duel de serveurs",
+      "es-ES": "Control por duelo de servidores",
+      "pt-BR": "Controle por disputa entre servidores",
+      "vi": "Tình hình chiếm đóng theo cặp đấu",
+      "ru-RU": "Захват артефактов по парам серверов",
+    },
+    "meter-sharing": {
+      "ko": "직업별 화면 구성과 설정 코드",
+      "en": "Layouts and codes by class",
+      "zh-TW": "各職業的介面配置與設定碼",
+      "ja-JP": "クラス別のレイアウトと設定コード",
+      "de-DE": "Layouts und Codes je Klasse",
+      "fr-FR": "Interfaces et codes par classe",
+      "es-ES": "Diseños y códigos por clase",
+      "pt-BR": "Layouts e códigos por classe",
+      "vi": "Giao diện và mã cài đặt theo class",
+      "ru-RU": "Макеты и коды настроек по классам",
+    },
+    "character-qr": {
+      "ko": "QR로 장비·스탯·스킬 확인",
+      "en": "View gear, stats and skills by QR",
+      "zh-TW": "掃碼查看裝備、屬性與技能",
+      "ja-JP": "QRで装備・能力値・スキルを確認",
+      "de-DE": "Ausrüstung, Werte und Skills per QR",
+      "fr-FR": "Équipement, stats et compétences par QR",
+      "es-ES": "Equipo, atributos y habilidades por QR",
+      "pt-BR": "Itens, atributos e habilidades por QR",
+      "vi": "Xem trang bị, chỉ số và kỹ năng qua QR",
+      "ru-RU": "Экипировка, параметры и умения по QR",
+    },
+  };
+  const sheetBanners = { "field-boss": "ranking-maps/FireTemple.webp", artifact: "backgrounds/tower.webp" };
+
+  function sheetLink(route) {
+    const banner = sheetBanners[route.key];
+    const title = esc(navLabel(route));
+    const hints = sheetDescriptions[route.key];
+    const desc = esc(hints[locale] || hints.en);
+    const icon = route.key === "optimization"
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h8m6 0h4M3 12h3m6 0h9M3 19h10m6 0h2M14 2v6M9 9v6m7 1v6"/></svg>'
+      : headerIcon(route.icon);
+    return `<a href="${route.href}" class="sheet-item${banner ? " sheet-live" : ""}${sameNav(route) ? " on" : ""}"${currentLink(route)}>
+      ${banner ? `<img class="sheet-scene" src="./assets/${banner}" alt="">` : icon}
+      <span><b>${banner ? navIcon(route.icon) : ""}${title}</b><small>${desc}</small></span></a>`;
+  }
+
+  function sheetGroup(index) {
+    const group = menu[index];
+    const items = index === 1 ? [...group[2], optimizationRoute] : group[2];
+    return `<section class="sheet-col"><h2>${esc(menuGroup(group))}</h2>
+      <div class="sheet-list">${navigationSlot("sheet-" + index, items.map(sheetLink).join(""))}</div></section>`;
+  }
+
+  function sheetExtra() {
+    const guide = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2v15M5 8l4 1m-4 3 4 1m10-5-4 1m4 3-4 1"/></svg>';
+    const discord = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 5.34A17.2 17.2 0 0 0 15.44 4l-.5 1.02a15.7 15.7 0 0 0-5.86 0L8.56 4A17.4 17.4 0 0 0 4.5 5.35C1.93 9.12 1.23 12.8 1.58 16.43a16.5 16.5 0 0 0 4.98 2.52l1.2-1.64a10.8 10.8 0 0 1-1.9-.92l.47-.36c3.67 1.7 7.65 1.7 11.27 0l.48.36c-.61.36-1.25.67-1.91.92l1.2 1.64a16.4 16.4 0 0 0 4.98-2.52c.42-4.2-.72-7.84-2.85-11.09ZM8.87 14.22c-1.1 0-2.01-1.01-2.01-2.25s.89-2.26 2.01-2.26c1.13 0 2.03 1.02 2.01 2.26 0 1.24-.89 2.25-2.01 2.25Zm6.26 0c-1.1 0-2.01-1.01-2.01-2.25s.89-2.26 2.01-2.26c1.13 0 2.03 1.02 2.01 2.26 0 1.24-.88 2.25-2.01 2.25Z"/></svg>';
+    return navigationSlot("sheet-extra", extraLinks().map((link, index) =>
+      `<a href="${esc(link.href)}" aria-label="${esc(link.text)}"${link.external ? ' target="_blank" rel="noopener noreferrer"' : ""}>
+        ${index ? discord : guide}<span>${esc(link.text)}</span></a>`).join(""));
+  }
+
+  // Keep the same language and region controls (including keyboard navigation) at either width.
+  function positionMenu() {
+    const footer = menuOpen && compactMenu.matches && $(".sheet-prefs");
+    const region = $(".hd-rank-region");
+    const popup = $(".hd-pop");
+    if (footer && !footer.contains(popup)) footer.append(region, popup);
+    if (!footer && !$(".hd").contains(popup)) $(".nv-all").before(region, popup);
+    if (menuOpen) $(".menu-layer").style.setProperty("--menu-top", $(".hd-row1").getBoundingClientRect().bottom + "px");
+  }
+  compactMenu.addEventListener("change", positionMenu);
+
   function renderMenu() {
+    const layer = $(".menu-layer");
+    $(".hd").classList.toggle("menu-active", menuOpen);
+    $(".hd-row2").inert = menuOpen;
+    for (const toggle of root.querySelectorAll('[data-action="menu"]')) {
+      toggle.setAttribute("aria-expanded", String(menuOpen));
+      toggle.setAttribute("aria-controls", "site-menu");
+    }
     if (!menuOpen) {
-      $(".menu-layer").replaceChildren();
+      positionMenu();
+      layer.replaceChildren();
       for (const group of host.querySelectorAll(':scope > [slot^="navigation-sheet-"]')) group.remove();
       return;
     }
-    $(".menu-layer").innerHTML = `<div class="sheet-ov" data-action="close-menu">
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(words()[9])}">
-        <div class="sheet-head"><b>${esc(words()[9])}</b><span class="sub">${esc(label("NotMeter의 모든 기능을 한 곳에서", "All NotMeter features"))}</span>
-          <button class="x" type="button" data-action="close-menu" aria-label="${esc(words()[13])}"></button></div>
-        <div class="sheet-grid">${menu.map((group, index) => `<div class="sheet-col"><h4>${esc(menuGroup(group))}</h4>
-          ${navigationSlot("sheet-" + index, (index === 1 ? [...group[2], optimizationRoute] : group[2]).map(route => `<a href="${route.href}" class="sheet-item${sameNav(route) ? " on" : ""}"${currentLink(route)}>${navIcon(route.icon)}<span><b>${esc(navLabel(route))}${["field-boss", "artifact"].includes(route.key) ? '<em class="live-tag">LIVE</em>' : ""}</b>
-          <small>${esc(locale === "ko" ? route.desc : navLabel(route))}</small></span></a>`).join(""))}</div>`).join("")}</div>
-        <div class="sheet-extra">${navigationSlot("sheet-extra", extraLinks().map(link => `<a href="${esc(link.href)}"${link.external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(link.text)}</a>`).join(""))}</div>
-        <div class="sheet-foot"><div class="sf-row" ${hasRankingScope() ? "" : "hidden"}><span>${esc(label("랭킹 지역", "Ranking service"))}</span><div class="hd-region">${hasRankingScope() ? regionButtons() : ""}</div></div>
-          <div class="sf-row"><span>${esc(label("언어", "Language"))}</span><div class="hd-region">${languages()}</div></div>${download()}</div>
-      </div></div>`;
+    if (!layer.firstChild) {
+      layer.innerHTML = `<div class="sheet-ov" data-action="close-menu">
+        <nav class="sheet" tabindex="-1" aria-label="${esc(words()[9])}">
+          <div class="sheet-grid">${sheetGroup(0)}${sheetGroup(1)}
+            <div class="sheet-side">${sheetGroup(2)}${sheetGroup(3)}</div>
+          </div>
+          <div class="sheet-foot"><div class="sheet-prefs"></div>
+            <div class="sheet-extra">${sheetExtra()}</div>
+            <button class="sheet-close" type="button" data-action="close-menu"><kbd>Esc</kbd>${esc(words()[13])}</button>
+          </div>
+        </nav></div>`;
+    }
+    positionMenu();
   }
 
   const statusZone = "Asia/Seoul";
@@ -2366,11 +2552,18 @@
       renderMenu();
       scrollTo(0, 0);
     },
-    menu() { menuOpen = true; renderMenu(); $(".sheet .x").focus(); },
+    menu() {
+      if (menuOpen) return actions["close-menu"]();
+      closeTransient();
+      menuOpen = true;
+      renderMenu();
+      $(".menu-layer .sheet").focus({ preventScroll: true });
+    },
     "close-menu"() {
+      if (langOpen) showLanguageMenu(false);
       menuOpen = false;
       renderMenu();
-      ($(".nv-all").getClientRects().length ? $(".nv-all") : $(".hd-burger")).focus();
+      ($(".nv-all").getClientRects().length ? $(".nv-all") : $(".hd-burger")).focus({ preventScroll: true });
     },
     languages() {
       showLanguageMenu(!langOpen);
@@ -2620,6 +2813,10 @@
   root.addEventListener("focusin", event => {
     if (!event.target.closest(".dist-sort")) showDistSort(false);
     if (langOpen && !event.target.closest(".hd-pop")) showLanguageMenu(false);
+    if (menuOpen && !event.composedPath().includes($(".menu-layer")) && !event.composedPath().includes($(".hd-row1"))) {
+      menuOpen = false;
+      renderMenu();
+    }
     if (event.target === $(".hs-input")) showSearchChoices();
   });
   root.addEventListener("input", event => {
@@ -2644,6 +2841,10 @@
   document.addEventListener("pointerdown", event => {
     if (host.hidden) return;
     const inside = event.composedPath();
+    if (menuOpen && inside.includes($(".hs"))) {
+      menuOpen = false;
+      renderMenu();
+    }
     if (!inside.includes($(".dist-sort"))) showDistSort(false);
     if ((langOpen && !inside.includes($(".hd-pop"))) ||
         ((scopeOpen || searchSuggestion || source("character-search-popover")?.hidden === false) && !inside.includes($(".hs")))) closeTransient();
@@ -2729,6 +2930,7 @@
   });
 
   new ResizeObserver(() => {
+    if (menuOpen) positionMenu();
     const height = $(".hd").offsetHeight + "px";
     host.style.setProperty("--hd-h", height);
     if (standalone === "tutorial") document.body.style.setProperty("--nm-shell-height", height);

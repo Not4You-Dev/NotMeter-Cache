@@ -14,7 +14,7 @@
       event.viewTransition?.ready.catch(() => {});
     });
   </script>
-  <link rel="preload" as="style" href="./assets/homepage-reference.css?v=20261229-ranking-guide">
+  <link rel="preload" as="style" href="./assets/homepage-reference.css?v=20261229-full-menu">
   <link rel="preload" as="style" href="./assets/class-top10-reference.css?v=20261222-ranking-retirement">
   <script src="./assets/i18n.js?v=20261228-server-short"></script>
   <script src="./assets/client-terms.js?v=20261201-combat-terms-2" defer></script>
@@ -65,7 +65,7 @@
     (() => {
       const rawView = new URLSearchParams(window.location.search).get("view") || "ranking";
       const requestedView = rawView === "contribution" ? "setup-guide" : rawView;
-      const pageView = ["ranking", "class-top10", "class-performance", "setup-guide", "contribution", "boss-resistance", "stat-efficiency", "field-boss", "artifact", "meter-sharing", "character-qr", "character"]
+      const pageView = ["ranking", "class-top10", "class-performance", "setup-guide", "contribution", "stat-efficiency", "field-boss", "artifact", "meter-sharing", "character-qr", "character"]
         .includes(requestedView) ? requestedView : "ranking";
       let savedLocale = "";
       try {
@@ -106,10 +106,6 @@
             title: "NotMeter 직업별 세팅 가이드",
             description: "전체 기간 상위 랭커의 PVE 장비·마석·영혼 각인·아르카나·스킬 세팅 통계를 확인합니다."
           },
-          "boss-resistance": {
-            title: "NotMeter 보스 저항 통계",
-            description: "전체 기간 누적 표본으로 보스별 강타·완벽 저항과 치명타·회피 판정을 분석합니다."
-          },
           "stat-efficiency": {
             title: "NotMeter 스탯 효율 계산기",
             description: "딜미터기에서 복사한 내 스탯으로 직업과 스킬별 성장 효율을 간편하게 비교합니다."
@@ -148,10 +144,6 @@
             title: "AION 2 Class Builds, Gear and Skills | NotMeter",
             description: "Explore PVE equipment, manastones, Soul Bind, Arcana, and skill trends among all-time top rankers."
           },
-          "boss-resistance": {
-            title: "AION 2 Boss Resistance Stats | NotMeter",
-            description: "Estimate Evasion, Critical Hit Resist, Double Resist, and Perfect Resist for each boss from live stats and combat outcomes."
-          },
           "stat-efficiency": {
             title: "AION 2 Stat Efficiency Calculator | NotMeter",
             description: "Paste stats copied from NotMeter to compare upgrades by class and skill."
@@ -189,10 +181,6 @@
           "setup-guide": {
             title: "NotMeter 職業配裝指南",
             description: "查看歷代頂尖玩家的 PVE 裝備、魔石、靈魂刻印、阿爾卡納與技能配置趨勢。"
-          },
-          "boss-resistance": {
-            title: "NotMeter 首領抗性統計",
-            description: "結合角色屬性與戰鬥判定，查看各首領的迴避、暴擊抗性、強擊抗性與完美抗性推估值。"
           },
           "stat-efficiency": {
             title: "NotMeter 屬性效率計算器",
@@ -295,7 +283,7 @@
   <script src="./assets/character-qr-gear.js?v=20261228-qr-inline" defer></script>
   <script src="./assets/character.js?v=20261229-character-finder" defer></script>
   <script src="./assets/world-service-catalog.js?v=20261223-matching"></script>
-    <script src="./assets/artifact.js?v=20261223-matching" defer></script>
+    <script src="./assets/artifact.js?v=20261229-full-menu" defer></script>
   <script src="./assets/stat-efficiency-calculator.js?v=20261222-stat-resistance" defer></script>
   <script src="./assets/stat-efficiency.js?v=20261223-client-141" defer></script>
   <script src="./assets/ranker-guide.js?v=20261004-1" defer></script>
@@ -311,7 +299,7 @@
   <script src="./assets/global-cp-ranking.js?v=20261224-combat2" defer></script>
   <script src="./assets/global-ranking.js?v=20261229-dodge-variants" defer></script>
   <script src="./assets/class-performance-service.js?v=20261222-ranking-retirement" defer></script>
-  <script src="./assets/class-performance-renewal.js?v=20261224-global-characters" defer></script>
+  <script src="./assets/class-performance-renewal.js?v=20261229-full-menu" defer></script>
   <script src="./assets/class-top10-service.js?v=20261104-search-motion" defer></script>
   <script src="./assets/domestic-chapter-release.js?v=20261111-november-targets" defer></script>
   <script src="./assets/chapter-names.js?v=20261114-chapter-name-refresh" defer></script>
@@ -331,7 +319,7 @@
   <script src="./assets/setup-guide-skills.js?v=20261222-guide-book" defer></script>
   <script src="./assets/setup-guide-book.js?v=20261223-guide-stone-names" defer></script>
   <script src="./assets/combat-dps-tab.js?v=20261229-boss-hp" defer></script>
-  <script src="./assets/app.js?v=20261229-global-evasion" defer></script>
+  <script src="./assets/app.js?v=20261229-full-menu" defer></script>
   <link rel="stylesheet" href="./assets/tutorial-promo.css?v=20261006-4">
   <script src="./assets/theme-purchased-icons.js?v=20260907-7" defer></script>
   <link rel="stylesheet" href="./assets/brand.css?v=20261009-home-link">
@@ -365,9 +353,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="./assets/private-name.css?v=20261104-1">
-  <link rel="stylesheet" href="./assets/homepage-redesign.css?v=20261229-character-finder">
+  <link rel="stylesheet" href="./assets/homepage-redesign.css?v=20261229-full-menu">
   <script src="./assets/ranking-streams.js?v=20261228-panorama-slide" defer></script>
-  <script src="./assets/homepage-redesign.js?v=20261229-ranking-guide" defer></script>
+  <script src="./assets/homepage-redesign.js?v=20261229-full-menu" defer></script>
   <link rel="stylesheet" href="./assets/setup-guide-book.css?v=20261223-daevanion-video">
   <link rel="stylesheet" href="./assets/setup-guide-soul.css?v=20261222-arcana-options">
   <link rel="stylesheet" href="./assets/setup-guide-arcana.css?v=20261222-arcana-options">
@@ -467,16 +455,6 @@
                 </svg>
               </span>
               <span class="service-link-label" data-i18n="contributionStats">세팅 가이드</span>
-            </a>
-            <a class="service-link boss-resistance-link" id="boss-resistance-button" href="./?view=boss-resistance" aria-current="false">
-              <span class="feature-new-badge" data-feature-new-until="2026-08-22T23:59:59+09:00" data-i18n-title="newFeature" hidden>NEW</span>
-              <span class="service-link-icon boss-resistance-link-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false">
-                  <path d="M12 3 20 6v5c0 5-3.2 8.3-8 10-4.8-1.7-8-5-8-10V6l8-3Z"></path>
-                  <path d="M12 7v9M8.5 11.5h7"></path>
-                </svg>
-              </span>
-              <span class="service-link-label" data-i18n="bossResistanceStats">보스 저항 통계</span>
             </a>
             <a class="service-link graphics-optimization-link" id="graphics-optimization-button" href="./optimization.html">
               <span class="service-link-icon optimization-link-icon" aria-hidden="true">
@@ -785,41 +763,6 @@
         </div>
         <p class="contribution-caution" data-i18n="contributionCaution">실전 상위 랭커의 선택을 정리한 참고 자료입니다. 패치·보유 장비·플레이 방식에 따라 정답은 달라질 수 있습니다.</p>
       </details>
-    </section>
-
-    <section class="boss-resistance-surface" id="boss-resistance-surface" hidden>
-      <div class="boss-resistance-page-heading">
-        <div class="boss-resistance-page-heading-copy">
-          <span class="boss-resistance-page-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false">
-              <path d="M12 3 20 6v5c0 5-3.2 8.3-8 10-4.8-1.7-8-5-8-10V6l8-3Z"></path>
-              <path d="M12 7v9M8.5 11.5h7"></path>
-            </svg>
-          </span>
-          <div>
-            <span class="boss-resistance-page-kicker">KR / TW · ALL TIME · DOUBLE HITS · PERFECT HITS</span>
-            <h2 data-i18n="bossResistanceStatsTitle">보스 저항 통계</h2>
-            <p data-i18n="bossResistanceStatsDescription">강타·완벽 저항은 추정값을 표시하고, 치명타·회피는 수치 구간별 판정 표본으로 환산식을 검증합니다.</p>
-          </div>
-        </div>
-        <a class="ranking-back-button" id="boss-resistance-back-button" href="./#rankings">
-          <span class="ranking-back-button-icon" aria-hidden="true">←</span>
-          <span data-i18n="backToRanking">랭킹으로 돌아가기</span>
-        </a>
-      </div>
-      <div class="boss-resistance-guide">
-        <span data-i18n="bossResistanceAllTime">전체 기간 누적</span>
-        <p data-i18n="bossResistanceSamplesGuide">치명타·회피는 유효 스탯 구간별 성공·실패를 분리해 수집하며, 검증된 환산식이 나오기 전에는 저항 수치를 표시하지 않습니다. 페리·막기는 회피와 별도 판정입니다.</p>
-      </div>
-      <nav class="boss-resistance-tabs" id="boss-resistance-tabs" aria-label="보스 저항 통계 던전 선택" data-i18n-aria-label="bossResistanceDungeonAria"></nav>
-      <div class="boss-resistance-content" id="boss-resistance-content" hidden>
-        <div class="boss-resistance-content-heading">
-          <strong id="boss-resistance-dungeon-title">—</strong>
-          <span data-i18n="bossResistanceAllTime">전체 기간 누적</span>
-        </div>
-        <div class="boss-resistance-rows" id="boss-resistance-rows"></div>
-      </div>
-      <div class="boss-resistance-empty" id="boss-resistance-empty" hidden data-i18n="bossResistanceNoData">표시할 보스 정보가 없습니다.</div>
     </section>
 
     <section class="se3-page" id="stat-efficiency-surface" aria-labelledby="stat-efficiency-title" hidden>

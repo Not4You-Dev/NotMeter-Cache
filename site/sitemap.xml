@@ -190,34 +190,6 @@
     <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=field-boss&amp;lang=zh-TW"/>
   </url>
   <url>
-    <loc>https://notmeter.com/?view=boss-resistance</loc>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
-    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
-  </url>
-  <url>
-    <loc>https://notmeter.com/?view=boss-resistance&amp;lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
-    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
-  </url>
-  <url>
-    <loc>https://notmeter.com/?view=boss-resistance&amp;lang=ko</loc>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
-    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
-  </url>
-  <url>
-    <loc>https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW</loc>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=boss-resistance"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=boss-resistance&amp;lang=en"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://notmeter.com/?view=boss-resistance&amp;lang=ko"/>
-    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://notmeter.com/?view=boss-resistance&amp;lang=zh-TW"/>
-  </url>
-  <url>
     <loc>https://notmeter.com/?view=stat-efficiency</loc>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://notmeter.com/?view=stat-efficiency"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://notmeter.com/?view=stat-efficiency&amp;lang=en"/>

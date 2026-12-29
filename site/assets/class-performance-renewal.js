@@ -344,8 +344,8 @@
     const ko=locale==="ko";
     if(headerLocale!==locale) {
       headerLocale=locale;
-      const groups=[['랭킹 · 통계',[['ranking','던전 랭킹','bars'],['class-top10','직업 종합 TOP 10','stack'],['class-performance','직업 DPS 비교','dot-line'],['boss-resistance','보스 저항','shield']]],['빌드 · 도구',[['setup-guide','세팅 가이드','grid'],['stat-efficiency','스탯 효율 계산기','plus'],['pet-tracker','펫 트래커','paw']]],['실시간',[['field-boss','필드보스','diamond'],['artifact','아티팩트','square']]],['커뮤니티',[['meter-sharing','미터 공유','pair']]]];
-      const ids={'class-top10':'class-top10-button','class-performance':'class-performance-button','boss-resistance':'boss-resistance-button','setup-guide':'contribution-button','stat-efficiency':'stat-efficiency-button','pet-tracker':'pet-tracker-button','field-boss':'field-boss-button','artifact':'artifact-button','meter-sharing':'optimization-button'};
+      const groups=[['랭킹 · 통계',[['ranking','던전 랭킹','bars'],['class-top10','직업 종합 TOP 10','stack'],['class-performance','직업 DPS 비교','dot-line']]],['빌드 · 도구',[['setup-guide','세팅 가이드','grid'],['stat-efficiency','스탯 효율 계산기','plus'],['pet-tracker','펫 트래커','paw']]],['실시간',[['field-boss','필드보스','diamond'],['artifact','아티팩트','square']]],['커뮤니티',[['meter-sharing','미터 공유','pair']]]];
+      const ids={'class-top10':'class-top10-button','class-performance':'class-performance-button','setup-guide':'contribution-button','stat-efficiency':'stat-efficiency-button','pet-tracker':'pet-tracker-button','field-boss':'field-boss-button','artifact':'artifact-button','meter-sharing':'optimization-button'};
       const nav=query(".hd-row2 nav");nav.replaceChildren();
       groups.forEach(([group,items],index)=>{
         const section=element("div","nv-group"),title=element("div","nv-glabel",ko?group:(index===2?model.t("navigationCommunity"):model.t(["navigationRankings","navigationBuilds","navigationCommunity","navigationCommunity"][index])));const links=element("div","nv-items");

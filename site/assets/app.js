@@ -1801,7 +1801,7 @@
   let applyingPageNavigation = false;
   const pageSurfaces = {
     ranking: "ranking", "class-top10": "classTop10", "class-performance": "classPerformance",
-    "setup-guide": "contribution", "boss-resistance": "bossResistance", "stat-efficiency": "statEfficiency",
+    "setup-guide": "contribution", "stat-efficiency": "statEfficiency",
     "field-boss": "fieldBoss", artifact: "artifact", "meter-sharing": "meterSharing", "character-qr": "characterQr", character: "character",
   };
 
@@ -1851,8 +1851,6 @@
       openClassPerformanceView(false);
     } else if (pageView === "setup-guide") {
       openContributionView();
-    } else if (pageView === "boss-resistance") {
-      openBossResistanceView();
     } else if (pageView === "stat-efficiency") {
       openStatEfficiencyView();
     } else if (pageView === "class-top10" || window.location.hash === "#class-top10" ||
@@ -1871,7 +1869,7 @@
       }
     });
     // Select the page before choosing Global or KR/TW cache inputs.
-    if (["ranking", "classTop10", "classPerformance", "bossResistance"].includes(state.surfaceMode)) {
+    if (["ranking", "classTop10", "classPerformance"].includes(state.surfaceMode)) {
       void loadCache();
     } else {
       void fetchDailyUsers().catch(error => console.warn("daily user count unavailable", error));
@@ -1912,9 +1910,6 @@
       "contribution-loading-state", "contribution-error-state", "contribution-error-message",
       "contribution-retry-button", "contribution-empty-state", "contribution-content",
       "contribution-dungeon-title", "contribution-rows", "setup-guide-categories", "setup-guide-snapshot-range",
-      "boss-resistance-button", "boss-resistance-surface", "boss-resistance-back-button",
-      "boss-resistance-tabs", "boss-resistance-content", "boss-resistance-dungeon-title",
-      "boss-resistance-rows", "boss-resistance-empty",
       "stat-efficiency-button", "stat-efficiency-surface", "stat-efficiency-back-button",
       "class-performance-button", "class-performance-surface",
       "class-performance-back-button", "class-performance-summary",
@@ -2056,12 +2051,6 @@
     elements["setup-guide-categories"].addEventListener("click", event => {
       const button = event.target.closest("[data-setup-category]");
       if (button) selectSetupGuideCategory(button.dataset.setupCategory);
-    });
-    elements["boss-resistance-tabs"].addEventListener("click", event => {
-      const button = event.target.closest("[data-boss-resistance-dungeon]");
-      if (!button) return;
-      state.bossResistanceDungeonKey = button.dataset.bossResistanceDungeon;
-      renderBossResistanceView();
     });
     elements["class-performance-composition-reset"].addEventListener("click", () => {
       if (isGlobalClassPerformance()) state.globalPerformanceExclusionMask = 0;
@@ -2339,11 +2328,6 @@
       openContributionView();
       return;
     }
-    if (view === "boss-resistance") {
-      openBossResistanceView();
-      if (!state.data) void loadCache();
-      return;
-    }
     if (view === "field-boss") return openFieldBossView();
     if (view === "artifact") return openArtifactView();
     if (view === "meter-sharing" || view === "character-qr") return openOptimizationView(view);
@@ -2354,7 +2338,6 @@
     closeClassTop10View();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeOptimizationView();
     const job = entry?.notMeterStatsJob;
@@ -3142,7 +3125,7 @@
       await globalThis.NotMeterGlobalRanking.load(force, true);
       return;
     }
-    if (!["ranking", "classTop10", "classPerformance", "bossResistance"].includes(state.surfaceMode) ||
+    if (!["ranking", "classTop10", "classPerformance"].includes(state.surfaceMode) ||
         (!force && Date.now() - state.lastCacheSyncAt < CACHE_SYNC_THROTTLE_MS)) return;
     await loadCache(force, true, true);
   }
@@ -3191,7 +3174,6 @@
     closeClassTop10View();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeCombatDetail();
     state.surfaceMode = "character";
@@ -3214,7 +3196,6 @@
     closeClassTop10View();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeCombatDetail();
     state.surfaceMode = qr ? "characterQr" : "meterSharing";
@@ -3280,7 +3261,6 @@
     closeOptimizationView();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeCombatDetail();
     state.surfaceMode = "classTop10";
@@ -3319,7 +3299,6 @@
     closeOptimizationView();
     closeClassTop10View();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeCombatDetail();
     state.surfaceMode = "classPerformance";
@@ -3361,7 +3340,6 @@
       return;
     }
     closeClassPerformanceView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     render();
     scrollToRankingContent();
@@ -3374,7 +3352,6 @@
     closeOptimizationView();
     closeClassTop10View();
     closeClassPerformanceView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeCombatDetail();
     state.surfaceMode = "contribution";
@@ -3402,38 +3379,6 @@
     updatePageIdentity();
   }
 
-  function openBossResistanceView() {
-    if (leaveArchivedRanking("boss-resistance")) return;
-    closeFieldBossView();
-    closeArtifactView();
-    closeOptimizationView();
-    closeClassTop10View();
-    closeClassPerformanceView();
-    closeContributionView();
-    closeStatEfficiencyView();
-    closeCombatDetail();
-    state.surfaceMode = "bossResistance";
-    document.body.classList.add("boss-resistance-view");
-    elements["boss-resistance-surface"].hidden = false;
-    elements["boss-resistance-button"].classList.add("active");
-    elements["boss-resistance-button"].setAttribute("aria-current", "page");
-    updatePageIdentity();
-    if (state.data) {
-      renderBossResistanceView();
-    }
-    scrollToPageTop();
-  }
-
-  function closeBossResistanceView() {
-    if (state.surfaceMode !== "bossResistance") return;
-    state.surfaceMode = "ranking";
-    document.body.classList.remove("boss-resistance-view");
-    elements["boss-resistance-surface"].hidden = true;
-    elements["boss-resistance-button"].classList.remove("active");
-    elements["boss-resistance-button"].setAttribute("aria-current", "false");
-    updatePageIdentity();
-  }
-
   function openStatEfficiencyView() {
     if (leaveArchivedRanking("stat-efficiency")) return;
     closeFieldBossView();
@@ -3442,7 +3387,6 @@
     closeClassTop10View();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeCombatDetail();
     state.surfaceMode = "statEfficiency";
     document.body.classList.add("stat-efficiency-view");
@@ -3470,7 +3414,6 @@
     closeClassTop10View();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeOptimizationView();
     closeCombatDetail();
@@ -3525,7 +3468,6 @@
     closeClassTop10View();
     closeClassPerformanceView();
     closeContributionView();
-    closeBossResistanceView();
     closeStatEfficiencyView();
     closeOptimizationView();
     closeCombatDetail();
@@ -6643,12 +6585,6 @@
     if (state.surfaceMode === "contribution") {
       if (state.contributionData) {
         renderContributionStats();
-      }
-      return;
-    }
-    if (state.surfaceMode === "bossResistance") {
-      if (state.data) {
-        renderBossResistanceView();
       }
       return;
     }
@@ -10883,9 +10819,6 @@
     if (state.surfaceMode === "fieldBoss" && state.fieldBossData) {
       renderFieldBoss();
     }
-    if (state.surfaceMode === "bossResistance" && state.data) {
-      renderBossResistanceView();
-    }
   }
 
   function updatePageIdentity() {
@@ -10905,7 +10838,6 @@
     const classPerformance = state.surfaceMode === "classPerformance";
     const optimization = state.surfaceMode === "meterSharing";
     const contribution = state.surfaceMode === "contribution";
-    const bossResistance = state.surfaceMode === "bossResistance";
     const statEfficiency = state.surfaceMode === "statEfficiency";
     const character = state.surfaceMode === "character";
     const title = t(character
@@ -10914,8 +10846,6 @@
       ? "optimizationPageTitle"
       : contribution
         ? "contributionPageTitle"
-      : bossResistance
-        ? "bossResistancePageTitle"
       : statEfficiency
         ? "statEfficiencyPageTitle"
       : artifact
@@ -10933,8 +10863,6 @@
       ? "optimizationPageSubtitle"
       : contribution
         ? "contributionPageSubtitle"
-      : bossResistance
-        ? "bossResistancePageSubtitle"
       : statEfficiency
         ? "statEfficiencyPageSubtitle"
       : artifact
