@@ -739,6 +739,7 @@
     const schedule = archived ? label("챕터 종료 시점의 보관 기록", "Records saved at the chapter cutoff") : paused ? label("새 랭킹 던전 공개 예정", "New ranking dungeons will be announced") : source("weekly-reset").querySelector("[data-reset-schedule]").textContent;
     const retention = archived || paused || global ? "" : `<span class="st-retention"> · ${esc(label("전체 기록 유지", "All-time records retained"))}</span>`;
     setMarkup($(".st-schedule"), esc(schedule) + retention);
+    renderFooterSchedule(schedule);
     const daily = source("daily-user-count").textContent;
     setMarkup($(".st-daily"), `<b>${esc(daily)}</b>${locale === "ko" && /\d/.test(daily) ? "명" : ""}`);
     $(".st-daily").title = source("daily-user-count").title;
@@ -2223,12 +2224,22 @@
     previewObserver.observe(rankerPreview);
   }
 
-  function renderFooter() {
-    const global = globalGuideCopy();
+  function renderFooterSchedule(schedule) {
+    const timing = $(".ft-schedule");
+    if (!timing) return;
     const inactive = surface === "ranking" && (snapshot?.archived || snapshot?.paused);
-    const schedule = inactive ? "" : global && surface !== "ranking" ? globalThis.NotMeterWeeklyReset.schedule(locale) :
-      source("weekly-reset")?.querySelector("[data-reset-schedule]").textContent || "";
+    const global = globalGuideCopy();
     const cadence = snapshot?.archived && inactive ? label("챕터 1-1 · 전체 기간 보관본", "Chapter 1-1 · All-time archive") : inactive ? label("챕터 1-2 · 새 던전 등록 대기", "Chapter 1-2 · Awaiting the new dungeon catalog") : global?.items[6][0] || label("매시 정각·30분 집계 시작", "Aggregation starts on the hour and half hour");
+    const calendar = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4m8-4v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>';
+    const resetText = locale === "ko" ? esc(schedule).replace(/\d{2}:\d{2}/, "<b>$&</b>") + " 초기화" : esc(schedule);
+    const cadenceText = locale === "ko" ? esc(cadence).replace("30분", "<b>30</b>분") : esc(cadence);
+    setMarkup(timing, `${!inactive && schedule ? `<span>${calendar}<span>${resetText}</span></span>` : ""}
+      ${standalone ? "" : `<span>${headerIcon("clock")}<span>${cadenceText}</span></span>`}`);
+  }
+
+  function renderFooter() {
+    const schedule = surface !== "ranking" && globalGuideCopy() ? globalThis.NotMeterWeeklyReset.schedule(locale) :
+      source("weekly-reset")?.querySelector("[data-reset-schedule]").textContent || "";
     const footerBrand = '<a class="nm-logo ft-home" href="./"><strong>NotMeter</strong></a>';
     const description = locale === "ko" ? "아이온2 실시간 딜미터기<br>던전 통계와 DPS / nDPS 분석" :
       esc(shellText("AION 2 damage meter · Dungeon statistics and real-time DPS / nDPS analysis."));
@@ -2241,9 +2252,6 @@
     const inquiry = `<a class="ft-inquiry" href="${esc(discord.href)}" target="_blank" rel="noopener noreferrer"
       title="${esc(locale === "ko" ? "방송 등록은 낫미터 디스코드에서 ‘낫포유’에게 DM으로 문의해 주세요." : "NotMeter Discord · DM @Not4You")}">
       ${esc(streamLabel[locale] || streamLabel.en)}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>`;
-    const calendar = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4m8-4v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>';
-    const resetText = locale === "ko" ? esc(schedule).replace(/\d{2}:\d{2}/, "<b>$&</b>") + " 초기화" : esc(schedule);
-    const cadenceText = locale === "ko" ? esc(cadence).replace("30분", "<b>30</b>분") : esc(cadence);
     $(".ft").innerHTML = `<div class="ft-top">
       <div class="ft-brand">
         <span class="ft-wings" aria-hidden="true"><i></i><i></i></span>
@@ -2255,13 +2263,11 @@
           (group[2].some(route => route.key === "meter-sharing") ? inquiry : ""))}</div>`).join("")}
       </div>
       <div class="ft-bot">
-        ${schedule || !standalone ? `<div class="ft-schedule">
-          ${schedule ? `<span>${calendar}<span>${resetText}</span></span>` : ""}
-          ${standalone ? "" : `<span>${headerIcon("clock")}<span>${cadenceText}</span></span>`}
-        </div>` : ""}
+        ${schedule || !standalone ? `<div class="ft-schedule"></div>` : ""}
         <div class="ft-terms">${navigationSlot("legal", legalLinks().map(([href, text]) => `<a href="${esc(href)}">${esc(text)}</a>`).join(""))}
           <slot name="ad-consent"></slot></div>
       </div>`;
+    renderFooterSchedule(schedule);
   }
 
   const searchRegions = () => [...source("character-search-regions").querySelectorAll("[data-character-region]")].map(input => ({
