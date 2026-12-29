@@ -3,6 +3,7 @@
 
   const locales = ["ko", "en", "zh-TW", "th-TH", "ja-JP", "de-DE", "fr-FR", "es-ES", "pt-BR", "ru-RU", "vi"];
   const text = {
+    bossHp: ["보스 HP","Boss HP","首領 HP","HP บอส","ボスHP","Boss-HP","PV du boss","PS del jefe","HP do chefe","HP босса","HP của boss"],
     timelineUnavailable: ["시간별 DPS를 불러오지 못했습니다.","Couldn’t load the DPS timeline.","無法載入 DPS 走勢。","โหลดกราฟ DPS ไม่สำเร็จ","DPS推移を読み込めませんでした。","DPS-Verlauf konnte nicht geladen werden.","Impossible de charger l’évolution du DPS.","No se pudo cargar el gráfico de DPS.","Não foi possível carregar o gráfico de DPS.","Не удалось загрузить график DPS.","Không tải được biểu đồ DPS."],
     analysis: ["DPS 분석","DPS analysis","DPS 分析","วิเคราะห์ DPS","DPS分析","DPS-Analyse","Analyse DPS","Análisis DPS","Análise de DPS","Анализ DPS","Phân tích DPS"],
     timeline: ["시간별 DPS","DPS over time","DPS 走勢","DPS ตามเวลา","DPS推移","DPS-Verlauf","Évolution du DPS","DPS en el tiempo","DPS por tempo","Динамика DPS","DPS theo thời gian"],
@@ -74,7 +75,7 @@
     return stats(damage, count("uses"), count("hits"), seconds);
   }
 
-  function createModel({ record, timeline, selectedIndex, shouldDisplaySkill = () => true }) {
+  function createModel({ record, timeline, bossHp, selectedIndex, shouldDisplaySkill = () => true }) {
     const duration = Number(record.durationSeconds);
     const length = duration > 0 && duration <= 86400 ? Math.ceil(duration) : 0;
     const positions = record.players.map((_, i) => i);
@@ -120,7 +121,8 @@
         for (let i = 1; i <= length; ++i) prefix[i] += prefix[i - 1];
         if (invalid || !integer(player.totalDamage) || prefix[length] !== player.totalDamage) prefix = null;
       }
-      return { player, index, sourceIndex, rows, prefix, color: palette[index % palette.length] };
+      const color = bossHp && index === 4 ? "#b0cc7c" : bossHp && index === 5 ? "#f39f5d" : palette[index % palette.length];
+      return { player, index, sourceIndex, rows, prefix, color };
     });
 
     function curve(member, average) {
@@ -160,7 +162,7 @@
       const values = results.map(r => r.value).filter(Boolean);
       return { results, total: values.length ? combine(values, seconds, values.reduce((sum, v) => sum + v.damage, 0)) : null };
     }
-    return { members, length, duration, range, curve, hasTimeline: members.some(m => m.prefix && m.player.totalDamage > 0) };
+    return { members, length, duration, range, curve, bossHp, hasTimeline: members.some(m => m.prefix && m.player.totalDamage > 0) };
   }
 
   function dragRange(mode, anchor, at, start, end, length) {
@@ -234,14 +236,34 @@
   };
 
 
+  function hpPath(values, x, y) {
+    const path = new Path2D();
+    let connected = false;
+    for (let i = 0; i < values.length; i++) {
+      const v = values[i];
+      if (!Number.isFinite(v)) {
+        connected = false;
+        continue;
+      }
+      if (connected) path.lineTo(x(i), y(v));
+      else if (Number.isFinite(values[i + 1])) path.moveTo(x(i), y(v));
+      else {
+        path.moveTo(x(i) + 1.2, y(v));
+        path.arc(x(i), y(v), 1.2, 0, Math.PI * 2);
+      }
+      connected = true;
+    }
+    return path;
+  }
+
   function createPlot(host, t, model, zones, state, handlers) {
-    const { length, members } = model;
+    const { length, members, bossHp } = model;
     const base = element("canvas", "chart");
     const overlay = element("canvas", "cursor");
     overlay.tabIndex = 0;
     overlay.setAttribute("role", "slider");
     overlay.setAttribute("aria-label", t.timePoint);
-    overlay.setAttribute("aria-valuemin", "1");
+    overlay.setAttribute("aria-valuemin", bossHp ? "0" : "1");
     overlay.setAttribute("aria-valuemax", length);
     host.append(base, overlay);
     const ctx = base.getContext("2d"), top = overlay.getContext("2d");
@@ -251,11 +273,13 @@
       for (let i = 1; i <= length; i++) overview[i] += series[i];
     }
     let average, series = rolling, paths = [], width, height, x, y, left, right, bottom, track, drag;
-    let geometryKey, overviewLine, frame;
+    let geometryKey, overviewLine, hpLine, hpY, frame;
     const css = getComputedStyle(host);
     const color = key => css.getPropertyValue("--detail-" + key).trim();
     const edge = color("line"), ink = color("text"), muted = color("muted"), mint = color("green"), bg = color("bg");
-    const mono = '600 11px "JetBrains Mono", Consolas, monospace';
+    const coral = color("hp"), badge = color("hp-badge");
+    const axisFont = bossHp ? '600 12px "Pretendard Variable", Pretendard, system-ui, sans-serif' : '600 11px "JetBrains Mono", Consolas, monospace';
+    const timeLabels = [];
     const visible = i => series[i] && !state.hidden.has(i);
 
     function paintLines() {
@@ -286,6 +310,17 @@
       members.forEach((m, i) => { if (visible(i) && i !== active) draw(i, false); });
       if (visible(active)) draw(active, true);
       ctx.restore();
+      if (hpLine) {
+        ctx.save();
+        ctx.lineJoin = ctx.lineCap = "round";
+        ctx.strokeStyle = bg;
+        ctx.lineWidth = 5;
+        ctx.stroke(hpLine);
+        ctx.strokeStyle = coral;
+        ctx.lineWidth = 2.5;
+        ctx.stroke(hpLine);
+        ctx.restore();
+      }
     }
 
     function render() {
@@ -298,7 +333,7 @@
         c.canvas.width = Math.round(width * ratio);
         c.canvas.height = Math.round(height * ratio);
         c.setTransform(ratio, 0, 0, ratio, 0, 0);
-        c.font = mono;
+        c.font = axisFont;
       }
       series = state.average ? average ??= members.map(m => model.curve(m, true)) : rolling;
       let max = 1, peak = 1;
@@ -306,17 +341,18 @@
         peak = Math.max(peak, overview[j]);
         for (let i = 0; i < series.length; i++) if (visible(i)) max = Math.max(max, series[i][j]);
       }
-      const levels = width < 900 || height < 270 ? 3 : 4;
+      const levels = !state.showHp && (width < 900 || height < 270) ? 3 : 4;
       const step = tick(max / levels);
       max = levels * step;
       left = 44;
       for (let i = 0; i <= max; i += step) left = Math.max(left, Math.ceil(ctx.measureText(compact(i)).width) + 12);
-      right = width - (length >= 6000 ? 24 : 20);
+      right = width - (state.showHp ? 46 : length >= 6000 ? 24 : 20);
       bottom = height - 50;
       track = height - 24;
       const chartTop = zones.length ? 24 : 14;
       x = second => left + second * (right - left) / length;
       y = value => bottom - value * (bottom - chartTop) / max;
+      hpY = value => bottom - value * (bottom - chartTop) / 100;
       ctx.fillStyle = muted;
       ctx.strokeStyle = edge;
       ctx.textAlign = "right";
@@ -329,20 +365,31 @@
         ctx.lineTo(right, pos);
       }
       ctx.stroke();
+      if (state.showHp) {
+        ctx.fillStyle = coral;
+        ctx.textAlign = "left";
+        for (let i = 0; i <= 100; i += 25) ctx.fillText(i + "%", right + 8, hpY(i));
+        ctx.fillStyle = muted;
+      }
       const every = length * 64 / (right - left);
       const stride = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 43200]
         .find(i => i >= every) || length;
       ctx.setLineDash([3, 4]);
       ctx.textAlign = "center";
       ctx.beginPath();
+      timeLabels.length = 0;
+      const addLabel = second => {
+        const text = clock(second);
+        timeLabels.push({ at: x(second), text, width: ctx.measureText(text).width });
+      };
       for (let i = 0; i < length; i += stride) {
         if (right - x(i) < 48) break;
-        ctx.fillText(clock(i), x(i), bottom + 12);
+        addLabel(i);
         ctx.moveTo(x(i), chartTop);
         ctx.lineTo(x(i), bottom);
       }
       ctx.stroke();
-      ctx.fillText(clock(length), right, bottom + 12);
+      addLabel(length);
       let lastLabel = 0;
       for (const zone of zones) {
         const a = x(zone.start), b = x(zone.end);
@@ -361,9 +408,10 @@
       }
       ctx.setLineDash([]);
       const pixels = (right - left) * ratio;
-      const key = [width, height, ratio, state.average, max].join("/");
+      const key = [width, height, ratio, state.average, max, state.showHp].join("/");
       if (geometryKey !== key) {
         paths = series.map(line => line ? linePath(line, x, y, pixels) : null);
+        hpLine = state.showHp ? hpPath(bossHp, x, hpY) : null;
         overviewLine = linePath(overview, x, value => track + 16 - 14 * value / peak, pixels);
         geometryKey = key;
       }
@@ -376,6 +424,29 @@
       ctx.fill(overviewLine);
       ctx.globalAlpha = 1;
       cursor();
+    }
+
+    function hpCursor(cx, value) {
+      const cy = hpY(value), label = rate(value) + "%";
+      const w = Math.ceil(top.measureText("100.0%").width) + 16;
+      const bx = clamp(cx + w + 16 <= right ? cx + 10 : cx - w - 10, left, right - w);
+      const by = clamp(cy - 23, hpY(100), bottom - 23);
+      top.beginPath();
+      top.arc(cx, cy, 5, 0, 2 * Math.PI);
+      top.strokeStyle = bg;
+      top.lineWidth = 2;
+      top.fillStyle = coral;
+      top.fill();
+      top.stroke();
+      top.beginPath();
+      top.roundRect(bx, by, w, 22, 5);
+      top.fillStyle = badge;
+      top.fill();
+      top.textBaseline = "middle";
+      top.textAlign = "center";
+      top.fillStyle = bg;
+      top.fillText(label, bx + w / 2, by + 11);
+      top.lineWidth = 1;
     }
 
     function cursor(start = state.start, end = state.end) {
@@ -414,20 +485,24 @@
         top.strokeStyle = bg;
         top.stroke();
       });
+      const value = state.showHp ? bossHp[state.at] : null;
+      if (Number.isFinite(value)) hpCursor(cx, value);
       const text = clock(state.at);
-      const w = top.measureText(text).width + 10, pos = clamp(cx, w / 2, width - w / 2);
-      top.fillStyle = bg;
-      top.fillRect(pos - w / 2 - 16, bottom + 1, w + 32, 22);
+      const w = Math.max(46, top.measureText(text).width + 10), pos = clamp(cx, w / 2, width - w / 2);
+      top.textBaseline = "middle";
+      top.textAlign = "center";
+      top.fillStyle = muted;
+      for (const tick of timeLabels) {
+        if (Math.abs(tick.at - pos) > (w + tick.width) / 2 + 4) top.fillText(tick.text, tick.at, bottom + 12);
+      }
       top.beginPath();
       top.roundRect(pos - w / 2, bottom + 2, w, 20, 4);
       top.fillStyle = ink;
       top.fill();
       top.fillStyle = bg;
-      top.textBaseline = "middle";
-      top.textAlign = "center";
       top.fillText(text, pos, bottom + 12);
       overlay.setAttribute("aria-valuenow", state.at);
-      overlay.setAttribute("aria-valuetext", text);
+      overlay.setAttribute("aria-valuetext", Number.isFinite(value) ? text + ", " + t.bossHp + " " + rate(value) + "%" : text);
     }
 
     function position(e) {
@@ -469,7 +544,7 @@
       else {
         handlers.stamp(state.start, state.end);
         if (anchor.mode === "select" && anchor.at === at && !anchor.inTrack)
-          handlers.read(at, !state.pinned || Math.max(1, at) !== state.at);
+          handlers.read(at, !state.pinned || Math.max(bossHp ? 0 : 1, at) !== state.at);
         else cursor();
       }
     };
@@ -483,7 +558,7 @@
     overlay.onkeydown = e => {
       if (e.key === "ArrowLeft") handlers.read(state.at - 1, state.pinned);
       else if (e.key === "ArrowRight") handlers.read(state.at + 1, state.pinned);
-      else if (e.key === "Home") handlers.read(1, state.pinned);
+      else if (e.key === "Home") handlers.read(0, state.pinned);
       else if (e.key === "End") handlers.read(length, state.pinned);
       else if (e.key === " ") handlers.read(state.at, !state.pinned);
       else return;
@@ -509,7 +584,7 @@
     const { locale, record, onDetail, identity, jobIcon, skillIcon, skillName } = options;
     const t = labels(locale);
     const model = createModel(options);
-    const { members, length, hasTimeline } = model;
+    const { members, length, hasTimeline, bossHp } = model;
     const root = element("div", "root");
     container.replaceChildren(root);
     if (!members.length) {
@@ -518,7 +593,7 @@
     }
     const state = {
       focus: Math.max(0, members.findIndex(m => m.sourceIndex === options.selectedIndex)),
-      at: length, pinned: false, average: false, start: 0, end: length, hidden: new Set(),
+      at: length, pinned: false, average: false, start: 0, end: length, hidden: new Set(), showHp: Boolean(bossHp),
       page: 0, limit: 8, party: { key: "dps", desc: true }, skills: { key: "damage", desc: true },
     };
     const zones = [];
@@ -538,7 +613,8 @@
     const visual = element("section", "visual");
     const tables = element("div", "tables");
     root.classList.toggle("cdps-legacy", !hasTimeline);
-    root.classList.toggle("cdps-many", members.length > 4);
+    root.classList.toggle("cdps-many", members.length > (bossHp ? 5 : 4));
+    root.classList.toggle("cdps-has-hp", hasTimeline && Boolean(bossHp));
     root.append(visual, tables);
     const graphTitle = element("strong", "title", t.timeline);
     const moment = element("strong", "moment");
@@ -561,18 +637,23 @@
       state.hidden = new Set(members.filter(m => m.index !== state.focus).map(m => m.index));
       updateGraph();
     });
-    let plot, result = model.range(0, length);
+    let plot, hpValue, hpBar, result = model.range(0, length);
     const legend = [];
     function stamp(start, end) {
       stampEl.textContent = clock(start) + " – " + clock(end) + "  ·  " + format(t.seconds, end - start);
     }
     function read(at, pinned) {
-      state.at = clamp(at, 1, length);
+      state.at = clamp(at, bossHp ? 0 : 1, length);
       state.pinned = pinned;
       moment.textContent = clock(state.at);
       period.textContent = state.average ? t.average : format(t.recent, Math.min(10, state.at));
       pinLabel.textContent = pinned ? t.unpin : t.pin;
       pin.setAttribute("aria-pressed", pinned);
+      if (state.showHp) {
+        const hp = bossHp[state.at];
+        hpValue.textContent = Number.isFinite(hp) ? rate(hp) + "%" : "—";
+        hpBar.style.width = Number.isFinite(hp) ? hp + "%" : "0";
+      }
       let total = 0, visible = 0;
       for (const [i, item] of legend.entries()) {
         const value = plot.value(i);
@@ -652,19 +733,49 @@
         }));
       }
       windows.forEach(z => ranges.append(button("mode", z.label, () => select(z.start, z.end))));
-      header.append(graphTitle, modes, element("span", "hint", t.drag), ranges);
+      header.append(graphTitle, modes);
       const body = element("div", "graph");
       const chart = element("div", "plot");
       const side = element("div", "side");
       const point = element("div", "point");
       point.append(moment, period, pin);
+      const momentGroup = element("div", "moment-group");
+      momentGroup.append(point);
+      if (bossHp) {
+        const hp = element("div", "hp");
+        const title = element("span", "hp-title", t.bossHp);
+        const heart = document.createElementNS(mark.namespaceURI, "svg");
+        heart.setAttribute("viewBox", "0 0 24 24");
+        heart.setAttribute("aria-hidden", "true");
+        const shape = document.createElementNS(mark.namespaceURI, "path");
+        shape.setAttribute("d", "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5");
+        heart.append(shape);
+        title.prepend(heart);
+        hpValue = element("strong", "hp-value");
+        const track = element("div", "hp-track");
+        hpBar = element("div", "hp-fill");
+        track.append(hpBar);
+        hp.append(title, hpValue, track);
+        momentGroup.append(hp);
+        const toggle = button("hp-toggle", t.bossHp, () => {
+          state.showHp = !state.showHp;
+          toggle.setAttribute("aria-checked", state.showHp);
+          hp.hidden = !state.showHp;
+          updateGraph();
+        });
+        toggle.setAttribute("role", "checkbox");
+        toggle.setAttribute("aria-checked", "true");
+        toggle.prepend(element("span", "check"));
+        header.append(toggle);
+      }
+      header.append(element("span", "hint", t.drag), ranges);
       const summary = element("div", "summary");
       summary.append(sumLabel, sum);
       const list = element("div", "legend");
       const actions = element("div", "actions");
       for (const m of members) {
-        const person = participant(m, false);
-        const name = person.firstElementChild;
+        const person = participant(m, bossHp && members.length <= 5);
+        const name = person.querySelector(".cdps-name");
         const value = element("span", "value");
         const toggle = button("toggle", null, () => {
           if (!state.hidden.delete(m.index)) {
@@ -684,7 +795,7 @@
         list.append(toggle);
       }
       actions.append(button("action", t.showAll, () => { state.hidden.clear(); updateGraph(); }), only);
-      side.append(point, summary, list, actions);
+      side.append(momentGroup, summary, list, actions);
       body.append(chart, side);
       visual.append(header, body);
       plot = createPlot(chart, t, model, zones, state, { read, select, stamp });

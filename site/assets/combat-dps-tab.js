@@ -58,28 +58,57 @@
     return result;
   }
 
+  function decodeBossHp(encoded, duration) {
+    if (!encoded || !(duration > 0 && duration <= 86400)) return null;
+    const count = Math.ceil(duration) + 1;
+    if (encoded.length !== 4 * Math.ceil(count * 2 / 3)) return null;
+    let bytes;
+    try { bytes = atob(encoded); } catch { return null; }
+    if (bytes.length !== count * 2 || btoa(bytes) !== encoded) return null;
+    const samples = new Float32Array(count);
+    let observed = false;
+    for (let i = 0; i < count; i++) {
+      const n = bytes.charCodeAt(i * 2) | bytes.charCodeAt(i * 2 + 1) << 8;
+      if (n > 1000 && n !== 65535) return null;
+      samples[i] = n === 65535 ? NaN : n / 10;
+      observed ||= n !== 65535;
+    }
+    return observed ? samples : null;
+  }
+
+  async function timelineKey(payload) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
+    return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+  }
+
   const recent = new Map();
-  async function timelines(record, fetchDetail, signal) {
+  async function timelines(record, fetchDetail, signal, onBossHp) {
     const key = record.dpsTimelineToken;
     if (!/^[0-9a-f]{64}$/.test(key ?? "")) return null;
-    let lines = recent.get(key);
-    if (!lines) {
+    let entry = recent.get(key);
+    if (!entry) {
       const doc = await fetchDetail(key, signal);
       signal.throwIfAborted();
       check(doc.dungeonKey === "dps-analysis" && doc.selectors?.[key] === 1);
-      lines = doc.record.players.map((p, i) => {
+      const lines = doc.record.players.map((p, i) => {
         check(p.actorId === i + 1 && (p.dpsTimeline == null || typeof p.dpsTimeline === "string"));
         return p.dpsTimeline ?? null;
       });
       check(lines.length === record.players.length && lines.reduce((n, s) => n + (s?.length || 0), 0) <= 1048576);
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(lines)));
-      check(Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("") === key);
+      const hp = doc.record.bossHpTimeline;
+      if (typeof hp === "string" && hp.length <= 230404 && await timelineKey([lines, hp]) === key) {
+        entry = { lines, hp };
+      } else {
+        check(await timelineKey(lines) === key);
+        entry = { lines };
+      }
       signal.throwIfAborted();
-      recent.set(key, lines);
+      recent.set(key, entry);
       if (recent.size > 8) recent.delete(recent.keys().next().value);
     }
-    check(lines.length === record.players.length);
-    return lines.map((line, i) => {
+    check(entry.lines.length === record.players.length);
+    onBossHp?.(decodeBossHp(entry.hp, record.durationSeconds));
+    return entry.lines.map((line, i) => {
       try { return decode(line, record.players[i], record.durationSeconds); }
       catch { return null; }
     });
@@ -124,14 +153,14 @@
     pane.textContent = context.loading;
     pane.setAttribute("aria-busy", "true");
     try {
-      let failed = false;
+      let failed = false, bossHp = null;
       const [, timeline] = await Promise.all([
-        import("./combat-dps.js?v=20261225-dps-cp"),
-        timelines(context.record, context.fetchDetail, signal).catch(() => { failed = true; return null; })
+        import("./combat-dps.js?v=20261229-boss-hp"),
+        timelines(context.record, context.fetchDetail, signal, samples => { bossHp = samples; }).catch(() => { failed = true; return null; })
       ]);
       if (signal.aborted) return;
       pane.replaceChildren();
-      dispose = globalThis.NotMeterCombatDps.mount(pane, { ...context, timeline,
+      dispose = globalThis.NotMeterCombatDps.mount(pane, { ...context, timeline, bossHp,
         onRetry: failed ? () => activate(true) : null,
         onDetail(index) {
           activate(false);
