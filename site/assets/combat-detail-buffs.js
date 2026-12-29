@@ -217,7 +217,10 @@
   }
 
   function displayName(buff, locale, manifest) {
-    const name = localizedName(buff, locale, manifest);
+    return qualifyDisplayName(buff, locale, localizedName(buff, locale, manifest));
+  }
+
+  function qualifyDisplayName(buff, locale, name) {
     if (code(buff?.rawCode) !== 130800371 && code(buff?.code) !== 130800371) return name;
     const label = ({ ko: "버프", en: "Buff", "zh-TW": "增益", "ja-JP": "バフ",
       "de-DE": "Buff", "fr-FR": "Buff", "es-ES": "Beneficio", "pt-BR": "Buff",
@@ -268,6 +271,7 @@
 
   globalThis.NotMeterCombatDetailBuffs = Object.freeze({
     displayName,
+    qualifyDisplayName,
     iconSource,
     isEnhanced,
     shouldDisplay,

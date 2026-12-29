@@ -9868,7 +9868,10 @@
   }
 
   function buffDisplayName(buff) {
-    if (isGlobalCombatDetail()) return localizeDetailGameName(String(buff.name || ""), "buff", buff.rawCode, buff.code);
+    if (isGlobalCombatDetail()) {
+      const name = localizeDetailGameName(String(buff.name || ""), "buff", buff.rawCode, buff.code);
+      return globalThis.NotMeterCombatDetailBuffs.qualifyDisplayName(buff, state.locale, name);
+    }
     const recordedName = globalThis.NotMeterCombatDetailBuffs.displayName(
       buff,
       state.locale,
