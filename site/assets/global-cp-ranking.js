@@ -1,6 +1,9 @@
 (() => {
   "use strict";
   const base = "https://raw.githubusercontent.com/Not4You-Dev/NotMeter-Global-Ranking-Cache";
+  const pages = "https://not4you-dev.github.io/NotMeter-Global-CP-Pages";
+  const pageRoot = pages + "/g/";
+  const isMissing = error => error?.status === 404 || error?.status === 410;
   const state = { bundle: null, selection: null, minimum: 0, loading: false, error: false, attempted: "", lastAttempt: 0 };
   const copy = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
     ko: ["글로벌 구간별 TOP 20", "150K 이상 · 25K 구간별 · 캐릭터별 최고 DPS", "보스·직업·CP 구간별로 전체 기간과 이번 주의 최고 기록을 각각 비교합니다. TOP20만 전투 상세를 보관하며, 나머지도 캐릭터별 최고 DPS로 상위 10%·25% 계산에 포함됩니다. 랭커 이펙트와 닉네임 효과는 이번 주 구간별 TOP5에만 적용됩니다.", "이전 방식에서 남아 있던 기록과 변경 후 받은 기록을 기준으로 합니다. 과거에 보관되지 않은 기록은 포함되지 않습니다."],
@@ -75,7 +78,7 @@
     if (!Array.isArray(list) || !Array.isArray(additions)) throw new Error("Invalid Global CP extension");
     return list.concat(additions);
   }
-  function connectInventory(manifest, index, inventory, compressed) {
+  function connectInventory(manifest, index, inventory, compressed, pagesRevision) {
     const extended = (secondary, group, rows) => {
       const prefix = secondary ? "additionalEvent" : "additional";
       const files = manifest[prefix + "Files"], boards = index[prefix + "Boards"], views = index[prefix + "Views"];
@@ -96,6 +99,7 @@
     if (manifest.eventFiles === undefined && manifest.secondaryRevision === undefined && index.secondaryRevision === undefined &&
         index.eventBoards === undefined && index.eventViews === undefined && index.eventIdentityShards === undefined) return;
     if (!compressed || !Array.isArray(manifest.eventFiles) || !/^[a-f0-9]{40}$/.test(manifest.secondaryRevision) ||
+        pagesRevision && manifest.secondaryRevision !== pagesRevision ||
         index.secondaryRevision !== undefined && index.secondaryRevision !== manifest.secondaryRevision ||
         !Array.isArray(index.eventBoards) || !Array.isArray(index.eventIdentityShards) ||
         index.eventViews !== undefined && !Array.isArray(index.eventViews)) throw new Error("Invalid secondary ranking inventory");
@@ -107,7 +111,7 @@
       inventory.set(file.path, file);
       pending.add(file.path);
     }
-    const secondary = base + "-2/" + manifest.secondaryRevision;
+    const secondary = pagesRevision ? pageRoot + pagesRevision : base + "-2/" + manifest.secondaryRevision;
     for (const [folder, refs] of [["boards", index.eventBoards], ["views", index.eventViews || []], ["identities2", index.eventIdentityShards]]) {
       for (const ref of refs) {
         if (!pending.delete(ref.path) || !ref.path.startsWith("data/global-cp/v5/" + folder + "/"))
@@ -119,17 +123,33 @@
     index.boards = index.boards.concat(index.eventBoards);
     index.aggregateViews = (index.aggregateViews || []).concat(index.eventViews || []);
   }
+  async function readPointer() {
+    const path = `/data/client/notmeter-ranking-latest.json?v=${Date.now()}`;
+    let bytes;
+    try { bytes = await read(pages + path, 65536); }
+    catch (error) {
+      if (state.bundle?.root.startsWith(pageRoot)) throw error;
+      return { pointer: parse(await read(base + "/main" + path, 65536)), isPages: false };
+    }
+    const pointer = parse(bytes);
+    if (pointer?.schema !== "notmeter-global-cp-pages-v1" ||
+        pointer.compressedV5?.generatedAt !== pointer.generatedAt || pointer.compressedV5?.revision !== pointer.revision)
+      throw new Error("Invalid Global CP Pages pointer");
+    return { pointer, isPages: true };
+  }
   let indexTask = null, lastIndexAttempt = 0;
   function load(force = false) {
     if (indexTask) return indexTask;
     if (!force && Date.now() - lastIndexAttempt < 60000) return Promise.resolve(state.bundle);
     lastIndexAttempt = Date.now();
-    indexTask = (async () => {
+    indexTask = (async function refresh(retry) {
       try {
-        let pointer = parse(await read(`${base}/main/data/client/notmeter-ranking-latest.json?v=${Date.now()}`, 65536));
-        if (pointer.schema !== "notmeter-global-cp-latest-v1" || !/^[a-f0-9]{40}$/.test(pointer.revision) ||
-            !Number.isSafeInteger(pointer.generatedAt) || pointer.generatedAt > Date.now() / 1000 + 300 ||
-            pointer.manifestPath !== "data/global-cp-manifest.json" || pointer.indexPath !== "data/notmeter-global-cp-ranking-v1.json")
+        const source = await readPointer();
+        let pointer = source.pointer;
+        if (!/^[a-f0-9]{40}$/.test(pointer.revision) || !Number.isSafeInteger(pointer.generatedAt) ||
+            pointer.generatedAt <= 0 || pointer.generatedAt > Date.now() / 1000 + 300 ||
+            !source.isPages && (pointer.schema !== "notmeter-global-cp-latest-v1" ||
+              pointer.manifestPath !== "data/global-cp-manifest.json" || pointer.indexPath !== "data/notmeter-global-cp-ranking-v1.json"))
           throw new Error("Invalid Global CP pointer");
         if (pointer.compressedV5 !== undefined) {
           const compressed = pointer.compressedV5;
@@ -155,7 +175,7 @@
         if (!force && state.bundle?.revision === pointer.revision &&
             state.bundle.index.generatedAt === pointer.generatedAt &&
             state.bundle.manifestSha256 === pointer.manifestSha256) return state.bundle;
-        const root = `${base}/${pointer.revision}`;
+        const root = (source.isPages ? pageRoot : base + "/") + pointer.revision;
         const manifest = await verified(root, { path: pointer.manifestPath, size: pointer.manifestSize, sha256: pointer.manifestSha256 }, pointer.generatedAt);
         const compressed = pointer.schema === "notmeter-global-cp-compressed-latest-v1";
         if (compressed) manifest.files = mergeInventory(manifest.files, manifest.additionalFiles);
@@ -174,7 +194,7 @@
           throw new Error("Invalid Global CP index");
         const seen = new Set();
         if (index.aggregateViews !== undefined && !Array.isArray(index.aggregateViews)) throw new Error("Invalid Global CP views");
-        connectInventory(manifest, index, inventory, compressed);
+        connectInventory(manifest, index, inventory, compressed, source.isPages ? pointer.revision : null);
         for (const ref of [...index.boards, ...(index.aggregateViews || []), ...index.detailShards, ...index.identityShards, ...(index.eventIdentityShards || [])]) {
           const authoritative = inventory.get(ref.path);
           if (!authoritative || !safePath(ref.path) || authoritative.sha256 !== ref.sha256 || authoritative.size !== ref.size ||
@@ -182,6 +202,9 @@
             throw new Error("Invalid Global CP inventory");
           seen.add(ref.path);
         }
+        if (source.isPages && (index.webAggregateViews !== undefined || inventory.size !== seen.size + 1 ||
+            [...seen].some(path => !path.startsWith("data/global-cp/v5/"))))
+          throw new Error("Invalid Global CP Pages inventory");
         if (index.webAggregateViews !== undefined) {
           if (index.webAggregateViews?.path !== (pointer.indexPath === "data/notmeter-global-cp-ranking-expanded-v4.json" ? "data/global-cp/web-aggregate-views-v4.json" : "data/global-cp/web-aggregate-views.json") || index.aggregateViews?.length)
             throw new Error("Invalid separate Global CP web view reference");
@@ -223,10 +246,22 @@
         state.bundle = { root, index, boardById, retiredBoards, revision: pointer.revision, manifestSha256: pointer.manifestSha256 }; state.error = false;
         if (force) { state.attempted = ""; state.lastAttempt = 0; }
         notify();
-      } catch (error) { if (error.status !== 404 || state.bundle) state.error = true; }
+      } catch (error) {
+        if (retry && isMissing(error)) return refresh(false);
+        if (error.status !== 404 || state.bundle) state.error = true;
+      }
       return state.bundle;
-    })().finally(() => { indexTask = null; });
+    })(true).finally(() => { indexTask = null; });
     return indexTask;
+  }
+  let lastMissingRefresh = -Infinity;
+  async function replaceExpired(root, error) {
+    if (!isMissing(error) || !root.startsWith(pageRoot)) return false;
+    if (state.bundle?.root === root && (indexTask || Date.now() - lastMissingRefresh >= 60000)) {
+      lastMissingRefresh = Date.now();
+      await load(true);
+    }
+    return !!state.bundle && state.bundle.root !== root;
   }
   const validMinimum = value => Number.isInteger(value) && value >= 150000 && value < 1000000 && value % 25000 === 0;
   const retiredBoss = key => key === "global-nightmare-zikel-10:2980229" || key === "global-nightmare-zikel-10:all" || ['global-fire-temple:', 'global-ferocious-horn:'].some(prefix => key?.startsWith(prefix)) &&
@@ -301,7 +336,13 @@
     if (!bundle) return null;
     const dungeon = globalThis.NotMeterGlobalRankingCatalog.dungeons.find(d => d.key === dungeonKey);
     const boss = dungeon?.bosses[bossIndex - 1];
-    if (!dungeon || dungeon.available === false || !boss && bossIndex !== 0) return null;
+    if (!dungeon || dungeon.available === false || !boss && bossIndex !== 0) {
+      selectionRequest?.controller.abort();
+      selectionRequest = null;
+      state.selection = null;
+      state.loading = false;
+      return null;
+    }
     const bossKey = boss?.key || `${dungeon.key}:all`;
     const revision = generation(bundle);
     if (selectionGeneration !== revision) {
@@ -347,8 +388,14 @@
           }
         }
         state.selection = selection; state.error = false;
-      } catch {
+      } catch (error) {
         request.controller.abort();
+        if (selectionRequest === request && await replaceExpired(bundle.root, error) &&
+            selectionRequest === request && state.minimum === JSON.parse(key)[2]) {
+          selectionRequest = null;
+          select(dungeonKey, bossIndex, period);
+          return;
+        }
         if (selectionRequest === request) state.error = true;
       }
       finally {
@@ -454,13 +501,18 @@
         }
       }));
       return result.sort((a, b) => a.dungeonOrder - b.dungeonOrder || a.bossIndex - b.bossIndex || a.cpMinimum - b.cpMinimum || a.period.localeCompare(b.period));
-    })().catch(error => { characterLoads.delete(cacheKey); throw error; });
+    })().catch(async error => {
+      characterLoads.delete(cacheKey);
+      if (await replaceExpired(bundle.root, error)) return characterRows(identity);
+      throw error;
+    });
     characterLoads.set(cacheKey, task);
     while (characterLoads.size > 4) characterLoads.delete(characterLoads.keys().next().value);
     return task;
   }
   function detailKey(row) {
-    if (!row._cp || !new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/[a-f0-9]{40}$`).test(row._cpRoot))
+    if (!row._cp || typeof row._cpRoot !== "string" || ![base + "/", pageRoot].some(prefix =>
+        row._cpRoot.startsWith(prefix) && /^[a-f0-9]{40}$/.test(row._cpRoot.slice(prefix.length))))
       throw new Error("Invalid Global CP detail root");
     return `${row._cpRoot}/${row._cpGeneratedAt}/${row._cpDetail?.path}`;
   }
@@ -499,7 +551,10 @@
     return task;
   }
   async function loadDetailShard(row) {
-    const shard = await verified(row._cpRoot, row._cpDetail, row._cpGeneratedAt);
+    const shard = await verified(row._cpRoot, row._cpDetail, row._cpGeneratedAt).catch(async error => {
+      await replaceExpired(row._cpRoot, error);
+      throw error;
+    });
     if (shard.schema !== "notmeter-global-cp-details-v1") throw new Error("Invalid Global CP detail shard");
     return resolveExternalDetail(shard, row._cpDetail.path, row._cpGeneratedAt);
   }
