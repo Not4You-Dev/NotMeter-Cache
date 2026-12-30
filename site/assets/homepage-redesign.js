@@ -1409,7 +1409,6 @@
 
   function showRankOverview(panel, records, { job, badge, identity, bossName, cpTag, measure, metric }) {
     const list = panel.querySelector(".t20-list");
-    const targets = [panel.querySelector(".t20-hero"), ...list.children];
     const dialog = document.createElement("dialog");
     dialog.className = "t20-map";
     if (snapshot.service === "Global") dialog.classList.add("global");
@@ -1450,9 +1449,9 @@
       if (event.target === dialog || event.target.closest(".x")) return dialog.close();
       const pick = event.target.closest("[data-pick]");
       if (!pick) return;
-      const row = targets[Number(pick.dataset.pick)];
+      const row = list.children[Number(pick.dataset.pick)];
       dialog.close();
-      list.scrollTop = row === targets[0] ? 0 : list.scrollTop + row.getBoundingClientRect().top -
+      list.scrollTop = list.scrollTop + row.getBoundingClientRect().top -
         list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
       row.querySelector(".t20-open").focus({preventScroll:true});
       const rect = row.getBoundingClientRect();
@@ -1477,7 +1476,7 @@
     const rows = [...list.children];
     const range = panel.querySelector(".t20-range");
     const start = panel.querySelector(".t20-start");
-    const total = rows.length + 1;
+    const total = rows.length;
     const unit = locale === "ko" ? "위" : "";
     const count = total + (locale === "ko" ? "명" : "");
     const separator = onlyBoss ? " · " : " / ";
@@ -1578,7 +1577,7 @@
       if (!top) return context + (scoreEmpty ? `<div class="nm-message" role="status">${esc(labels[2])}</div>`
         : job && snapshot.name !== "empty" && snapshot.name !== "error"
           ? `<div class="nm-message" role="status">${esc(tr("loading"))}</div>` : notice());
-      const rest = visible.slice(1);
+      const listSize = Math.min(6, visible.length);
       const startLabel = rankStartLabels[locale.split("-")[0]] || rankStartLabels.en;
       const caption = bossName(top) || (byScore ? bosses.at(-1)?.name : "") || currentBoss;
       const map = panoramaMap(dungeon?.key || "");
@@ -1588,13 +1587,13 @@
         <span class="t20-k">${filterIcon("crown")}${esc(locale === "ko" ? rank(top) + "위" : "#" + rank(top))}<i></i>${esc(caption)}</span>${identity(top, "span", "t20-name")}
         <span class="t20-meta">${meta(top, byTime ? "" : top.durationText)}</span></div>
         <span class="t20-big mono">${esc(byTime ? top.durationText : byScore ? measure(top) : integer(top.value))}<small>${esc(byScore || byTime ? "" : metric)}</small></span></div>
-        ${context}<ol class="t20-list" aria-label="${esc(words()[10])}" style="--list-size:${Math.min(6, rest.length)}"${byTime ? " data-timed" : ""}>${rest.map(record => `<li value="${esc(rank(record))}"><div class="t20-entry">${openRecord(record)}
+        ${context}<ol class="t20-list" aria-label="${esc(words()[10])}" style="--list-size:${listSize}"${byTime ? " data-timed" : ""}>${visible.map(record => `<li value="${esc(rank(record))}"><div class="t20-entry">${openRecord(record)}
           ${badge(record)}<span class="t20-who">${identity(record, "b")}<small>${meta(record)}</small></span>
           ${bossTag(record)}<span class="t20-dps mono"${byTime ? ` title="${esc(record.durationText)}"` : ""}>${esc(measure(record))}</span>${filterIcon("right")}</div></li>`).join("")}</ol>
-        ${rest.length ? `<div class="t20-foot">
-          ${rest.length > 6 ? `<button type="button" class="t20-overview" aria-haspopup="dialog">${filterIcon("boards")}${esc(overviewLabels[locale.split("-")[0]] || overviewLabels.en)}</button>` : ""}
+        <div class="t20-foot">
+          ${visible.length > listSize ? `<button type="button" class="t20-overview" aria-haspopup="dialog">${filterIcon("boards")}${esc(overviewLabels[locale.split("-")[0]] || overviewLabels.en)}</button>` : ""}
           <span class="t20-range"></span>
-          <button type="button" class="t20-start" data-action="rank-start" hidden aria-label="${esc(startLabel)}" title="${esc(startLabel)}">${filterIcon("up")}<span>${esc(startLabel)}</span></button></div>` : ""}`;
+          <button type="button" class="t20-start" data-action="rank-start" hidden aria-label="${esc(startLabel)}" title="${esc(startLabel)}">${filterIcon("up")}<span>${esc(startLabel)}</span></button></div>`;
     };
     const changed = setMarkup(panel, heading + body());
     if (changed) {
