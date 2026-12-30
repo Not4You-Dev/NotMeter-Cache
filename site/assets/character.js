@@ -40,6 +40,7 @@
   const PROFILE_SESSION_TTL_MS = 10 * 60_000;
   const PROFILE_REVALIDATE_MS = 12 * 3600_000;
   const PROFILE_COOLDOWN_MS = 5 * 60_000;
+  const PROFILE_RETRY_DELAYS_MS = [3000, 7000, 15000, 15000, 20000, 30000, 30000];
   const SESSION_PROFILE_LIMIT = 4;
   const PROFILE_SESSION_INDEX_KEY = "notmeter-character-profile-session-index-v1";
   let discoveredCharacterApiRoots = [];
@@ -507,6 +508,7 @@
     locale: readLocale(), searchRegion: readSearchRegion(readLocale()), searchResults: [], searchRace: "all", searchComplete: true,
     searchRequest: 0, searchTask: null, searchKey: "", profile: null, profileLoad: null, profileRequest: 0,
     profileKey: "", profileLoadKey: "", profileRenderSignature: "", profileRefreshPending: false,
+    profileClockOffset: 0, profileRetryAt: 0,
     globalRegion: readGlobalRegion(), globalServerId: "", globalServers: [], globalServersLoaded: "", globalServersLoading: "", globalServersError: false, globalServersRequest: 0,
     globalServerQuery: "", globalServerRace: "all",
     rankingKey: "", rankingStatus: "idle", rankingRows: [], rankingAvailability: null, rankingLoad: null, rankingPeriod: "weekly",
@@ -1104,27 +1106,81 @@
     const requestId = ++state.profileRequest;
     let previousFetchedAt = retained ? state.profile?.fetchedAt : null;
     let automatic = false;
+    let serverTimed = false;
+    let retryAt = 0;
+    const clockKey = sessionKey + ":clock";
+    state.profileClockOffset = Number(readSessionPayload(clockKey, PROFILE_COOLDOWN_MS)) || 0;
+    state.profileRetryAt = 0;
     state.profileRefreshPending = refreshOfficial;
     state.profileDetailsUnavailable = false;
     const path = `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}`;
-    async function requestProfile(official) {
-      const data = await fetchCharacterJson(path + (official ? "&refresh=1" : "&fast=1"), { cache: "no-store" });
-      await termsReady;
-      if (requestId !== state.profileRequest) return false;
-      if (official && !automatic && state.activeLoadout) {
+    function onHeaders(headers) {
+      if (requestId !== state.profileRequest) return;
+      const now = Date.now();
+      const serverTime = Date.parse(headers.get("Date"));
+      if (Number.isFinite(serverTime)) {
+        serverTimed = true;
+        state.profileClockOffset = serverTime - now;
+      }
+      const available = Number(headers.get("X-NotMeter-Refresh-Available-At"));
+      const after = Number(headers.get("Retry-After"));
+      retryAt = Math.max(available > 0 ? (available + 1) * 1000 - state.profileClockOffset : 0,
+        after > 0 ? now + after * 1000 : 0);
+    }
+    function acceptProfile(data) {
+      if (state.profileKey === currentProfileKey(params, serverId, characterId) && keepProfile(state.profile, data)) return;
+      if ((refreshOfficial || automatic) && data?.complete !== false && state.profile?.complete !== false &&
+          Date.parse(data?.fetchedAt) <= Date.parse(previousFetchedAt)) return;
+      if (refreshOfficial && state.activeLoadout && state.profile?.fetchedAt === previousFetchedAt) {
         state.activeLoadout = null;
         state.profileRenderSignature = "";
       }
       writeProfileSessionPayload(sessionKey, data);
       applyProfilePayload(data, params, serverId, characterId);
+    }
+    async function requestProfile(official) {
+      const data = await fetchCharacterJson(path + (official ? "&refresh=1" : "&fast=1"), {
+        cache: "no-store", onHeaders, profileRefresh: official,
+      }).catch(error => {
+        if (!refreshOfficial || !isTransientCharacterError(error)) throw error;
+        return null;
+      });
+      if (!data) return null;
+      await termsReady;
+      if (requestId !== state.profileRequest) return false;
+      acceptProfile(data);
       if (data?.complete === false) {
-        const completion = pollProfile(params, region, serverId, characterId, requestId);
+        const completion = pollProfile(params, region, serverId, characterId, requestId, acceptProfile, onHeaders);
         if (official) return completion;
         return false;
       }
       return true;
     }
-    state.profileLoad = requestProfile(refreshOfficial).then(async loaded => {
+    async function loadRequestedProfile() {
+      if (!refreshOfficial) return requestProfile(false);
+      const previousTime = Date.parse(previousFetchedAt);
+      const wasPartial = state.profile?.complete === false;
+      const deadline = Date.now() + 130_000;
+      for (let attempt = 0; ; attempt++) {
+        retryAt = 0;
+        const loaded = await requestProfile(true);
+        if (loaded === false || requestId !== state.profileRequest) return false;
+        const current = Date.parse(state.profile?.fetchedAt);
+        if (loaded && Number.isFinite(current) && (!Number.isFinite(previousTime) || current > previousTime ||
+            (wasPartial && current === previousTime && state.profile?.complete !== false))) return true;
+        if (attempt >= PROFILE_RETRY_DELAYS_MS.length || !isCharacterView()) return false;
+        const delay = Math.max(PROFILE_RETRY_DELAYS_MS[attempt], retryAt - Date.now());
+        if (Date.now() + delay > deadline) return false;
+        state.profileRetryAt = Date.now() + delay;
+        const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
+        if (refresh) updateProfileRefresh(refresh);
+        await new Promise(resolve => window.setTimeout(resolve, delay));
+        if (requestId !== state.profileRequest || !isCharacterView()) return false;
+        state.profileRetryAt = 0;
+        if (refresh?.isConnected) updateProfileRefresh(refresh);
+      }
+    }
+    state.profileLoad = loadRequestedProfile().then(async loaded => {
       if (!loaded || requestId !== state.profileRequest) return loaded;
       if (!refreshOfficial) {
         const age = Date.now() - Date.parse(state.profile?.fetchedAt);
@@ -1141,13 +1197,7 @@
         const refreshed = await requestProfile(true);
         return refreshed && Date.parse(state.profile?.fetchedAt) > Date.parse(previousFetchedAt);
       }
-      const stale = Date.now() - Date.parse(previousFetchedAt) >= PROFILE_COOLDOWN_MS;
-      if (state.profile?.fetchedAt !== previousFetchedAt || !stale) return loaded;
-      state.profileRefreshPending = true;
-      await new Promise(resolve => window.setTimeout(resolve, 3000));
-      if (requestId !== state.profileRequest) return false;
-      const retried = await requestProfile(true);
-      return retried && state.profile?.fetchedAt !== previousFetchedAt;
+      return loaded;
     }).catch(error => {
       if (requestId !== state.profileRequest) return false;
       if (state.profileKey === currentProfileKey(params, serverId, characterId)) showProfileState("content");
@@ -1156,8 +1206,16 @@
     }).then(succeeded => {
       if (requestId !== state.profileRequest) return false;
       state.profileRefreshPending = false;
+      state.profileRetryAt = 0;
       state.profileLoad = null;
-      if (refreshOfficial || automatic) {
+      if (succeeded && (refreshOfficial || automatic) && !serverTimed) {
+        const offset = Date.parse(state.profile?.fetchedAt) - Date.now();
+        if (Math.abs(offset) < PROFILE_COOLDOWN_MS) {
+          state.profileClockOffset = offset;
+          writeSessionPayload(clockKey, offset);
+        }
+      }
+      if (refreshOfficial || automatic || (serverTimed && succeeded)) {
         const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
         const partial = state.profile?.complete === false && state.profile.fetchedAt !== previousFetchedAt;
         const copy = currentCopy();
@@ -1168,7 +1226,7 @@
     return state.profileLoad;
   }
 
-  async function pollProfile(params, region, serverId, characterId, requestId) {
+  async function pollProfile(params, region, serverId, characterId, requestId, acceptProfile, onHeaders) {
     const globalRegion = currentGlobalRegion(params);
     const deadline = Date.now() + 110_000;
     let unchanged = 0;
@@ -1179,7 +1237,7 @@
       try {
         const data = await fetchCharacterJson(
           `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}&fast=1&_=${Date.now()}`,
-          { cache: "no-store", timeoutMs: 12_000, prefetch: true },
+          { cache: "no-store", timeoutMs: 12_000, prefetch: true, onHeaders },
         );
         if (requestId !== state.profileRequest) return;
         if (keepProfile(state.profile, data) ||
@@ -1189,12 +1247,8 @@
           continue;
         }
         unchanged = 0;
-        writeProfileSessionPayload(profileSessionKey(region, serverId, characterId, globalRegion), data);
-        applyProfilePayload(data, params, serverId, characterId);
-        if (data?.complete !== false) {
-          state.profileRefreshPending = false;
-          return true;
-        }
+        acceptProfile(data);
+        if (data?.complete !== false) return true;
       } catch {
         unchanged++;
       }
@@ -1540,6 +1594,11 @@
     "ru-RU": ["только что", "Обновлено {age}", "Сохранено {age}", "Через {time}"],
     vi: ["vừa xong", "Cập nhật {age}", "Đã lưu {age}", "Sau {time}"],
   };
+  const profileRetryLabels = {
+    ko: "자동 재시도", en: "Auto retry", "zh-TW": "自動重試", "ja-JP": "自動再試行",
+    "de-DE": "Autom. Versuch", "fr-FR": "Nouvel essai", "es-ES": "Reintento",
+    "pt-BR": "Nova tentativa", "ru-RU": "Автоповтор", vi: "Tự động thử lại",
+  };
   let profileRefreshTimer;
 
   function profileClockText(fetchedAt, now, saved) {
@@ -1564,11 +1623,12 @@
     window.clearTimeout(profileRefreshTimer);
     const copy = currentCopy();
     const { fetchedAt, complete, saved } = refresh.dataset;
-    const now = Date.now();
+    const now = Date.now() + state.profileClockOffset;
     const ageMs = now - Date.parse(state.profile?.fetchedAt);
+    const retryMs = state.profileRetryAt - Date.now();
     const pending = state.profileRefreshPending;
     const waiting = !pending && !error && complete === "true" && state.profile?.complete !== false &&
-      ageMs >= 0 && ageMs < PROFILE_COOLDOWN_MS;
+      ageMs > -1000 && ageMs < PROFILE_COOLDOWN_MS;
     const { age, stamp } = profileClockText(fetchedAt, now, saved === "true");
     const status = refresh.querySelector("strong");
     const time = refresh.querySelector("time");
@@ -1577,12 +1637,14 @@
     const label = pending ? copy.refreshingProfile : age;
     if (status.textContent !== label) status.textContent = label;
     if (time.textContent !== stamp) time.textContent = stamp;
-    note.textContent = error || (complete === "false" ? copy.loadingDetails : "");
+    note.textContent = pending && retryMs > 0
+      ? (profileRetryLabels[state.locale] || profileRetryLabels.en) + " · " + Math.ceil(retryMs / 1000) + (state.locale === "ko" ? "초" : "s")
+      : error || (complete === "false" ? copy.loadingDetails : "");
     note.hidden = !note.textContent;
     refresh.dataset.state = pending ? "pending" : error ? "error" : waiting ? "cooldown" : "ready";
     button.disabled = Boolean(pending || waiting);
     if (waiting) {
-      const left = Math.ceil((PROFILE_COOLDOWN_MS - ageMs) / 1000);
+      const left = Math.ceil((PROFILE_COOLDOWN_MS - Math.max(0, ageMs)) / 1000);
       const minutes = Math.floor(left / 60);
       const seconds = String(left % 60).padStart(2, "0");
       const remaining = state.locale === "ko" ? `${minutes ? minutes + "분 " : ""}${seconds}초` : `${minutes}:${seconds}`;
@@ -1592,9 +1654,14 @@
       button.textContent = pending ? copy.refreshingProfile : error ? copy.retry : copy.refreshProfile;
       button.title = button.textContent;
     }
+    if (pending && retryMs > 0) {
+      profileRefreshTimer = window.setTimeout(() => {
+        if (refresh.isConnected) updateProfileRefresh(refresh);
+      }, Math.min(1000, retryMs));
+    }
     if (pending || !fetchedAt && !waiting) return;
     const interval = waiting ? 1000 : 60_000;
-    const delta = waiting ? ageMs : now - Date.parse(fetchedAt);
+    const delta = waiting ? (ageMs < 0 ? 1000 + ageMs : ageMs) : now - Date.parse(fetchedAt);
     if (!Number.isFinite(delta)) return;
     profileRefreshTimer = window.setTimeout(() => {
       if (refresh.isConnected) updateProfileRefresh(refresh, error);
@@ -4629,6 +4696,7 @@
         } catch (error) {
           options.signal.throwIfAborted();
           lastError = error;
+          if (options.profileRefresh && (error?.retryAfterMs || error?.status === 429)) throw error;
           if (options.prefetch || (options.portrait && error?.status === 429) || !isTransientCharacterError(error)) throw error;
           if (error?.status === 429) {
             await waitForCharacterRetry(error, options.signal);
@@ -4699,6 +4767,7 @@
       const response = await fetch(url, {
         cache: options.cache || "default", headers: { Accept: "application/json" }, signal: controller.signal,
       });
+      options.onHeaders?.(response.headers);
       if (!response.ok) {
         const error = new Error(response.status === 404 ? currentCopy().noResults : currentCopy().loadError);
         error.status = response.status;
@@ -4767,6 +4836,7 @@
       for (const staleKey of keys.slice(SESSION_PROFILE_LIMIT)) {
         sessionStorage.removeItem(staleKey);
         sessionStorage.removeItem(staleKey + ":revalidate");
+        sessionStorage.removeItem(staleKey + ":clock");
       }
       sessionStorage.setItem(PROFILE_SESSION_INDEX_KEY, JSON.stringify(keys.slice(0, SESSION_PROFILE_LIMIT)));
     } catch {
