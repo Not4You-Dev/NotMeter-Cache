@@ -3002,6 +3002,7 @@
       label: copy.skillSnapshot,
       failed: copy.skillSnapshotFailed,
       renderer: "createSkillBlob",
+      dialogClass: "skill-snapshot-dialog",
       model: buildSkillSnapshotModel,
       suffix: "스킬-스냅샷",
     });
@@ -3039,6 +3040,7 @@
   function openCharacterSnapshot(button, options) {
     const copy = currentCopy();
     const dialog = node("dialog", "character-snapshot-dialog");
+    if (options.dialogClass) dialog.classList.add(options.dialogClass);
     dialog.setAttribute("aria-label", options.label);
     const header = node("header", "character-snapshot-heading");
     const close = node("button", "character-snapshot-close");
@@ -3097,8 +3099,7 @@
       const image = node("img");
       image.alt = character + " · " + options.label;
       image.src = url;
-      if (options.renderer === "createBlob" || options.renderer === "createArcanaBlob") appendEquipmentPreview(preview, image);
-      else preview.append(image);
+      appendEquipmentPreview(preview, image);
       download.href = url;
       download.hidden = false;
       status.textContent = "";
@@ -3128,11 +3129,32 @@
     void copyImage(imageReady);
   }
 
+  function skillPortraitUrl(profile, region) {
+    const game = { kr: "aion2", tw: "aion2_tw", ww: "aion2global" }[region];
+    if (!game || !profile?.profileImage || profile.nameHidden === true) return "";
+    try {
+      const url = new URL(profile.profileImage, "https://profileimg.plaync.com");
+      const server = url.searchParams.get("gameServerKey");
+      const key = url.searchParams.get("charKey");
+      if (url.origin !== "https://profileimg.plaync.com" || url.username || url.password ||
+          url.pathname !== "/game_profile_images/" + game + "/images" ||
+          !/^[1-9]\d{0,8}$/.test(server) || Number(server) !== Number(profile.serverId) ||
+          !/^\d{1,24}$/.test(key)) return "";
+      const source = url.origin + url.pathname + "?gameServerKey=" + server + "&charKey=" + key;
+      return "https://images.weserv.nl/?url=" + encodeURIComponent(source) + "&w=584&maxage=1d";
+    } catch { return ""; }
+  }
+
   function buildSkillSnapshotModel() {
     const copy = currentCopy();
     const loadoutView = resolveLoadoutView(state.profile);
     const visibleData = loadoutView.data;
     const selection = currentCharacterTraits();
+    const profile = state.profile?.info?.profile;
+    const job = canonicalJobName(visibleData?.info?.profile?.className || profile?.className);
+    const crest = { 검성: "Gladiator", 수호성: "Templar", 살성: "Assassin", 궁성: "Ranger",
+      마도성: "Sorcerer", 정령성: "Elementalist", 치유성: "Cleric", 호법성: "Chanter", 권성: "Fighter" }[job];
+    const terms = arcanaSheetTerms[state.locale] || arcanaSheetTerms.en;
     const skills = Array.isArray(visibleData?.equipment?.skill?.skillList)
       ? visibleData.equipment.skill.skillList.map(skill => ({ ...skill, skillLevel: globalThis.NotMeterCharacterBuilds.level(selection, skill.id, skill.category, skill.skillLevel) })) : [];
     const groups = [
@@ -3146,28 +3168,35 @@
       return {
         name,
         totalLevel,
-        totalText: copy.snapshotSkillTotal.replace("{value}", formatNumber(totalLevel)),
-        countText: copy.snapshotSkillCount.replace("{value}", rows.length),
+        totalText: formatNumber(totalLevel),
+        countText: formatNumber(rows.length) + (state.locale === "ko" ? "개" : state.locale === "zh-TW" ? "個" : ""),
         skills: rows.map(skill => ({
           name: localizeOfficialText(skill.name, skill.id) || "—",
-          icon: safeImageUrl(characterSkillIcon(skill)),
+          icon: characterSkillIcon(skill) ? safeImageUrl(characterSkillIcon(skill)) : "",
           levelText: `Lv.${number(skill.skillLevel)}`,
         })),
       };
     });
     return {
       ...buildCharacterSnapshotHeader(visibleData, loadoutView.type, copy.snapshotSkillKicker),
+      layout: window.innerWidth <= 760 ? "mobile" : window.innerWidth < 1080 ? "compact" : "desktop",
+      portrait: skillPortraitUrl(profile, currentOfficialRegion()),
+      crest: crest ? safeImageUrl("./assets/jobs/UT_Class_" + crest + "_Large.png") : "",
+      brandIcon: safeImageUrl("./assets/notmeter-mark.svg"),
+      updatedAtText: visibleData?.fetchedAt ? formatDateTime(visibleData.fetchedAt) : "—",
       headerMetric: {
-        label: copy.snapshotSkillGrandTotal,
-        valueText: `Lv.${formatNumber(groups.reduce((sum, group) => sum + group.totalLevel, 0))}`,
+        label: terms[1],
+        valueText: formatNumber(groups.reduce((sum, group) => sum + group.totalLevel, 0)),
       },
       groups,
       labels: {
-        snapshotKicker: copy.snapshotSkillKicker,
+        title: copy.skillSnapshot,
+        total: terms[5],
         combatPower: copy.combatPower,
         itemLevel: copy.itemLevel,
         none: copy.none,
-        footer: copy.snapshotFooter.replace("{loadout}", loadoutView.type || copy.currentLoadout),
+        footer: state.locale === "ko" ? "아이온2 공식 공개 정보" :
+          copy.snapshotFooter.replace("{loadout}", loadoutView.type || copy.currentLoadout).split(" · ").pop(),
       },
     };
   }

@@ -1,12 +1,6 @@
 (() => {
   "use strict";
 
-  const WIDTH = 1920;
-  const SIDE = 48;
-  const COLUMN_GAP = 16;
-  const ITEM_GAP = 6;
-  const SKILL_GROUP_COUNT = 3;
-  const SKILL_ROW_HEIGHT = 54;
   const ARCANA_COLUMN_COUNT = 5;
   const FONT_FAMILY = '"Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif';
   const GRADE_COLORS = Object.freeze({
@@ -357,22 +351,199 @@
   }
 
   async function createSkillBlob(model) {
-    if (!model || !Array.isArray(model.groups)) throw new Error("Invalid skill snapshot model");
-    const rowCount = Math.max(1, ...model.groups.map(group => group.skills?.length || 0));
-    const groupHeight = 70 + rowCount * SKILL_ROW_HEIGHT + Math.max(0, rowCount - 1) * ITEM_GAP + 18;
-    const height = 194 + groupHeight + 64;
+    if (!Array.isArray(model?.groups)) throw new Error("Invalid skill snapshot model");
+    const [images] = await Promise.all([loadSkillImages(model), document.fonts?.ready]);
     const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = height;
-    const context = canvas.getContext("2d", { alpha: false });
-    if (!context) throw new Error("Canvas is unavailable");
-
-    const images = await loadSkillImages(model);
-    drawBackground(context, height);
-    drawHeader(context, model, images);
-    drawSkillGroups(context, model, images, groupHeight);
-    drawFooter(context, model, height);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Canvas is unavailable");
+    const layout = layoutSkills(ctx, model);
+    const scale = Math.min(2, 4095 / layout.height, Math.sqrt(14500000 / (layout.width * layout.height)));
+    canvas.width = Math.ceil(layout.width * scale);
+    canvas.height = Math.ceil(layout.height * scale);
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingQuality = "high";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#111821";
+    ctx.fillRect(0, 0, layout.width + 1, layout.height + 1);
+    drawSkillProfile(ctx, model, images, layout);
+    drawSkillGroups(ctx, model, images, layout);
+    drawSkillFooter(ctx, model, images, layout);
     return canvasBlob(canvas);
+  }
+
+  const SKILL_FG = "#e9edf2", SKILL_MUTED = "#a3adba", SKILL_LINE = "rgba(190,210,235,.18)";
+  const SKILL_PROFILE = "#0b141f";
+  const SKILL_LAYOUTS = {
+    desktop: { width: 1480, side: 292, columns: 5, pad: 32, icon: 54, font: 19 },
+    compact: { width: 960, side: 244, columns: 3, pad: 24, icon: 54, font: 19 },
+    mobile: { width: 560, side: 0, columns: 2, pad: 18, icon: 56, font: 21 },
+  };
+
+  function layoutSkills(ctx, model) {
+    const config = SKILL_LAYOUTS[model.layout] || SKILL_LAYOUTS.desktop;
+    const { width, side, columns, pad, icon, font } = config;
+    const mobile = !side;
+    const cell = (width - side - 2 * pad) / columns;
+    const textWidth = cell - icon - 24;
+    let y = mobile ? 226 : 0;
+    const groups = model.groups.map(group => {
+      const start = y;
+      y += 73;
+      const rows = [];
+      const skills = group.skills || [];
+      if (!skills.length) y += icon + 22;
+      for (let i = 0; i < skills.length; i += columns) {
+        const tiles = skills.slice(i, i + columns).map(skill => {
+          const name = skill.name || "—";
+          ctx.font = "600 " + font + "px " + CARD_FONT;
+          if (ctx.measureText(name).width <= textWidth) return { skill, lines: [name], size: font };
+          const size = font - 2;
+          ctx.font = "600 " + size + "px " + CARD_FONT;
+          const lines = gearLines(ctx, name, textWidth);
+          return { skill, lines, size };
+        });
+        const height = Math.max(icon, ...tiles.map(t => t.lines.length * (t.size + 2) + 24));
+        rows.push({ tiles, center: y + height / 2 });
+        y += height + 22;
+      }
+      y += 3;
+      return { group, rows, start };
+    });
+    const bottom = Math.max(680, y + 1);
+    return { ...config, mobile, cell, textWidth, groups, bottom, height: bottom + (mobile ? 88 : 58) };
+  }
+
+  function skillText(ctx, text, x, center, size, weight, color, limit, align = "left", font = CARD_FONT) {
+    ctx.font = weight + " " + size + "px " + font;
+    const label = String(text ?? "");
+    const box = ctx.measureText(label);
+    const offset = (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(label, x, center + (Number.isFinite(offset) ? offset : size * .35), limit);
+    return Math.min(limit, box.width);
+  }
+
+  function drawSkillProfile(ctx, model, images, layout) {
+    const { side, bottom, mobile, width } = layout;
+    const panel = mobile ? width : side;
+    const photoWidth = mobile ? 184 : side;
+    const photoHeight = mobile ? 226 : Math.round(side * 1.13);
+    const photo = images.get(model.portrait);
+    const crest = images.get(model.crest) || images.get(model.jobIcon);
+    const emblem = photo ? (mobile ? 64 : 86) : (mobile ? 92 : 128);
+    ctx.fillStyle = SKILL_PROFILE;
+    ctx.fillRect(0, 0, panel, mobile ? photoHeight : bottom);
+    if (photo) {
+      drawImageCover(ctx, photo, 0, 0, photoWidth, photoHeight, 0);
+      const fade = ctx.createLinearGradient(0, photoHeight * .53, 0, photoHeight);
+      fade.addColorStop(0, "rgba(11,20,31,0)");
+      fade.addColorStop(1, SKILL_PROFILE);
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, photoWidth, photoHeight);
+    }
+    if (crest) {
+      const cy = mobile ? (photo ? 185 : 113) : (photo ? photoHeight - 36 : photoHeight - 82);
+      ctx.drawImage(crest, (photoWidth - emblem) / 2, cy - emblem / 2, emblem, emblem);
+    }
+    const inset = side === 292 ? 32 : 20;
+    const left = mobile ? photoWidth + inset : inset, right = panel - inset;
+    const center = (left + right) / 2;
+    const nameY = mobile ? 32 : photoHeight + 46;
+    const align = mobile ? "left" : "center";
+    skillText(ctx, model.characterName, mobile ? left : center, nameY, mobile ? 30 : 38, 600, "#fff", right - left, align);
+    const server = model.serverName || "—", mode = model.loadoutType || "";
+    const serverY = nameY + (mobile ? 33 : 44);
+    ctx.font = "600 19px " + CARD_FONT;
+    const modeWidth = Math.min(96, ctx.measureText(mode).width);
+    const space = right - left - modeWidth - 30;
+    const serverWidth = Math.min(space, ctx.measureText(server).width);
+    const start = mobile ? left : center - (serverWidth + 30 + modeWidth) / 2;
+    skillText(ctx, server, start, serverY, 19, 600, "#c6d1dd", space);
+    ctx.fillStyle = "#405064";
+    ctx.fillRect(Math.round(start + serverWidth + 15), serverY - 8, 1, 16);
+    skillText(ctx, mode, start + serverWidth + 30, serverY, 19, 600, "#c6d1dd", 96);
+    function statLabel(label, y, available) {
+      const size = mobile ? 19 : 17;
+      ctx.font = "500 " + size + "px " + CARD_FONT;
+      if (ctx.measureText(label).width <= available) {
+        skillText(ctx, label, left, y, size, 500, SKILL_MUTED, available);
+        return;
+      }
+      ctx.font = "500 15px " + CARD_FONT;
+      const lines = gearLines(ctx, label, available);
+      const first = lines.length > 1 ? lines.shift() : "";
+      if (first) skillText(ctx, first, left, y - 9, 15, 500, SKILL_MUTED, available);
+      skillText(ctx, lines.join(" "), left, first ? y + 9 : y, 15, 500, SKILL_MUTED, available);
+    }
+    const metricY = mobile ? 112 : serverY + 92;
+    const half = mobile ? 27 : 37;
+    ctx.fillStyle = SKILL_LINE;
+    for (const y of [metricY - half, metricY + half]) ctx.fillRect(left, y, right - left, 1);
+    const score = model.headerMetric;
+    const numberWidth = skillText(ctx, score.valueText, right, metricY, mobile ? 32 : 38, 700, "#f6cc65", 97, "right", NUMBER_FONT);
+    statLabel(score.label, metricY, right - left - numberWidth - 10);
+    const powerY = metricY + (mobile ? 52 : 75);
+    const cp = String(model.combatPowerText || "—").replace(/^(\d+)(\d{3})M$/, "$1,$2M");
+    const cpWidth = skillText(ctx, cp, right, powerY, 22, 700, "#66d9f1", 118, "right", NUMBER_FONT);
+    const icon = images.get(model.combatPowerIcon);
+    if (icon) ctx.drawImage(icon, right - cpWidth - 28, powerY - 10.5, 21, 21);
+    statLabel(model.labels.combatPower, powerY, right - left - cpWidth - 36);
+    const itemY = powerY + (mobile ? 38 : 52);
+    const itemWidth = skillText(ctx, model.itemLevelText, right, itemY, 22, 700, SKILL_FG, 108, "right", NUMBER_FONT);
+    statLabel(model.labels.itemLevel, itemY, right - left - itemWidth - 10);
+    ctx.fillStyle = SKILL_LINE;
+    if (mobile) ctx.fillRect(0, photoHeight - 1, width, 1);
+    else ctx.fillRect(side - 1, 0, 1, bottom);
+  }
+
+  function drawSkillGroups(ctx, model, images, layout) {
+    const { side, width, pad, icon, cell, textWidth, mobile } = layout;
+    const left = side + pad, right = width - pad;
+    for (const { group, start, rows } of layout.groups) {
+      const cy = start + 39;
+      if (start !== layout.groups[0].start) {
+        ctx.fillStyle = SKILL_LINE;
+        ctx.fillRect(left, start, right - left, 1);
+      }
+      const available = right - left;
+      const title = skillText(ctx, group.name, left, cy, 24, 700, SKILL_FG, available * .4);
+      skillText(ctx, group.countText, left + title + 10, cy, mobile ? 19 : 17, 500, SKILL_MUTED, available * .28);
+      const total = skillText(ctx, group.totalText, right, cy, 22, 700, "#d9e3f1", 92, "right", NUMBER_FONT);
+      skillText(ctx, model.labels.total, right - total - 8, cy, mobile ? 19 : 16, 500, SKILL_MUTED, available * .28 - total, "right");
+      if (!rows.length) skillText(ctx, model.labels.none, left, start + 100, 18, 500, SKILL_MUTED, available);
+      for (const { tiles, center } of rows) {
+        tiles.forEach(({ skill, lines, size }, i) => {
+          const x = Math.round(left + cell * i), tx = x + icon + 12;
+          const image = images.get(skill.icon);
+          if (image) drawImageCover(ctx, image, x, center - icon / 2, icon, icon, 8);
+          else drawImagePlaceholder(ctx, x, center - icon / 2, icon, "");
+          const top = center - 13 - (lines.length - 1) * (size + 2) / 2;
+          lines.forEach((line, j) => skillText(ctx, line, tx, top + j * (size + 2), size, 600, SKILL_FG, textWidth));
+          const levelY = center + 14 + (lines.length - 1) * (size + 2) / 2;
+          const prefix = skillText(ctx, "Lv.", tx, levelY + 2, mobile ? 16 : 14, 500, SKILL_MUTED, 32);
+          skillText(ctx, skill.levelText.replace(/^Lv\./, ""), tx + prefix + 3, levelY, mobile ? 22 : 20, 700, "#7ad4f7", textWidth - prefix - 3, "left", NUMBER_FONT);
+        });
+      }
+    }
+  }
+
+  function drawSkillFooter(ctx, model, images, { bottom, width, pad, mobile }) {
+    ctx.fillStyle = "#080c12";
+    ctx.fillRect(0, bottom, width + 1, mobile ? 89 : 59);
+    ctx.fillStyle = SKILL_LINE;
+    ctx.fillRect(0, bottom, width, 1);
+    const mark = images.get(model.brandIcon);
+    const cy = bottom + (mobile ? 25 : 29);
+    if (mark) ctx.drawImage(mark, pad - 4, cy - 14, 28, 28);
+    const brand = skillText(ctx, "NotMeter", pad + 29, cy, 20, 700, "#d5dbe4", 116);
+    skillText(ctx, model.labels.title, pad + 41 + brand, cy, 16, 500, SKILL_MUTED, mobile ? 350 : 220);
+    const stampY = mobile ? cy + 36 : cy;
+    const stamp = skillText(ctx, model.updatedAtText, width - pad, stampY, 16, 500, SKILL_MUTED, mobile ? 194 : 275, "right");
+    const end = width - pad - stamp - 16;
+    ctx.fillStyle = SKILL_LINE;
+    ctx.fillRect(Math.round(end), stampY - 7, 1, 14);
+    skillText(ctx, model.labels.footer, mobile ? pad : end - 16, stampY, 16, 500, SKILL_MUTED, end - (mobile ? pad : 360) - 16, mobile ? "left" : "right");
   }
 
   const ARCANA_WIDTH = 1840;
@@ -710,121 +881,6 @@
     roundedRect(ctx, x, y, width, height, 10, "transparent", ARCANA_LINE);
   }
 
-  function drawSkillGroups(context, model, images, height) {
-    const width = (WIDTH - SIDE * 2 - COLUMN_GAP * (SKILL_GROUP_COUNT - 1)) / SKILL_GROUP_COUNT;
-    const groups = model.groups.slice(0, SKILL_GROUP_COUNT);
-    for (let groupIndex = 0; groupIndex < SKILL_GROUP_COUNT; groupIndex += 1) {
-      const group = groups[groupIndex] || { name: "—", totalText: "", countText: "", skills: [] };
-      const x = SIDE + groupIndex * (width + COLUMN_GAP);
-      const y = 194;
-      roundedRect(context, x, y, width, height, 16, "rgba(10, 30, 41, .96)", "#285367");
-      context.font = `900 21px ${FONT_FAMILY}`;
-      context.fillStyle = "#effbfd";
-      context.fillText(group.name || "—", x + 20, y + 32);
-      context.font = `900 14px ${FONT_FAMILY}`;
-      context.fillStyle = "#5ce5dd";
-      context.textAlign = "right";
-      context.fillText(group.totalText || "", x + width - 20, y + 28);
-      context.font = `700 11px ${FONT_FAMILY}`;
-      context.fillStyle = "#7695a3";
-      context.fillText(group.countText || "", x + width - 20, y + 47);
-      context.textAlign = "left";
-      context.fillStyle = "#285367";
-      context.fillRect(x + 20, y + 58, width - 40, 1);
-
-      const rows = Array.isArray(group.skills) ? group.skills : [];
-      if (!rows.length) {
-        context.font = `700 14px ${FONT_FAMILY}`;
-        context.fillStyle = "#668592";
-        context.fillText(model.labels.none, x + 20, y + 94);
-        continue;
-      }
-      rows.forEach((skill, index) => {
-        const rowY = y + 70 + index * (SKILL_ROW_HEIGHT + ITEM_GAP);
-        roundedRect(context, x + 14, rowY, width - 28, SKILL_ROW_HEIGHT, 10, "#0a202b", "#1d4353");
-        const image = images.get(skill.icon);
-        if (image) drawImageCover(context, image, x + 24, rowY + 8, 38, 38, 8);
-        else drawImagePlaceholder(context, x + 24, rowY + 8, 38, "");
-        context.font = `800 15px ${FONT_FAMILY}`;
-        context.fillStyle = "#d8e9ee";
-        drawEllipsized(context, skill.name || "—", x + 74, rowY + 32, width - 190);
-        context.font = `900 16px ${FONT_FAMILY}`;
-        context.fillStyle = "#69e9e1";
-        context.textAlign = "right";
-        context.fillText(skill.levelText || "—", x + width - 26, rowY + 32);
-        context.textAlign = "left";
-      });
-    }
-  }
-
-  function drawBackground(context, height) {
-    context.fillStyle = "#06111a";
-    context.fillRect(0, 0, WIDTH, height);
-    const glow = context.createRadialGradient(1240, 60, 20, 1240, 60, 620);
-    glow.addColorStop(0, "rgba(51, 222, 211, .16)");
-    glow.addColorStop(.45, "rgba(22, 97, 117, .08)");
-    glow.addColorStop(1, "rgba(6, 17, 26, 0)");
-    context.fillStyle = glow;
-    context.fillRect(0, 0, WIDTH, Math.min(height, 720));
-    context.strokeStyle = "rgba(86, 224, 214, .055)";
-    context.lineWidth = 1;
-    for (let y = 30; y < height; y += 32) {
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(WIDTH, y);
-      context.stroke();
-    }
-  }
-
-  function drawHeader(context, model, images) {
-    const x = SIDE;
-    const y = 38;
-    const width = WIDTH - SIDE * 2;
-    const height = 132;
-    roundedRect(context, x, y, width, height, 18, "#0a1d28", "#2a6574");
-    context.fillStyle = "#43ddd5";
-    context.fillRect(x, y + 22, 4, height - 44);
-
-    const brand = images.get(model.brandIcon);
-    if (brand) drawImageCover(context, brand, x + 24, y + 25, 72, 72, 15);
-    else drawImagePlaceholder(context, x + 24, y + 25, 72, "N");
-
-    context.font = `800 15px ${FONT_FAMILY}`;
-    context.fillStyle = "#51e1d9";
-    context.fillText(model.labels.snapshotKicker, x + 118, y + 31);
-    context.font = `900 35px ${FONT_FAMILY}`;
-    context.fillStyle = "#f3fbfd";
-    drawEllipsized(context, model.characterName || "—", x + 118, y + 76, 700);
-    context.font = `700 15px ${FONT_FAMILY}`;
-    context.fillStyle = "#9bb6c2";
-    drawEllipsized(context, [model.serverName, model.className, model.loadoutType]
-      .filter(Boolean).join("  ·  "), x + 118, y + 106, 720);
-
-    const cpX = x + width - 292;
-    if (model.headerMetric) {
-      const metricX = cpX - 276;
-      roundedRect(context, metricX, y + 23, 260, 86, 14, "#071720", "#234e5f");
-      context.font = `800 12px ${FONT_FAMILY}`;
-      context.fillStyle = "#799aa9";
-      context.fillText(model.headerMetric.label || "", metricX + 20, y + 48);
-      context.font = `900 27px ${FONT_FAMILY}`;
-      context.fillStyle = "#f1d878";
-      context.textAlign = "right";
-      context.fillText(model.headerMetric.valueText || "—", metricX + 240, y + 84);
-      context.textAlign = "left";
-    }
-    roundedRect(context, cpX, y + 23, 260, 86, 14, "#071720", "#234e5f");
-    context.font = `800 12px ${FONT_FAMILY}`;
-    context.fillStyle = "#799aa9";
-    context.fillText(model.labels.combatPower, cpX + 20, y + 48);
-    drawSnapshotPower(context, model, images, cpX + 240, y + 68);
-    context.textAlign = "right";
-    context.font = `700 11px ${FONT_FAMILY}`;
-    context.fillStyle = "#88a6b3";
-    context.fillText(`${model.labels.itemLevel} ${model.itemLevelText || "—"}`, cpX + 240, y + 98);
-    context.textAlign = "left";
-  }
-
   function drawEquipmentExceedMark(context, x, y, level) {
     const size = 17;
     const color = level >= 6 ? "#fea82d" : "#1ab6d6";
@@ -863,20 +919,8 @@
     context.restore();
   }
 
-  function drawFooter(context, model, height) {
-    const y = height - 48;
-    context.fillStyle = "#214654";
-    context.fillRect(SIDE, y - 14, WIDTH - SIDE * 2, 1);
-    context.font = `700 11px ${FONT_FAMILY}`;
-    context.fillStyle = "#6f8d9a";
-    context.fillText(model.labels.footer, SIDE, y + 12);
-    context.textAlign = "right";
-    context.fillText(model.updatedAtText || "", WIDTH - SIDE, y + 12);
-    context.textAlign = "left";
-  }
-
   async function loadSkillImages(model) {
-    const urls = new Set([model.brandIcon, model.jobIcon, model.combatPowerIcon]);
+    const urls = new Set([model.portrait, model.crest, model.brandIcon, model.jobIcon, model.combatPowerIcon]);
     for (const group of model.groups || []) {
       for (const skill of group.skills || []) if (skill.icon) urls.add(skill.icon);
     }
@@ -907,6 +951,7 @@
       const image = new Image();
       const timer = window.setTimeout(() => resolve(null), 3500);
       image.crossOrigin = "anonymous";
+      if (url.startsWith("https://images.weserv.nl/")) image.referrerPolicy = "no-referrer";
       image.decoding = "async";
       image.onload = () => {
         window.clearTimeout(timer);
@@ -959,22 +1004,6 @@
     context.textAlign = "center";
     context.fillText(label, x + size / 2, y + size * .66);
     context.textAlign = "left";
-  }
-
-  function drawEllipsized(context, text, x, y, maxWidth) {
-    const value = String(text || "");
-    if (context.measureText(value).width <= maxWidth) {
-      context.fillText(value, x, y);
-      return;
-    }
-    let low = 0;
-    let high = value.length;
-    while (low < high) {
-      const middle = Math.ceil((low + high) / 2);
-      if (context.measureText(`${value.slice(0, middle)}…`).width <= maxWidth) low = middle;
-      else high = middle - 1;
-    }
-    context.fillText(`${value.slice(0, low)}…`, x, y);
   }
 
   function canvasBlob(canvas) {

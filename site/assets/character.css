@@ -1041,6 +1041,22 @@ body.character-view .ranking-panel { display: none !important; }
 }
 .equipment-image-zoom[aria-pressed=true] { width: 2290px; max-width: none; cursor: zoom-out; }
 .character-snapshot-preview .equipment-image-zoom[aria-pressed=true] img { width: 100%; max-height: none; }
+.skill-snapshot-dialog { width: min(1482px, calc(100% - 24px)); }
+.skill-snapshot-dialog .equipment-image-zoom[aria-pressed=true] { width: max(160%, 1480px); }
+.skill-snapshot-dialog .character-snapshot-close { flex-shrink: 0; }
+@media (max-width: 1079px), (max-height: 810px) {
+  .skill-snapshot-dialog .equipment-image-zoom { width: 100%; }
+  .skill-snapshot-dialog .equipment-image-zoom img { width: 100%; max-height: none; }
+}
+@media (max-width: 760px) {
+  .skill-snapshot-dialog { width: min(562px, calc(100% - 12px)); max-height: calc(100dvh - 12px); }
+  .skill-snapshot-dialog .equipment-image-zoom[aria-pressed=true] { width: max(160%, 640px); }
+  .skill-snapshot-dialog .character-snapshot-footer :is(button, a) { overflow-wrap: anywhere; white-space: normal; }
+}
+@media (max-height: 420px) {
+  .skill-snapshot-dialog .character-snapshot-footer { padding-block: 6px; }
+  .skill-snapshot-dialog .character-snapshot-footer [role="status"] { max-height: 3em; overflow: auto; }
+}
 .character-snapshot-dialog {
   background: var(--panel, #111821);
   border-color: var(--line-2, #303b48);
