@@ -302,8 +302,23 @@ html.optimization-embed body#notmeter-site .optimization-shell {
   flex-wrap: wrap;
   gap: 18px;
 }
-.nm-tuner .tuner-heading p {
-  margin-top: 7px;
+.nm-tuner .tuner-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.nm-tuner .boss-link {
+  gap: 6px;
+  min-height: 32px;
+  color: var(--accent);
+}
+.nm-tuner .boss-link:hover {
+  color: white;
+}
+.nm-tuner .boss-link svg:last-child {
+  margin-left: -4px;
 }
 .nm-tuner .actions {
   gap: 8px;
@@ -714,6 +729,135 @@ dialog.nm-tuner.tuner-dialog::backdrop {
 dialog.nm-tuner.export-pane {
   width: min(640px, calc(100% - 28px));
 }
+dialog.nm-tuner.boss-pane {
+  width: min(542px, calc(100% - 28px));
+}
+.boss-pane h3 {
+  font-size: 15px;
+  margin: 18px 0 5px;
+}
+.boss-pane .boss-guide {
+  margin-top: 10px;
+  padding: 0 16px;
+  background: var(--tile);
+  border-radius: 10px;
+}
+.boss-guide section {
+  padding-block: 12px;
+}
+.boss-guide section + section {
+  border-top: 1px solid #ffffff16;
+}
+.boss-guide h4 {
+  margin: 0 0 6px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 600;
+}
+.boss-guide section div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-weight: 650;
+}
+.boss-guide section div + div {
+  margin-top: 4px;
+}
+.boss-guide strong {
+  text-align: right;
+  max-width: 52%;
+  color: var(--accent);
+}
+.nm-tuner .boss-guide p,
+.boss-pane .boss-effect small {
+  display: block;
+  margin-top: 3px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.boss-pane > p {
+  font-size: 13px;
+}
+.boss-pane .boss-effects {
+  margin-top: 10px;
+}
+.boss-pane .boss-effect {
+  display: grid;
+  grid-template-columns: 17px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding-block: 6px;
+  cursor: pointer;
+  font-weight: 650;
+  border-top: 1px solid var(--edge);
+}
+.boss-pane .boss-effect input {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.boss-pane .matched {
+  color: var(--sub);
+  cursor: default;
+}
+.boss-effect .boss-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 500;
+}
+.boss-effect b {
+  color: var(--accent);
+  min-width: 45px;
+  text-align: right;
+  grid-column: 4;
+}
+.boss-effect.matched b {
+  color: inherit;
+}
+.boss-pane .boss-file,
+.boss-pane .boss-file span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.boss-pane .boss-file {
+  justify-content: space-between;
+  margin: 12px 0 2px;
+}
+.boss-pane .boss-file h3 {
+  margin: 0;
+}
+.boss-pane .boss-file span {
+  font-size: 13px;
+  color: var(--accent);
+  min-height: 32px;
+}
+.nm-tuner.boss-pane .modal-actions {
+  padding-top: 14px;
+  margin-top: 4px;
+}
+@media (max-height: 880px) {
+  dialog.nm-tuner.boss-pane {
+    max-height: calc(100dvh - 28px);
+    padding-block: 16px;
+  }
+  .boss-pane .boss-guide section {
+    padding-block: 9px;
+  }
+  .nm-tuner.boss-pane .modal-head {
+    margin-bottom: 0;
+  }
+  .boss-pane h3 {
+    margin-top: 10px;
+  }
+}
 .nm-tuner .modal-head {
   margin-bottom: 12px;
 }
@@ -915,6 +1059,27 @@ dialog.nm-tuner.export-pane {
   }
   .nm-tuner {
     padding: 22px 0 36px;
+  }
+  .nm-tuner .tuner-intro {
+    column-gap: 10px;
+  }
+  .nm-tuner .tuner-intro p,
+  .boss-pane .boss-guide {
+    font-size: 13px;
+  }
+  .nm-tuner .boss-link {
+    min-height: 40px;
+  }
+  .boss-pane .boss-guide {
+    padding-inline: 11px;
+  }
+  .boss-pane .boss-effect {
+    min-height: 44px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .boss-pane .boss-current {
+    gap: 6px;
   }
   .nm-tuner .actions {
     gap: 5px;

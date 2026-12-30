@@ -166,6 +166,23 @@ function preset(profile, goal) {
   return Object.fromEntries(EFFECTS.map(({ key, levels }, id) => [key, levels[tiers[Math.floor(id / 3)]]]));
 }
 
+const BOSS_EFFECTS = [
+  "r.LocalHeightFog", "r.RefractionQuality", "r.LensFlareQuality", "r.SceneColorFringeQuality",
+  "r.LightShaftQuality", "r.BloomQuality", "fx.Niagara.QualityLevel",
+].map(key => EFFECTS.find(effect => effect.key === key));
+
+function bossPlan(values) {
+  const plan = [];
+  for (const { id, key, levels } of BOSS_EFFECTS) {
+    const optional = key === "fx.Niagara.QualityLevel";
+    const target = levels[optional ? 2 : 0];
+    if (optional && (values[key] == null || values[key] >= target)) continue;
+    if (key === "r.BloomQuality" && values[key] == null) continue;
+    plan.push({ id, key, target, optional });
+  }
+  return plan;
+}
+
 function allowed(values) {
   return Object.fromEntries(
     EFFECTS.filter(({ key, choices }) => choices.includes(values?.[key])).map(({ key }) => [key, values[key]]),
@@ -256,7 +273,7 @@ function allowed(values) {
   let original = null,
     originalValues = {},
     beforeImport = null;
-  let t, effects, extra;
+  let t, effects, extra, boss;
   const history = [];
   const counts = () => Object.keys(values).length;
   let baseline;
@@ -414,12 +431,16 @@ function allowed(values) {
   }
   function renderList() {
     const q = query.trim().toLowerCase();
+    const bossSearch = q && [boss.title, boss.skill, boss.transparency, boss.player].some(label =>
+      label.toLowerCase().includes(q),
+    );
     const groups = t.groups
       .map((name, group) => {
         const rows = EFFECTS.slice(group * 3, group * 3 + 3)
           .map(({ id, key }) => {
-            if ((changedOnly && !changed(key)) || ![key, name, effects[id][0]].join(" ").toLowerCase().includes(q))
-              return "";
+            if (changedOnly && !changed(key)) return "";
+            if (!(bossSearch && BOSS_EFFECTS.includes(EFFECTS[id])) &&
+                ![key, name, effects[id][0]].join(" ").toLowerCase().includes(q)) return "";
             return button(
               "edit:" + id,
               `<span>${effects[id][0]}</span><b>${display(id)}</b>${icon("next", 14)}`,
@@ -438,6 +459,7 @@ function allowed(values) {
     t = window.NotMeterSceneCopy[locale] || window.NotMeterSceneCopy.en;
     effects = window.NotMeterEffects[locale] || window.NotMeterEffects.en;
     extra = window.NotMeterOptimizerText[locale] || window.NotMeterOptimizerText.en;
+    boss = window.NotMeterBossVisibility[locale] || window.NotMeterBossVisibility.en;
     document.title = t.title + " | NotMeter";
     document.documentElement.lang = locale;
     if (language.options?.length !== SUPPORTED_LOCALES.length)
@@ -449,7 +471,11 @@ function allowed(values) {
     const goals = GOALS.map((id, i) =>
       button("goal:" + id, t.goals[i], "", pressed(!customized && goal === id)),
     ).join("");
-    app.innerHTML = `<div class="tuner-heading"><div><h1>${t.title}</h1><p>${t.intro}</p></div>
+    const ready = bossPlan(values).every(item => item.optional || values[item.key] === item.target);
+    app.innerHTML = `<div class="tuner-heading"><div><h1>${t.title}</h1>
+    <div class="tuner-intro"><p>${t.intro}</p>
+      ${button("boss", icon(ready ? "tick" : "focus", 16) + boss.title + icon("next", 13), "boss-link", pop)}
+    </div></div>
     <div class="actions">
       ${button("import", icon("upload", 17) + "<span>" + (original === null ? extra[0] : extra[5]) + "</span>", "btn", pop + " " + hint(extra[0]))}
       ${button("undo", icon("undo"), "btn small", hint(t.undo) + (history.length ? "" : " disabled"))}
@@ -535,6 +561,74 @@ function allowed(values) {
       }
     });
   }
+  function bossVisibility() {
+    const plan = bossPlan(values);
+    const rows = plan.map(({ id, key, target, optional }) => {
+      const same = values[key] === target;
+      const check = same ? icon("tick", 15) :
+        `<input type="checkbox" data-key="${key}" ${optional ? "" : "checked"}>`;
+      return `<label class="boss-effect${same ? " matched" : ""}">
+        ${check}<span>${effects[id][0]}${optional ? `<small>${boss.optional}</small>` : ""}</span>
+        ${same ? "" : `<span class="boss-current">${display(id)}${icon("arrow", 14)}</span>`}
+        <b>${display(id, target)}</b></label>`;
+    }).join("");
+    const dlg = openDialog(boss.title, `
+      <h3>${boss.game}</h3>
+      <div class="boss-guide">
+        <section><h4>${boss.rangePath}</h4>
+          <div>${boss.skill}<strong>${t.on}</strong></div>
+          <div>${boss.transparency}<strong>${boss.opacity}</strong></div>
+        </section>
+        <section><h4>${boss.particlePath}</h4>
+          <div>${boss.player}<strong>${boss.self}</strong></div>
+          <p>${boss.party}</p>
+        </section>
+        <section><h4>${boss.glarePath}</h4>
+          <div>${boss.white}<strong>${boss.glare}</strong></div>
+        </section>
+      </div>
+      <div class="boss-file"><h3>Engine.ini</h3>
+        ${original === null ? button("import", icon("upload", 15) + extra[0], "boss-link", pop) :
+          `<span>${icon("tick", 15)}${extra[5]}</span>`}
+      </div>
+      <p>${boss.description}</p>
+      <div class="boss-effects">${rows}</div>
+      <div class="modal-actions">
+        ${button("apply", t.apply, "btn")}
+        ${button("export", boss.save, "primary", pop)}
+      </div>`, "boss-pane");
+    const apply = dlg.querySelector('[data-do="apply"]');
+    const save = dlg.querySelector('[data-do="export"]');
+    const selectedKeys = () => new Set([...dlg.querySelectorAll("input:checked")].map(input => input.dataset.key));
+    function sync() {
+      const selected = selectedKeys().size;
+      apply.disabled = !selected;
+      save.disabled = !selected && !counts();
+      save.textContent = selected ? boss.save : t.export;
+    }
+    sync();
+    dlg.addEventListener("change", sync);
+    dlg.addEventListener("click", (event) => {
+      const action = event.target.closest("button")?.dataset.do;
+      if (action === "import") {
+        importFile().addEventListener("close", () => {
+          if (original === null || !dlg.open) return;
+          dlg.close();
+          bossVisibility();
+        }, { once: true });
+        return;
+      }
+      if (action !== "apply" && action !== "export") return;
+      const keys = selectedKeys();
+      dlg.close();
+      if (keys.size) {
+        const next = { ...values };
+        for (const { key, target } of plan) if (keys.has(key)) next[key] = target;
+        commit({ values: next, issues: [] });
+      }
+      if (action === "export") exportFile();
+    });
+  }
   function pickIssues() {
     const checked = new Set(issues);
     const body = extra
@@ -610,6 +704,7 @@ function allowed(values) {
         dlg.querySelector('[role="status"]').textContent = extra[1];
       }
     });
+    return dlg;
   }
   async function copyToClipboard(target, area) {
     const label = target.innerHTML;
@@ -722,6 +817,9 @@ function allowed(values) {
       case "goal":
         choose(profile, raw);
         break;
+      case "boss":
+        bossVisibility();
+        break;
       case "issues":
         pickIssues();
         break;
@@ -798,4 +896,5 @@ function allowed(values) {
   }
 
   render();
+  if (location.hash === "#boss") bossVisibility();
 })();
