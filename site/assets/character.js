@@ -38,6 +38,8 @@
   const MAX_RETRY_AFTER_MS = 3_000;
   const SEARCH_SESSION_TTL_MS = 5 * 60_000;
   const PROFILE_SESSION_TTL_MS = 10 * 60_000;
+  const PROFILE_REVALIDATE_MS = 12 * 3600_000;
+  const PROFILE_COOLDOWN_MS = 5 * 60_000;
   const SESSION_PROFILE_LIMIT = 4;
   const PROFILE_SESSION_INDEX_KEY = "notmeter-character-profile-session-index-v1";
   let discoveredCharacterApiRoots = [];
@@ -504,7 +506,7 @@
   const state = {
     locale: readLocale(), searchRegion: readSearchRegion(readLocale()), searchResults: [], searchRace: "all", searchComplete: true,
     searchRequest: 0, searchTask: null, searchKey: "", profile: null, profileLoad: null, profileRequest: 0,
-    profileKey: "", profileRenderSignature: "", profileRefreshPending: false,
+    profileKey: "", profileLoadKey: "", profileRenderSignature: "", profileRefreshPending: false,
     globalRegion: readGlobalRegion(), globalServerId: "", globalServers: [], globalServersLoaded: "", globalServersLoading: "", globalServersError: false, globalServersRequest: 0,
     globalServerQuery: "", globalServerRace: "all",
     rankingKey: "", rankingStatus: "idle", rankingRows: [], rankingAvailability: null, rankingLoad: null, rankingPeriod: "weekly",
@@ -1087,10 +1089,11 @@
       showProfileState("error", currentCopy().invalidName);
       return;
     }
-    if (state.profileLoad && !force) return state.profileLoad;
+    const sessionKey = profileSessionKey(region, serverId, characterId, globalRegion);
+    if (state.profileLoad && !force && state.profileLoadKey === sessionKey) return state.profileLoad;
+    state.profileLoadKey = sessionKey;
     const retained = state.profileKey === currentProfileKey(params, serverId, characterId);
     const termsReady = loadProfileTerms();
-    const sessionKey = profileSessionKey(region, serverId, characterId, globalRegion);
     const sessionPayload = !force
       ? readSessionPayload(sessionKey, PROFILE_SESSION_TTL_MS)
       : null;
@@ -1098,18 +1101,17 @@
       if (requestId === state.profileRequest && !retained) applyProfilePayload(sessionPayload, params, serverId, characterId);
     });
     if (!retained && !sessionPayload) showProfileState("loading");
-    const refreshSuffix = refreshOfficial ? "&refresh=1" : "";
-    const fastSuffix = refreshOfficial ? "" : "&fast=1";
     const requestId = ++state.profileRequest;
-    const previousFetchedAt = retained ? state.profile?.fetchedAt : null;
+    let previousFetchedAt = retained ? state.profile?.fetchedAt : null;
+    let automatic = false;
     state.profileRefreshPending = refreshOfficial;
     state.profileDetailsUnavailable = false;
-    const path = `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}${refreshSuffix}${fastSuffix}`;
-    async function requestProfile() {
-      const data = await fetchCharacterJson(path, { cache: "no-store" });
+    const path = `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}`;
+    async function requestProfile(official) {
+      const data = await fetchCharacterJson(path + (official ? "&refresh=1" : "&fast=1"), { cache: "no-store" });
       await termsReady;
       if (requestId !== state.profileRequest) return false;
-      if (refreshOfficial && state.activeLoadout) {
+      if (official && !automatic && state.activeLoadout) {
         state.activeLoadout = null;
         state.profileRenderSignature = "";
       }
@@ -1117,28 +1119,51 @@
       applyProfilePayload(data, params, serverId, characterId);
       if (data?.complete === false) {
         const completion = pollProfile(params, region, serverId, characterId, requestId);
-        if (refreshOfficial) return completion;
+        if (official) return completion;
+        return false;
       }
       return true;
     }
-    state.profileLoad = requestProfile().then(async loaded => {
-      const stale = Date.now() - Date.parse(previousFetchedAt) >= 5 * 60_000;
-      if (!loaded || !refreshOfficial || requestId !== state.profileRequest ||
-          state.profile?.fetchedAt !== previousFetchedAt || !stale) return loaded;
+    state.profileLoad = requestProfile(refreshOfficial).then(async loaded => {
+      if (!loaded || requestId !== state.profileRequest) return loaded;
+      if (!refreshOfficial) {
+        const age = Date.now() - Date.parse(state.profile?.fetchedAt);
+        if (!isCharacterView() || state.profile?.complete === false ||
+            !Number.isFinite(age) || age < PROFILE_REVALIDATE_MS) return loaded;
+        previousFetchedAt = state.profile.fetchedAt;
+        const attemptKey = sessionKey + ":revalidate";
+        if (readSessionPayload(attemptKey, PROFILE_COOLDOWN_MS) === previousFetchedAt) return loaded;
+        writeSessionPayload(attemptKey, previousFetchedAt);
+        automatic = true;
+        state.profileRefreshPending = true;
+        const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
+        if (refresh) updateProfileRefresh(refresh);
+        const refreshed = await requestProfile(true);
+        return refreshed && Date.parse(state.profile?.fetchedAt) > Date.parse(previousFetchedAt);
+      }
+      const stale = Date.now() - Date.parse(previousFetchedAt) >= PROFILE_COOLDOWN_MS;
+      if (state.profile?.fetchedAt !== previousFetchedAt || !stale) return loaded;
       state.profileRefreshPending = true;
       await new Promise(resolve => window.setTimeout(resolve, 3000));
       if (requestId !== state.profileRequest) return false;
-      const retried = await requestProfile();
+      const retried = await requestProfile(true);
       return retried && state.profile?.fetchedAt !== previousFetchedAt;
     }).catch(error => {
       if (requestId !== state.profileRequest) return false;
       if (state.profileKey === currentProfileKey(params, serverId, characterId)) showProfileState("content");
       else showProfileState("error", error?.message || currentCopy().loadError);
       return false;
-    }).finally(() => {
-      if (requestId !== state.profileRequest) return;
+    }).then(succeeded => {
+      if (requestId !== state.profileRequest) return false;
       state.profileRefreshPending = false;
       state.profileLoad = null;
+      if (refreshOfficial || automatic) {
+        const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
+        const partial = state.profile?.complete === false && state.profile.fetchedAt !== previousFetchedAt;
+        const copy = currentCopy();
+        if (refresh) updateProfileRefresh(refresh, succeeded ? "" : partial ? copy.refreshPartial : copy.refreshFailed);
+      }
+      return succeeded;
     });
     return state.profileLoad;
   }
@@ -1157,7 +1182,7 @@
           { cache: "no-store", timeoutMs: 12_000, prefetch: true },
         );
         if (requestId !== state.profileRequest) return;
-        if (Date.parse(data?.fetchedAt) < Date.parse(state.profile?.fetchedAt) ||
+        if (keepProfile(state.profile, data) ||
             (data?.complete === false && state.profile?.complete === false &&
              profilePayloadSignature(data, characterId) === profilePayloadSignature(state.profile, characterId))) {
           unchanged++;
@@ -1197,6 +1222,9 @@
     if (state.profileKey && state.profileKey !== key) {
       state.activeLoadout = null;
       state.activeEquipmentTab = "gear";
+    } else if (state.activeLoadout && state.activeLoadout === normalizeLoadoutType(state.profile?.currentLoadoutType) &&
+               state.activeLoadout !== normalizeLoadoutType(data?.currentLoadoutType)) {
+      state.activeLoadout = null;
     }
     const renderSignature = [key, state.locale, profilePayloadSignature(data, characterId)].join("|");
     state.profileKey = key;
@@ -1540,7 +1568,7 @@
     const ageMs = now - Date.parse(state.profile?.fetchedAt);
     const pending = state.profileRefreshPending;
     const waiting = !pending && !error && complete === "true" && state.profile?.complete !== false &&
-      ageMs >= 0 && ageMs < 5 * 60_000;
+      ageMs >= 0 && ageMs < PROFILE_COOLDOWN_MS;
     const { age, stamp } = profileClockText(fetchedAt, now, saved === "true");
     const status = refresh.querySelector("strong");
     const time = refresh.querySelector("time");
@@ -1554,7 +1582,7 @@
     refresh.dataset.state = pending ? "pending" : error ? "error" : waiting ? "cooldown" : "ready";
     button.disabled = Boolean(pending || waiting);
     if (waiting) {
-      const left = Math.ceil((5 * 60_000 - ageMs) / 1000);
+      const left = Math.ceil((PROFILE_COOLDOWN_MS - ageMs) / 1000);
       const minutes = Math.floor(left / 60);
       const seconds = String(left % 60).padStart(2, "0");
       const remaining = state.locale === "ko" ? `${minutes ? minutes + "분 " : ""}${seconds}초` : `${minutes}:${seconds}`;
@@ -1594,19 +1622,11 @@
     updateProfileRefresh(refresh, state.profileDetailsUnavailable ? currentCopy().refreshFailed : "");
     refreshButton.addEventListener("click", async () => {
       if (refreshButton.disabled || state.profileRefreshPending) return;
-      const previousFetchedAt = state.profile?.fetchedAt || "";
       globalThis.NotMeterDaevanion?.refresh?.();
       void globalThis.NotMeterCharacterSettings?.refresh();
       const loading = loadProfile(true, true);
-      const requestId = state.profileRequest;
       updateProfileRefresh(refresh);
-      const succeeded = await loading;
-      if (requestId !== state.profileRequest) return;
-      const visibleRefresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
-      if (!visibleRefresh) return;
-      const partial = state.profile?.complete === false && state.profile.fetchedAt !== previousFetchedAt;
-      const copy = currentCopy();
-      updateProfileRefresh(visibleRefresh, succeeded ? "" : partial ? copy.refreshPartial : copy.refreshFailed);
+      return loading;
     });
     return refresh;
   }
@@ -4715,7 +4735,10 @@
       const parsed = JSON.parse(sessionStorage.getItem(PROFILE_SESSION_INDEX_KEY) || "[]");
       const keys = Array.isArray(parsed) ? parsed.filter(item => item !== key) : [];
       keys.unshift(key);
-      for (const staleKey of keys.slice(SESSION_PROFILE_LIMIT)) sessionStorage.removeItem(staleKey);
+      for (const staleKey of keys.slice(SESSION_PROFILE_LIMIT)) {
+        sessionStorage.removeItem(staleKey);
+        sessionStorage.removeItem(staleKey + ":revalidate");
+      }
       sessionStorage.setItem(PROFILE_SESSION_INDEX_KEY, JSON.stringify(keys.slice(0, SESSION_PROFILE_LIMIT)));
     } catch {
       // The profile remains usable even when the optional session index cannot be saved.
