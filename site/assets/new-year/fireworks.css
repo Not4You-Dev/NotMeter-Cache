@@ -1,0 +1,289 @@
+@font-face {
+  font-family: NotMeterFireworks;
+  src: url(./cormorant-garamond-latin-600.woff2) format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+#homepage-redesign[data-new-year="2027"] {
+  --accent:#efbc74;
+  --ny-ink:#fff1d2;
+  --ny-bg:#090f1d;
+  --ny-panel:#111c2c;
+}
+#homepage-redesign[data-new-year="2027"] .nm-logo img {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+  filter: sepia(.55) brightness(1.08);
+}
+#homepage-redesign[data-new-year="2027"] .nm-logo span,
+#homepage-redesign[data-new-year="2027"] .nm-navigation-links .nv.on {
+  color: var(--ny-ink);
+}
+:host([data-new-year="2027"]) .nm-app {
+  background: var(--ny-bg);
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --panel:color-mix(in srgb,var(--ny-panel) 55%,#111821);
+  --panel-2:color-mix(in srgb,var(--ny-panel) 50%,#161e29);
+}
+:host([data-new-year="2027"]) .hd {
+  background:
+    linear-gradient(
+      102deg,
+      color-mix(in srgb, var(--ny-bg) 89%, var(--ny-panel)),
+      var(--ny-bg) 50%,
+      color-mix(in srgb, var(--ny-bg) 92%, var(--accent)));
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+:host([data-new-year="2027"]) .hd .hd-dl {
+  background: var(--ny-ink);
+  color: var(--ny-bg);
+}
+:host([data-new-year="2027"]) .hd .hs {
+  background: color-mix(in srgb, var(--ny-panel), var(--ny-bg) 55%);
+}
+:host([data-new-year="2027"]) .nm-rail .dg.on {
+  background: color-mix(in srgb, var(--ny-panel) 93%, var(--accent));
+}
+:host([data-new-year="2027"]) .dg-accent,
+:host([data-new-year="2027"]) .st-bar i {
+  background: var(--accent);
+}
+:host([data-new-year="2027"]) .nm-rail,
+:host([data-new-year="2027"]) .nm-bosses {
+  background: color-mix(in srgb, var(--ny-panel) 35%, var(--ny-bg));
+}
+:host([data-new-year="2027"]) .nm-hero h1 {
+  color: color-mix(in srgb, var(--ny-ink) 40%, #fff);
+}
+:host([data-new-year="2027"]) .hero-copy .crumb span {
+  color: var(--accent);
+}
+:host([data-new-year="2027"]) .nm-hero {
+  background: var(--ny-bg);
+}
+:host([data-new-year="2027"]) .hero-scene {
+  opacity: 0;
+}
+:host([data-new-year="2027"]) .nm-hero .nm-status {
+  position: relative;
+}
+:host([data-new-year="2027"]) .nm-rail {
+  border-top: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+:host([data-new-year="2027"]) .nm-hero:before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      closest-side at 14% 52%,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent);
+}
+.ny-stage {
+  position: absolute;
+  inset: 0 16% 0 23%;
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      #0006 10%,
+      #000 27%,
+      #000 73%,
+      #000a 82%,
+      transparent 94%);
+}
+.ny-art,
+.ny-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+.ny-stage canvas {
+  z-index: 2;
+}
+.ny-inscription {
+  color: var(--ny-ink);
+  text-align: center;
+  white-space: nowrap;
+  position: absolute;
+  left: 37%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  font-family: var(--sans);
+  text-shadow: 0 2px 10px #0009;
+  z-index: 3;
+  line-height: 1;
+}
+.ny-inscription strong,
+.ny-inscription small,
+.ny-inscription span {
+  display: block;
+}
+.ny-inscription span,
+.ny-inscription small {
+  font-weight: 650;
+}
+.ny-inscription span {
+  font-size: clamp(10px, 1.55cqw, 16px);
+  letter-spacing: .31em;
+  padding-left: .31em;
+}
+.ny-inscription small {
+  font-size: clamp(12px, 1.82cqw, 18px);
+}
+:host([data-new-year="2027"]) .ny-art {
+  background-image: url(./fireworks.webp);
+  background-position: 50% 19%;
+  background-size: 100% 124%;
+}
+:host([data-new-year="2027"]) .ny-inscription strong {
+  font:
+    600 clamp(80px, 14.2cqw, 136px)/.9 NotMeterFireworks,
+    Georgia,
+    serif;
+  letter-spacing: -.027em;
+  padding: 0 .07em .23em 0;
+  margin: -.125em 0 .06em;
+  background:
+    linear-gradient(
+      #fff8e3 29%,
+      #ffe2ad 58%,
+      #dca865 78%,
+      #ffe4bc 85%);
+  color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 12px #071325a6);
+}
+:host([data-new-year="2027"]) .ny-inscription span {
+  color: #ffe6b9;
+  text-shadow: 0 0 4px #000, 0 2px 10px #000;
+}
+:host([data-new-year="2027"]) .ny-inscription small {
+  color: #fff6e5;
+  font-weight: 560;
+  letter-spacing: .12em;
+}
+:host([data-new-year="2027"]:not(:lang(ko))) .ny-inscription small {
+  letter-spacing: .015em;
+  font-size: clamp(11px, 1.67cqw, 16px);
+}
+@media (min-width: 1191px) {
+  :host([data-new-year="2027"]) .hero-copy {
+    max-width: min(464px, 35vw - 32px);
+  }
+  :host([data-new-year="2027"]) .hero-copy h1 {
+    max-width: 458px;
+  }
+}
+@media (max-width: 660px) {
+  :host([data-new-year="2027"]:not(:lang(ko))) .ny-inscription small {
+    font-size: min(2.7cqw, 13px);
+  }
+}
+@media (min-width: 861px) and (max-width: 1190px) {
+  .ny-stage {
+    left: 31%;
+    right: 19%;
+    mask-image:
+      linear-gradient(
+        90deg,
+        transparent,
+        #000 23%,
+        #000 76%,
+        transparent 99%);
+  }
+  :host([data-new-year="2027"]) .ny-stage .ny-art {
+    background-size: cover;
+    background-position: center;
+  }
+  :host([data-new-year="2027"]) .ny-inscription {
+    left: 35%;
+  }
+  :host([data-new-year="2027"]) .hero-intro {
+    width: 42%;
+  }
+}
+@media (min-width: 661px) and (max-width: 860px) {
+  .ny-stage {
+    left: 39%;
+    right: 0;
+    bottom: 104px;
+    mask-image:
+      linear-gradient(
+        90deg,
+        transparent,
+        #000 23%,
+        #000 96%,
+        transparent);
+  }
+  :host([data-new-year="2027"]) .ny-stage .ny-art {
+    background-size: cover;
+    background-position: center;
+  }
+  :host([data-new-year="2027"]) .hero-intro {
+    width: 48%;
+  }
+  :host([data-new-year="2027"]) .ny-inscription strong {
+    font-size: 13cqw;
+  }
+}
+@media (max-width: 660px) {
+  .ny-stage {
+    inset: 0 0 auto;
+    height: 178px;
+    mask-image:
+      linear-gradient(
+        180deg,
+        black 60%,
+        #0007 78%,
+        transparent 100%);
+  }
+  :host([data-new-year="2027"]) .ny-inscription {
+    left: 29%;
+    top: 42%;
+  }
+  :host([data-new-year="2027"]) .ny-stage .ny-art {
+    background-size: 100% 111%;
+    background-position: 50% 12%;
+  }
+  :host([data-new-year="2027"]) .ny-inscription strong {
+    font-size: min(17.6cqw, 76px);
+  }
+  :host([data-new-year="2027"]) .ny-inscription span {
+    font-size: min(2.2cqw, 11px);
+    letter-spacing: .22em;
+  }
+  :host([data-new-year="2027"]) .ny-inscription small {
+    font-size: min(2.9cqw, 14px);
+  }
+}
+:host([data-new-year="2027"]) .nm-filters {
+  background: var(--ny-bg);
+}
+@media (min-width: 1191px) {
+  :host([data-new-year="2027"]) .ny-inscription {
+    left: 39%;
+  }
+}
+@media (min-width: 476px) and (max-width: 660px) {
+  :host([data-new-year="2027"]) .ny-stage .ny-art {
+    background-size: 90% auto;
+    background-position: center 25%;
+    mask-image:
+      linear-gradient(
+        90deg,
+        transparent 5%,
+        #000 25%,
+        #000 84%,
+        transparent 95%);
+  }
+}
