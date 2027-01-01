@@ -4402,7 +4402,7 @@
       view.periodLabel === new Date(time + 9 * 3_600_000).toISOString().slice(0, 10);
   }
 
-  async function readDailyUserSnapshot(query) {
+  async function readDailyUserSnapshot(query, retry) {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8_000);
     async function read(path) {
@@ -4416,7 +4416,9 @@
     }
     try {
       const decoder = new TextDecoder();
-      const pointer = JSON.parse(decoder.decode(await read(`main/presence/notmeter-daily-users-latest.json?${query}`)));
+      // The CDN can reuse a stale branch response across different query strings.
+      const branch = retry ? "refs/heads/main" : "main";
+      const pointer = JSON.parse(decoder.decode(await read(`${branch}/presence/notmeter-daily-users-latest.json?${query}`)));
       const time = Date.parse(pointer?.generatedAt);
       if (pointer?.schema !== "notmeter-daily-users-pointer-v1" || pointer.version !== 1 ||
           typeof pointer.revision !== "string" || !/^[0-9a-f]{40}$/.test(pointer.revision) ||
@@ -4449,7 +4451,7 @@
     const slot = Math.floor(now / DAILY_USER_INTERVAL_MS);
     const retry = slot === dailySnapshot.slot ? `&retry=${Math.floor(now / DAILY_USER_RECHECK_MS)}` : "";
     dailySnapshot.slot = slot;
-    dailySnapshot.pending = readDailyUserSnapshot(`slot=${slot}${retry}`).catch(() => 0).then(time => {
+    dailySnapshot.pending = readDailyUserSnapshot(`slot=${slot}${retry}`, !!retry).catch(() => 0).then(time => {
       dailySnapshot.pending = null;
       dailySnapshot.current = time >= slot * DAILY_USER_INTERVAL_MS;
       const next = (slot + 1) * DAILY_USER_INTERVAL_MS + DAILY_USER_RECHECK_MS;
