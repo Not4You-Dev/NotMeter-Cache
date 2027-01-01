@@ -165,6 +165,8 @@
   const FIELD_BOSS_CACHE_RESUME_THROTTLE_MS = 2 * 60 * 1000;
   const FIELD_BOSS_TARGET_HOLD_THRESHOLD_MS = 10 * 60 * 1000;
   const DAILY_USER_KEY = "__notmeter_daily_active_users__";
+  const DAILY_USER_INTERVAL_MS = 30 * 60_000;
+  const DAILY_USER_RECHECK_MS = 60_000;
   const STANDARD_CP_TIER_LIMIT = 100;
   const WEB_UNDER_800_CP_TIER = 99;
   const PRESET_CP_TIER_MINIMUM = 800_000;
@@ -1794,6 +1796,7 @@
   const elements = {};
   let dailyUserView = null;
   let dailyUserSource = "", dailyUserLoad = null, rankingCacheRead = null;
+  const dailySnapshot = { slot: -1, pending: null, current: false, nextAt: 0, timer: 0 };
   let downloadModalReturnFocus = null;
   let advertisementHistoryActive = false;
   let pageNavigation = 0;
@@ -1869,11 +1872,9 @@
       }
     });
     // Select the page before choosing Global or KR/TW cache inputs.
-    if (["ranking", "classTop10", "classPerformance"].includes(state.surfaceMode)) {
-      void loadCache();
-    } else {
-      void fetchDailyUsers().catch(error => console.warn("daily user count unavailable", error));
-    }
+    const rankingPage = ["ranking", "classTop10", "classPerformance"].includes(state.surfaceMode);
+    if (rankingPage) void loadCache();
+    void fetchDailyUsers(false, rankingPage).catch(error => console.warn("daily user count unavailable", error));
     window.setInterval(updateCacheAge, 60_000);
     scheduleRankingCacheSync();
     window.setInterval(() => {
@@ -1883,15 +1884,18 @@
     }, FIELD_BOSS_CACHE_SYNC_INTERVAL_MS);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
+        void syncDailyUserSnapshot();
         void syncLatestCache();
         void syncLatestFieldBossCache();
       }
     });
     window.addEventListener("pageshow", event => {
+      void syncDailyUserSnapshot();
       void syncLatestCache(Boolean(event.persisted));
       void syncLatestFieldBossCache();
     });
     window.addEventListener("online", () => {
+      void syncDailyUserSnapshot();
       void syncLatestCache(true);
       void syncLatestFieldBossCache(true);
     });
@@ -4390,7 +4394,76 @@
     return request.load;
   }
 
-  async function fetchDailyUsers(force = false) {
+  function validDailyUserView(view) {
+    const time = rankingCacheGeneration(view);
+    return view?.dungeonKey === DAILY_USER_KEY && Number.isSafeInteger(view.recordCount) &&
+      view.recordCount >= 0 && view.recordCount <= 2147483647 &&
+      Number.isFinite(time) && time <= Date.now() &&
+      view.periodLabel === new Date(time + 9 * 3_600_000).toISOString().slice(0, 10);
+  }
+
+  async function readDailyUserSnapshot(query) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    async function read(path) {
+      const response = await fetch(`${GITHUB_RANKING_REPOSITORY_ROOT}/${path}`, { signal: controller.signal });
+      if (!response.ok || Number(response.headers.get("content-length")) > 4096) {
+        throw new Error("Daily user snapshot unavailable");
+      }
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength > 4096) throw new Error("Invalid daily user snapshot size");
+      return bytes;
+    }
+    try {
+      const decoder = new TextDecoder();
+      const pointer = JSON.parse(decoder.decode(await read(`main/presence/notmeter-daily-users-latest.json?${query}`)));
+      const time = Date.parse(pointer?.generatedAt);
+      if (pointer?.schema !== "notmeter-daily-users-pointer-v1" || pointer.version !== 1 ||
+          typeof pointer.revision !== "string" || !/^[0-9a-f]{40}$/.test(pointer.revision) ||
+          typeof pointer.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(pointer.sha256) ||
+          typeof pointer.generatedAt !== "string" || !Number.isFinite(time) ||
+          time > Date.now() || Date.now() - time > CACHE_MAX_VISIBLE_AGE_MS) return 0;
+      if (time <= rankingCacheGeneration(dailyUserView)) return time;
+      const bytes = await read(`${pointer.revision}/presence/notmeter-daily-users.json`);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const hash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+      if (hash !== pointer.sha256) return 0;
+      const data = JSON.parse(decoder.decode(bytes));
+      const view = data?.views?.[0];
+      if (data?.schema !== "notmeter-daily-users-v1" || data.version !== 1 || data.generatedAt !== pointer.generatedAt ||
+          !Array.isArray(data.views) || data.views.length !== 1 || view?.generatedAt !== data.generatedAt ||
+          !validDailyUserView(view)) return 0;
+      updateDailyUsers(data);
+      return time;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  function syncDailyUserSnapshot() {
+    if (document.hidden || !globalThis.crypto?.subtle) return false;
+    if (dailySnapshot.pending) return dailySnapshot.pending;
+    const now = Date.now();
+    if (now < dailySnapshot.nextAt) return dailySnapshot.current;
+    window.clearTimeout(dailySnapshot.timer);
+    const slot = Math.floor(now / DAILY_USER_INTERVAL_MS);
+    const retry = slot === dailySnapshot.slot ? `&retry=${Math.floor(now / DAILY_USER_RECHECK_MS)}` : "";
+    dailySnapshot.slot = slot;
+    dailySnapshot.pending = readDailyUserSnapshot(`slot=${slot}${retry}`).catch(() => 0).then(time => {
+      dailySnapshot.pending = null;
+      dailySnapshot.current = time >= slot * DAILY_USER_INTERVAL_MS;
+      const next = (slot + 1) * DAILY_USER_INTERVAL_MS + DAILY_USER_RECHECK_MS;
+      const retryDelay = now - slot * DAILY_USER_INTERVAL_MS < 5 * DAILY_USER_RECHECK_MS
+        ? DAILY_USER_RECHECK_MS : 5 * DAILY_USER_RECHECK_MS;
+      dailySnapshot.nextAt = dailySnapshot.current ? next : Math.min(next, now + retryDelay);
+      dailySnapshot.timer = window.setTimeout(syncDailyUserSnapshot, dailySnapshot.nextAt - Date.now());
+      return dailySnapshot.current;
+    });
+    return dailySnapshot.pending;
+  }
+
+  async function fetchDailyUsers(force = false, snapshotOnly = false) {
+    if (await syncDailyUserSnapshot() || snapshotOnly) return;
     await refreshGitHubRankingRevision(force);
     const source = githubRankingPagesRoot || CACHE_URLS.join("|");
     if (!force && source === dailyUserSource) return;
@@ -10667,7 +10740,8 @@
 
   function updateDailyUsers(data = state.data) {
     const next = data?.views?.find(item => item.dungeonKey === DAILY_USER_KEY);
-    if (next && shouldApplyRankingCache(next, dailyUserView)) {
+    if (validDailyUserView(next) && shouldApplyRankingCache(next, dailyUserView) &&
+        (next.periodLabel !== dailyUserView?.periodLabel || next.recordCount >= dailyUserView.recordCount)) {
       dailyUserView = next;
     }
     const view = dailyUserView;
