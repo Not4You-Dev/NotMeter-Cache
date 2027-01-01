@@ -6998,7 +6998,8 @@
       `classPerformanceScopeStatus${scope}`);
     const snapshot = state.data?.[`classPerformance${scope}K`];
     const basis = snapshot?.rankingBasis?.split(";");
-    const matchesScope = basis?.includes(`cp_min_${scope}k_no_max`) && basis.includes("exclude_archived_kr_tw_v1");
+    const matchesScope = basis?.includes(`cp_min_${scope}k_no_max`) && basis.includes("exclude_archived_kr_tw_v1") &&
+      basis.includes("hard_or_max_stage");
     return {
       snapshot: matchesScope ? snapshot : undefined,
       summaryKey: `classPerformanceScopeSummary${scope}`,

@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const keys = ["title", "kicker", "description", "selection", "party", "dedupe", "comparison", "formula", "gate", "combine", "notice", "summary", "pending", "empty"];
+  const keys = ["title", "kicker", "description", "selection", "party", "dedupe", "comparison", "formula", "gate", "combine", "notice", "summary", "empty"];
   const translations = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
     "ko": [
       "Global 직업 DPS 통계",
@@ -15,7 +15,6 @@
       "보스별 점수를 같은 비중으로 합쳐 특정 보스에 기록이 몰리는 영향을 줄입니다. 자료가 부족하면 순위를 매기지 않습니다.",
       "TOP20 여부와 관계없이 통계에 필요한 수치만 모읍니다. 이번 주만 사용하며 글로벌 주간 초기화에 맞춰 새로 집계합니다. 수집된 기록의 비교이지 모든 플레이어를 대표하는 결과는 아닙니다.",
       "{period} · 200K+ · {jobs}개 직업 · {contents}개 보스",
-      "200K 이상 글로벌 직업 성능 통계가 게시되기를 기다리는 중입니다.",
       "아직 비교 조건을 충족한 글로벌 직업 기록이 충분하지 않습니다."
     ],
     "en": [
@@ -31,7 +30,6 @@
       "Boss scores receive equal weight so heavily played bosses do not dominate. Insufficient evidence is not ranked.",
       "Collects only the values needed for statistics, including records outside the TOP20. Uses the current week and resets with the Global weekly schedule. This is a comparison of collected records, not all players.",
       "{period} · 200K+ · {jobs} classes · {contents} bosses",
-      "Waiting for Global class statistics at 200K CP or above to be published.",
       "Not enough Global class records meet the comparison requirements yet."
     ],
     "zh-TW": [
@@ -47,7 +45,6 @@
       "各首領採相同權重，避免紀錄集中特定首領。資料不足時不排名。",
       "TOP20 以外也只累積統計必要數值。僅使用本週紀錄，依 Global 每週重置時間重新統計。結果不代表所有玩家。",
       "{period} · 200K+ · {jobs} 個職業 · {contents} 位首領",
-      "等待公布 CP 200K 以上的 Global 職業統計。",
       "符合比較條件的 Global 職業紀錄尚不足。"
     ],
     "ja-JP": [
@@ -63,7 +60,6 @@
       "各ボスを同じ重みで合算し、特定ボスへの偏りを抑えます。資料不足の場合は順位を付けません。",
       "TOP20以外も統計に必要な数値だけ集計します。今週のみ対象とし、Globalの週間リセットに合わせて更新します。全プレイヤーを代表する結果ではありません。",
       "{period} · 200K+ · {jobs}クラス · {contents}ボス",
-      "CP 200K以上のGlobalクラス統計の公開を待っています。",
       "比較条件を満たすGlobalの記録がまだ不足しています。"
     ],
     "de-DE": [
@@ -79,7 +75,6 @@
       "Bosse werden gleich gewichtet. Bei unzureichenden Daten wird kein Rang vergeben.",
       "Auch außerhalb der TOP20 werden nur notwendige Statistikwerte gesammelt. Nur die laufende Woche zählt; Zurücksetzung nach dem Global-Wochenplan. Keine Repräsentation aller Spieler.",
       "{period} · 200K+ · {jobs} Klassen · {contents} Bosse",
-      "Warte auf Global-Klassenstatistik ab 200K CP.",
       "Noch nicht genügend vergleichbare Global-Klassendaten."
     ],
     "fr-FR": [
@@ -95,7 +90,6 @@
       "Chaque boss a le même poids. Les données insuffisantes ne reçoivent pas de rang.",
       "Seules les valeurs utiles aux statistiques sont conservées, même hors TOP20. Semaine en cours uniquement, remise à zéro selon le calendrier Global. Ne représente pas tous les joueurs.",
       "{period} · 200K+ · {jobs} classes · {contents} boss",
-      "En attente des statistiques Global dès 200K CP.",
       "Pas encore assez de résultats Global comparables."
     ],
     "es-ES": [
@@ -111,7 +105,6 @@
       "Cada jefe tiene el mismo peso. Los datos insuficientes no reciben puesto.",
       "Solo se guardan valores necesarios para estadísticas, incluso fuera del TOP20. Se usa la semana actual y el reinicio semanal Global. No representa a todos los jugadores.",
       "{period} · 200K+ · {jobs} clases · {contents} jefes",
-      "Esperando estadísticas Global desde 200K CP.",
       "Aún no hay suficientes registros Global comparables."
     ],
     "pt-BR": [
@@ -127,7 +120,6 @@
       "Cada chefe tem o mesmo peso. Dados insuficientes não recebem posição.",
       "Somente valores necessários às estatísticas são guardados, inclusive fora do TOP20. Apenas a semana atual, com reinício no horário semanal Global. Não representa todos os jogadores.",
       "{period} · 200K+ · {jobs} classes · {contents} chefes",
-      "Aguardando estatísticas Global a partir de 200K CP.",
       "Ainda não há registros Global comparáveis suficientes."
     ],
     "ru-RU": [
@@ -143,10 +135,22 @@
       "Все боссы имеют равный вес. При недостаточных данных место не присваивается.",
       "Даже вне ТОП20 собираются только нужные числовые показатели. Учитывается текущая неделя со сбросом по расписанию Global. Это не статистика всех игроков.",
       "{period} · 200K+ · классов: {jobs} · боссов: {contents}",
-      "Ожидается статистика Global от 200K CP.",
       "Пока недостаточно сравнимых записей Global."
     ]
   });
+  const pending = {
+    ko: "어려움·최고 단계의 집계 결과를 기다리고 있습니다.",
+    en: "Waiting for results from Hard mode or the highest stage.",
+    "zh-TW": "正在等待困難模式或最高階段的統計結果。",
+    "ja-JP": "「難しい」または最高段階の集計結果を待っています。",
+    "de-DE": "Ergebnisse für „Schwer“ oder die höchste Stufe stehen noch aus.",
+    "fr-FR": "En attente des résultats du mode Difficile ou du niveau maximal.",
+    "es-ES": "Esperando resultados del modo Difícil o de la fase máxima.",
+    "pt-BR": "Aguardando resultados do modo Difícil ou da etapa máxima.",
+    "ru-RU": "Ждём результаты на сложности «Сложный» или на высшем этапе.",
+    th: "กำลังรอผลสรุปของระดับยากหรือขั้นสูงสุด",
+    vi: "Đang chờ kết quả ở mức Khó hoặc tầng cao nhất.",
+  };
   const copy = Object.fromEntries(Object.entries(translations).map(([locale, values]) => [locale, Object.fromEntries(keys.map((key, i) => [key, values[i]]))]));
   const extra = (globalThis.NotMeterI18n?.withVietnamese || (copy => copy))({
     ko: ["{jobs}이 없는 파티로 비교 중입니다.", "집계를 도입한 첫 주에는 도입 이후 수집된 기록만 반영됩니다. 이전 TOP20 기록만으로 누락된 통계를 채우지 않습니다."],
@@ -160,6 +164,7 @@
     "ru-RU": ["Сравниваются группы без {jobs}.", "В первую неделю учитываются только записи, собранные после внедрения метода. Пропущенная история не заполняется только данными ТОП20."],
   });
   for (const [language, values] of Object.entries(extra)) {
+    copy[language].pending = `CP 200K+ · ${pending[language] || pending.en}`;
     copy[language].classPerformanceGlobalCompositionExcluded = values[0];
     copy[language].classPerformancePartialWeek = values[1];
   }
@@ -221,19 +226,6 @@
       };
     }
   }
-  const domesticPending = {
-    ko: "선택한 CP 기준의 직업 DPS 비교 자료를 기다리고 있습니다.",
-    en: "Waiting for comparison data for the selected CP threshold.",
-    "zh-TW": "正在等待所選 CP 門檻的職業 DPS 比較資料。",
-    "ja-JP": "選択したCP基準のクラスDPS比較データを待っています。",
-    "de-DE": "Vergleichsdaten für die gewählte CP-Schwelle stehen noch aus.",
-    "fr-FR": "Les données de comparaison pour le seuil de CP sélectionné ne sont pas encore disponibles.",
-    "es-ES": "Aún no hay datos de comparación para el umbral de CP seleccionado.",
-    "pt-BR": "Aguardando os dados de comparação para o limite de CP selecionado.",
-    "ru-RU": "Ожидаются данные сравнения для выбранного порога БС.",
-    th: "กำลังรอข้อมูลเปรียบเทียบสำหรับเกณฑ์ CP ที่เลือก",
-    vi: "Đang chờ dữ liệu so sánh cho ngưỡng CP đã chọn.",
-  };
   const comparisonCopy = {
     ko: ["참고", "집계 보스의 75% 이상에서 비교된 직업에 순위를 매깁니다. 그보다 적으면 관측된 보스의 점수만 참고로 표시합니다.", "직업 표본이 5명 미만인 CP 구간은 각 캐릭터의 DPS를 같은 보스·같은 10K CP 구간의 기준값으로 보정합니다. 같은 보스에서 이렇게 모인 고유 캐릭터가 10명 이상이면 반영합니다."],
     en: ["Limited coverage", "Classes covering at least 75% of eligible bosses receive a rank. With lower coverage, the score describes only the observed bosses.", "In CP bands with fewer than five characters of a class, each DPS value is normalized against the same boss and 10K CP band. These observations count when at least ten distinct characters of the class qualify for that boss."],
@@ -252,7 +244,7 @@
     if (key === "classPerformancePartial") return detail[0];
     if (key === "classPerformanceCoveragePolicy") return detail[1];
     if (key === "classPerformanceSparsePool") return detail[2];
-    if (service !== "Global" && key === "classPerformancePending") return domesticPending[language] || domesticPending.en;
+    if (service !== "Global" && key === "classPerformancePending") return pending[language] || pending.en;
     if (service !== "Global") return undefined;
     const message = (copy[language] || copy.en)[overrides[key] || key];
     return scope === 300 ? message?.replaceAll("200K", "300K") : message;
@@ -266,7 +258,7 @@
     const result = scope === 300 ? data?.classPerformance300K : data?.classPerformance;
     return window && now / 1000 >= window.weekStart && now / 1000 < window.weekEnd &&
       result?.rankingBasis?.startsWith(`global_current_week_lightweight_second_best_of_top3;cp_min_${scope}k_no_max;`) &&
-      Array.isArray(result.rows) ? result : undefined;
+      result.rankingBasis.split(";").includes("hard_or_max_stage") && Array.isArray(result.rows) ? result : undefined;
   }
   globalThis.NotMeterClassPerformance = { sync, text, snapshot, coverage, defaultService, copy, get service() { return service; } };
 })();
