@@ -463,9 +463,11 @@
   .t20-mixleg button, .t20-mixleg button span { font-size: 12px; gap: 5px; }
 }
 
+.nm-wrap.nm-calculator-guide { padding-bottom: 0; }
+
 @media (max-width: 724px) {
   .nm-stage, .nm-main { --pad: 13px; }
-  .nm-ranking.nm-wrap { padding-inline: 12px; }
+  .nm-ranking.nm-wrap, .nm-calculator-guide.nm-wrap { padding-inline: 12px; }
   .nm-stage { margin: 2px 0 12px; }
   .nm-stage .nm-bosses:not([hidden]) { min-height: 46px; padding-inline: 0; scrollbar-width: none; }
   .nm-stage .boss { min-height: 45px; font-size: 13px; gap: 5px; padding-inline: 9px; }

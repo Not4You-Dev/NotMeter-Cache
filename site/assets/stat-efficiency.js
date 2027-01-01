@@ -326,6 +326,7 @@
     lastResult = null;
     applyLocale();
     scheduleCalculation(0);
+    window.dispatchEvent(new Event("notmeter-stat-region-change"));
   }
 
   function setupNumericFields() {
@@ -679,76 +680,9 @@
   setField("bossHardHitResistancePercent", resistanceByRegion[region]);
   setupNumericFields();
   applyLocale();
-  function syncSharedHelp() {
-    const shell = document.getElementById("homepage-redesign")?.shadowRoot;
-    const footer = shell?.querySelector(".nm-footer");
-    if (!footer) return;
-    let holder = shell.querySelector(".se3-shared-help");
-    if (surface.hidden) {
-      if (holder) holder.hidden = true;
-      return;
-    }
-    if (!holder) {
-      holder = document.createElement("div");
-      holder.className = "nm-wrap se3-shared-help";
-      holder.style.paddingBottom = "0";
-      footer.before(holder);
-    }
-    holder.hidden = false;
-    if (holder.dataset.locale === locale) return;
-    holder.dataset.locale = locale;
-
-    const escape = value => String(value || "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    })[char]);
-    const label = (ko, en) => escape(locale === "ko" ? ko : (globalThis.NotMeterI18n?.text(en, locale) || en));
-    const guide = document.getElementById("ranker-dungeon-guide");
-    const from = key => escape(document.querySelector(`[data-i18n="${key}"]`)?.textContent.trim());
-    const faq = ["Use", "Save", "Others", "Retention"].map(key => [
-      from("rankerDungeonGuide" + key + "Title"), from("rankerDungeonGuide" + key + "Body"),
-    ]);
-    faq.push([from("rankerPreviewCombinedTitle"), from("rankerPreviewCombinedBody")],
-      [label("CP가 올라 구간이 바뀌면?", "What if my CP bracket changes?"), from("rankerDungeonGuideMarkerBody")]);
-    const tiers = [
-      ["gold", label("움직이는 금색 다이아몬드", "Animated gold diamond"), label("닉네임 효과 자격 포함", "Includes nickname effect eligibility")],
-      ["sky", label("하늘색 테두리", "Sky-blue frame"), label("정지 테두리", "Static frame")],
-      ["purple", label("보라색 테두리", "Purple frame"), label("정지 테두리", "Static frame")],
-    ];
-    const rules = [
-      ["200K", from("rankingEntrySpreadTitle"), from("rankingEntrySpread")],
-      [label("5인", "5 players"), label("처치 확인", "Confirmed kill"), from("rankingEntryNote")],
-      [":00 :30", label("집계 주기", "Aggregation schedule"), label("통계 집계는 매시 정각과 30분에 시작합니다.", "Aggregation starts on the hour and half hour.")],
-      ["TOP 20", label("상세 보관", "Combat details"), label("TOP 20만 전투 상세를 보관합니다. 나머지 기록도 상위 10%·25% 기준선 계산에는 포함됩니다.", "Combat details are retained for the top 20. Other records contribute to the top 10% and 25% benchmarks.")],
-    ];
-    holder.innerHTML = `<div class="help"><section class="nm-guide">
-      <div class="g-top"><div class="g-intro">
-        <span class="eyebrow">${label("랭커 마크 · 닉네임 효과", "Ranker marks · Nickname effects")}</span>
-        <h2>${label("주간 순위가", "Weekly ranks")}<br>${label("미터기 위에 표시됩니다", "appear in the meter")}</h2>
-        <p>${label("CP 800K 이상, 현재 25K 구간(2M 이상은 단일 구간)에서 주간 DPS·nDPS 중 더 높은 순위로 판정합니다. 전체 기간 순위는 혜택에 포함되지 않으며, 유효한 쿠폰 혜택은 별도로 유지됩니다.", "The better weekly DPS or nDPS rank in the current 25K CP bracket counts from 800K CP. At 2M CP or above, there is one bracket. Valid coupon benefits apply independently.")}</p>
-      </div><div class="g-tiers">${Array.from(guide.querySelectorAll(".ranker-preview-grid figure")).map((item, index) => {
-        const [color, title, desc] = tiers[index];
-        return `<div class="g-tier ${color}"><img src="${escape(item.querySelector("img").getAttribute("src"))}" alt="" width="96" height="96" loading="lazy"><span class="g-k mono">${from(item.dataset.previewTitle)}</span><b>${title}</b><small>${desc}</small></div>`;
-      }).join("")}</div></div>
-      <div class="g-bottom"><div class="g-faq"><h4>${label("자주 묻는 질문", "Frequently asked questions")}</h4>
-        ${faq.map(([q, a]) => `<div class="fq"><button type="button" data-action="faq" aria-expanded="false"><span>${q}</span><span class="el-plus sm"></span></button><div class="fq-a"><div><p>${a}</p></div></div></div>`).join("")}
-      </div><div class="g-dgs"><h4>${from("rankerDungeonGuideDungeonTitle")}</h4>
-        <ul>${Array.from(guide.querySelectorAll(".ranker-dungeon-item")).slice(0, 7).map(item => {
-          const name = item.querySelector("strong").textContent.trim().replace(/\s*[（(][^）)]+[）)]$/, "");
-          const bosses = item.querySelector("p").textContent.trim();
-          return `<li><b>${escape(name)}</b><span>${escape(bosses)}</span>${item.dataset.rankingBasis === "combat-time" ? `<em>${label("빠른 전투 시간 순", "Shortest combat time")}</em>` : ""}</li>`;
-        }).join("")}</ul><p class="g-ex">${from("rankerGuideFrozenExcluded")} ${from("rankerDungeonGuideDummy")}</p>
-      </div></div></section>
-      <section class="nm-elig"><button class="el-toggle" type="button" data-action="eligibility" aria-expanded="false"><span>
-        <b>${label("내 기록이 보이지 않나요?", "Can't find your record?")}</b><small>${label("랭킹 집계 조건 4가지를 확인하세요", "Check the four ranking eligibility rules")}</small></span><span class="el-plus"></span></button>
-        <div class="el-body"><div><div class="el-grid">${rules.map(([number,title,desc]) => `<div class="el-card"><span class="el-n mono">${number}</span><b>${title}</b><p>${desc}</p></div>`).join("")}</div>
-          <p class="el-foot">${from("rankerDungeonGuidePeriod")}</p></div></div>
-      </section></div>`;
-  }
-
-  document.addEventListener("DOMContentLoaded", syncSharedHelp, { once: true });
-  document.addEventListener("notmeter:surface", () => window.requestAnimationFrame(syncSharedHelp));
 
   window.NotMeterStatEfficiency = {
+    get service() { return region === "GLOBAL" ? "Global" : "KR/TW"; },
     activate() { applyLocale(); scheduleCalculation(0); },
     setLocale(value) { locale = globalThis.NotMeterI18n?.normalize(value) || (value === "en" || value === "zh-TW" ? value : "ko"); applyLocale(); },
   };

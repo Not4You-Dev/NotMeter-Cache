@@ -271,7 +271,8 @@
   const currentLink = route => sameNav(route) ? ' aria-current="page"' : "";
   const hasRankingScope = () => ["ranking", "classPerformance", "classTop10"].includes(surface);
   const rankingService = () => surface === "classPerformance" ? globalThis.NotMeterClassPerformance?.service :
-    surface === "classTop10" ? globalThis.NotMeterClassTop10?.service : globalThis.NotMeterGlobalRanking?.state.service;
+    surface === "classTop10" ? globalThis.NotMeterClassTop10?.service :
+    surface === "statEfficiency" ? globalThis.NotMeterStatEfficiency?.service : globalThis.NotMeterGlobalRanking?.state.service;
   const extraLinks = () => [
     ["navigation-guide-button", "./tutorial.html", label("사용 가이드", "User guide")],
     ["notmeter-discord", "https://discord.com/invite/DuAuuhdrwy", "NotMeter Discord"],
@@ -298,7 +299,7 @@
     <link rel="stylesheet" href="./assets/homepage-reference.css?v=20261229-download-tower">
     <link rel="stylesheet" href="./assets/ranking-streams.css?v=20261222-stream-hover">
     ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-panorama.css?v=20261229-header-locales">'}
-    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20261229-leader-crest">'}
+    ${standalone ? "" : '<link rel="stylesheet" href="./assets/ranking-board.css?v=20270101-calc-guide">'}
     <div class="nm-app">
       <div class="nm-ambient"></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -380,6 +381,7 @@
         <slot name="sponsor"></slot>
       </main>
       <slot name="service"></slot>
+      <div class="nm-wrap nm-calculator-guide" hidden></div>
       <div class="nm-wrap nm-footer"><footer class="ft"></footer></div>
       <nav class="mtabs"></nav>
       <dialog class="dl-overlay" aria-label="NotMeter"></dialog>
@@ -1684,7 +1686,7 @@
 
   function globalGuideCopy() {
     const copy = globalThis.NotMeterGlobalCpNotice?.copy;
-    return hasRankingScope() && rankingService() === "Global" && copy ? copy[locale] || copy.en : null;
+    return (hasRankingScope() || surface === "statEfficiency") && rankingService() === "Global" && copy ? copy[locale] || copy.en : null;
   }
 
   const previewMotion = matchMedia("(prefers-reduced-motion: no-preference)");
@@ -1699,7 +1701,7 @@
   function syncRankerPreview() {
     if (!rankerPreview) return;
     const animate = previewVisible && !document.hidden && previewMotion.matches &&
-      ["class", "empty", "error"].includes(snapshot?.name);
+      (surface === "statEfficiency" || ["class", "empty", "error"].includes(snapshot?.name));
     const next = animate ? rankerPreview.dataset.motion : rankerPreview.dataset.still;
     if (rankerPreview.getAttribute("src") !== next) rankerPreview.setAttribute("src", next);
   }
@@ -2528,6 +2530,15 @@
       chromeSignature = signature;
       renderHeader();
       renderFooter();
+      const calculatorGuide = $(".nm-calculator-guide");
+      calculatorGuide.hidden = surface !== "statEfficiency";
+      if (!calculatorGuide.hidden) {
+        calculatorGuide.append($(".help"));
+        renderHelp();
+      } else if (active && calculatorGuide.firstElementChild) {
+        $(".stream-notice").before($(".help"));
+        if (snapshot) renderHelp();
+      }
     }
   }
 
@@ -3096,6 +3107,9 @@
     renderScope();
   });
   document.addEventListener("notmeter:surface", event => renderSurface(event.detail.surface, event.detail.locale));
+  window.addEventListener("notmeter-stat-region-change", () => {
+    if (surface === "statEfficiency") renderSurface(surface, locale);
+  });
   window.addEventListener("notmeter-performance-service-change", () => {
     if (surface === "classPerformance") renderSurface(surface, locale);
   });

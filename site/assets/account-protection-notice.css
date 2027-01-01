@@ -122,72 +122,201 @@ p {
   color: var(--fg-2);
   line-height: 1.1;
 }
-.np-trigger {
-  min-width: 0;
-  font-weight: 650;
-  transition: background .15s, color .15s;
-  letter-spacing: -.02em;
-}
-.np-trigger:active:enabled {
-  transform: none;
-}
-.np-trigger:focus-visible {
-  outline-offset: -2px;
-}
 .np-topline {
-  background: var(--panel);
-  border-bottom: 1px solid var(--line-2);
+  --rose: oklch(.74 .13 28);
+  --flag: color-mix(in srgb, var(--rose) 94%, var(--fg));
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  isolation: isolate;
+  position: relative;
+  overflow: clip;
+  background: color-mix(in srgb, var(--rose) 7%, var(--panel));
+  border-bottom: 1px solid color-mix(in srgb, var(--rose) 22%, var(--bg));
+  box-shadow: inset 0 1px color-mix(in srgb, var(--rose) 13%, transparent);
 }
-.np-topline > div {
+.np-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
   max-width: 1284px;
   width: 89.2%;
   margin: auto;
 }
-.np-topline .np-trigger {
-  gap: 12px;
+.np-trigger {
+  min-width: 0;
+  flex: 1;
   min-height: 44px;
+  justify-content: flex-start;
+  gap: 28px;
+  font-size: 15px;
+  letter-spacing: -.025em;
+  font-weight: 680;
+  line-height: 1.35;
   text-align: left;
 }
-.np-topline .np-trigger b {
+.np-trigger:active:enabled {
+  transform: none;
+}
+.np-topline button:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: -3px;
+}
+.np-flag {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--accent);
-  font-size: 13px;
-  white-space: nowrap;
-  font-weight: 720;
-}
-.np-topline .np-trigger > span {
-  padding-left: 12px;
-  border-left: 1px solid var(--line-2);
-  line-height: 1.15;
-}
-.np-topline svg:last-child {
-  color: var(--fg-2);
-}
-.np-topline b svg:last-child {
-  color: var(--accent);
-}
-.np-topline .np-trigger:hover > span {
-  color: var(--sky);
-}
-.np-skip {
-  color: var(--fg-2);
-  width: 40px;
-  height: 40px;
+  position: relative;
+  isolation: isolate;
+  background: var(--flag);
+  color: var(--bg);
+  height: 44px;
   flex: none;
-  border-radius: 8px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 810;
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.np-skip:hover {
-  color: var(--fg);
-  background: var(--line);
+.np-flag::before,
+.np-flag::after {
+  content: "";
+  position: absolute;
+  transform: skewX(-18deg);
+}
+.np-flag::before {
+  inset: 0 -10px 0 -100vw;
+  z-index: -1;
+  background: var(--flag);
+}
+.np-flag::after {
+  inset: 0 -16px 0 auto;
+  width: 3px;
+  background: var(--rose);
+  opacity: .58;
+}
+.np-flag svg {
+  width: 24px;
+  height: 22px;
+  overflow: visible;
+}
+.np-words {
+  position: relative;
+  line-height: 1.4;
+}
+.np-words em {
+  font-style: normal;
+  color: var(--rose);
+  font-weight: 770;
+  display: inline-block;
 }
 .np-short-words {
   display: none;
+}
+.np-details {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  color: var(--rose);
+  font-size: 13px;
+  font-weight: 660;
+  margin-left: auto;
+}
+.np-details svg {
+  transition: transform .15s var(--ease);
+}
+.np-skip {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--fg-2);
+}
+.np-skip:hover {
+  background: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .np-trigger:hover .np-details svg {
+    transform: translateX(3px);
+  }
+  .np-topline:has(.np-trigger:hover)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--rose) 5%, transparent);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+.np-horn {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.np-signal {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.np-signal i {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 52%;
+  background: linear-gradient(110deg, transparent 25%, color-mix(in srgb, var(--rose) 13%, transparent) 67%,
+    transparent 67.4%, transparent 69%, color-mix(in srgb, var(--rose) 14%, transparent) 69%, transparent 86%);
+  opacity: .45;
+}
+.np-signal i + i {
+  transform: translateX(-18px);
+  opacity: .18;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .np-horn {
+    animation: np-horn .65s var(--ease) both;
+  }
+  .np-wave {
+    animation: np-call .45s ease-out 2 both;
+  }
+  .np-wave + .np-wave {
+    animation-delay: 90ms;
+  }
+  .np-signal i:first-child {
+    animation: np-echo .9s var(--ease);
+  }
+  .np-signal::before,
+  .np-signal::after {
+    content: "";
+    position: absolute;
+    inset: 0 27% 0 auto;
+    width: 6px;
+    background: var(--rose);
+    opacity: 0;
+    animation: np-sweep .69s .1s cubic-bezier(.28, .61, .36, 1);
+  }
+  .np-signal::after {
+    width: 2px;
+    margin-right: -6px;
+    animation-delay: .24s;
+  }
+}
+@keyframes np-horn {
+  0%, 100% { transform: none; }
+  24% { transform: rotate(-12deg); }
+  45% { transform: rotate(7deg); }
+  72% { transform: rotate(-4deg); }
+}
+@keyframes np-call {
+  0% { opacity: .05; transform: translateX(-2px); }
+  75%, 100% { opacity: 1; transform: none; }
+}
+@keyframes np-echo {
+  0% { opacity: .1; transform: translateX(-10%); }
+  55% { opacity: 1; }
+  100% { opacity: .45; transform: none; }
+}
+@keyframes np-sweep {
+  0% { opacity: 0; transform: skewX(-18deg) translateX(-9vw); }
+  32% { opacity: .67; }
+  100% { opacity: 0; transform: skewX(-18deg) translateX(9vw); }
 }
 .np-modal {
   --inset:28px;
@@ -394,10 +523,7 @@ p {
 :host(:not(:lang(ko))) .np-keep span {
   flex: 1 1 160px;
 }
-:host(:not(:lang(ko))) .np-topline .np-trigger > span {
-  line-height: 1.35;
-}
-@media (max-width: 860px) {
+@media (max-width: 1150px) {
   :host(:not(:lang(ko))) .np-wide-words {
     display: none;
   }
@@ -418,9 +544,6 @@ p {
   }
 }
 @media (max-width: 390px) {
-  :host(:not(:lang(ko))) .np-trigger b span {
-    display: none;
-  }
   :host(:not(:lang(ko))) .np-foot .np-actions .np-sub {
     flex: 1 1 auto;
   }
@@ -717,13 +840,35 @@ p {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .np-topline button,
+  .np-details svg {
+    transition: none;
+  }
+  .np-trigger:hover .np-details svg {
+    transform: none;
+  }
   .np-modal[open] {
     animation: none;
   }
 }
 @media (max-width: 1259px) {
-  .np-topline > div {
+  .np-row {
     width: 94%;
+  }
+}
+@media (max-width: 780px) {
+  .np-details {
+    margin-left: 0;
+  }
+  .np-details span {
+    display: none;
+  }
+  .np-signal {
+    mask-image: linear-gradient(to right, #000 calc(100% - 73px), transparent calc(100% - 44px));
+  }
+  .np-signal::before,
+  .np-signal::after {
+    right: 15%;
   }
 }
 @media (max-width: 660px) {
@@ -733,29 +878,79 @@ p {
   .np-short-words {
     display: inline;
   }
-  .np-skip {
-    width: 36px;
-    height: 44px;
-  }
-  .np-topline .np-trigger {
-    gap: 8px;
-    font-size: 13px;
-  }
-  .np-topline .np-trigger > span {
-    padding-left: 8px;
-  }
-  .np-topline .np-trigger b {
-    font-size: 12px;
-  }
-  .np-topline > div {
+  .np-row {
     width: calc(100% - 24px);
+    gap: 0;
+  }
+  .np-skip {
+    width: 40px;
+    margin-right: -4px;
+  }
+  .np-trigger {
+    gap: 20px;
+    font-size: 13.5px;
+  }
+  .np-flag {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .np-flag svg {
+    width: 21px;
+  }
+  .np-flag::before {
+    right: -6px;
+  }
+  .np-flag::after {
+    right: -11px;
+    width: 2px;
   }
 }
-@media (max-width: 374px) {
-  .np-topline .np-trigger > svg {
+@media (max-width: 520px) {
+  .np-signal::before,
+  .np-signal::after {
+    right: 63px;
+    width: 2px;
+    animation-name: np-tick;
+  }
+  .np-signal::after {
+    margin-right: -3px;
+  }
+  @keyframes np-tick {
+    0% { opacity: 0; transform: skewX(-18deg) translateX(-8px); }
+    32% { opacity: .53; }
+    100% { opacity: 0; transform: skewX(-18deg) translateX(15px); }
+  }
+}
+@media (max-width: 480px) {
+  :host(:not(:lang(ko))) .np-flag span {
     display: none;
   }
-  .np-skip {
-    width: 32px;
+}
+@media (min-width: 390px) and (max-width: 440px) {
+  :host(:lang(ko)) .np-trigger {
+    gap: min(20px, 2.3ch);
+  }
+  :host(:lang(ko)) .np-words {
+    font-size: clamp(11.5px, 2.3ch - 6.6px, 1em);
+  }
+}
+@media (max-width: 389px) {
+  .np-trigger {
+    gap: 18px;
+    font-size: 13px;
+  }
+  .np-flag {
+    padding-right: 2px;
+  }
+  .np-flag span,
+  .np-details,
+  .np-signal::before,
+  .np-signal::after {
+    display: none;
+  }
+}
+@media (max-width: 349px) {
+  .np-trigger {
+    font-size: 12.5px;
   }
 }

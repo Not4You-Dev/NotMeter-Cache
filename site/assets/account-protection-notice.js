@@ -6,7 +6,9 @@
 
   const messages = {
     "ko": {
-      "badge": "공지",
+      "badge": "중요 공지",
+      "details": "자세히 보기",
+      "emphasis": "기능 삭제",
       "strip": "히든큐브 추적기 및 주변 펫 성장 대상 감지 기능 삭제 안내",
       "short": "히든큐브 추적기·펫 감지 기능 삭제 안내",
       "dismiss": "이번 화면에서 공지 닫기",
@@ -42,7 +44,10 @@
       "closing": "이번 조치는 잠재적인 위험을 줄이기 위한 예방적 결정이며, 앞으로도 게임 운영정책과 공지 사항을 지속적으로 확인하여 신중하게 개발하겠습니다. 너른 양해 부탁드립니다."
     },
     "en": {
-      "badge": "Notice",
+      "badge": "Important notice",
+      "details": "View details",
+      "emphasis": "removed",
+      "briefEmphasis": "changes",
       "strip": "We’ve removed the Hidden Cube Tracker and nearby target alerts for pet growth",
       "short": "Cube and pet alert changes",
       "dismiss": "Dismiss this notice for now",
@@ -78,7 +83,9 @@
       "closing": "We made this change as a precaution to reduce potential risks. We’ll continue to review the game’s policies and notices and take them into account as we develop NotMeter. Thank you for your understanding."
     },
     "zh-TW": {
-      "badge": "公告",
+      "badge": "重要公告",
+      "details": "查看詳情",
+      "emphasis": "移除",
       "strip": "移除隱藏背包追蹤及附近寵物成長目標偵測功能",
       "short": "移除隱藏背包追蹤與寵物偵測",
       "dismiss": "在此頁面關閉公告",
@@ -114,7 +121,10 @@
       "closing": "這次調整是為了預先降低潛在風險。今後我們會持續留意遊戲營運政策與公告，審慎開發各項功能。敬請各位諒解。"
     },
     "ja-JP": {
-      "badge": "お知らせ",
+      "badge": "重要なお知らせ",
+      "details": "詳細を見る",
+      "emphasis": "削除",
+      "briefEmphasis": "終了",
       "strip": "ヒドゥン キューブの追跡機能と周辺のペット成長対象の検知機能を削除しました",
       "short": "キューブ追跡・ペット検知の終了",
       "dismiss": "この画面でお知らせを閉じる",
@@ -150,7 +160,9 @@
       "closing": "今回の対応は、想定されるリスクをあらかじめ減らすためのものです。今後もゲームの運営ポリシーやお知らせを随時確認し、慎重に開発を進めてまいります。何卒ご理解のほどよろしくお願いいたします。"
     },
     "de-DE": {
-      "badge": "Info",
+      "badge": "Wichtiger Hinweis",
+      "details": "Details ansehen",
+      "emphasis": "entfernt",
       "strip": "Kubus-Tracker und Erkennung von Zielen für das Haustierwachstum in der Nähe entfernt",
       "short": "Kuben und Pets · Ortung entfernt",
       "dismiss": "Hinweis auf dieser Seite ausblenden",
@@ -186,7 +198,10 @@
       "closing": "Mit dieser Vorsichtsmaßnahme möchten wir mögliche Risiken verringern. Wir werden die Spielregeln und Ankündigungen auch künftig im Blick behalten und bei der Weiterentwicklung von NotMeter berücksichtigen. Vielen Dank für dein Verständnis."
     },
     "fr-FR": {
-      "badge": "Info",
+      "badge": "Annonce importante",
+      "details": "Voir les détails",
+      "emphasis": "Fin du suivi",
+      "briefEmphasis": "fin du suivi",
       "strip": "Fin du suivi des cubes cachés et de la détection des cibles proches pour la progression des familiers",
       "short": "Cubes et familiers · fin du suivi",
       "dismiss": "Masquer l’annonce sur cette page",
@@ -222,7 +237,10 @@
       "closing": "Cette mesure de précaution vise à limiter les risques. Nous continuerons à suivre les règles du jeu et les annonces officielles et à en tenir compte lors du développement de NotMeter. Merci de votre compréhension."
     },
     "es-ES": {
-      "badge": "Aviso",
+      "badge": "Aviso importante",
+      "details": "Ver detalles",
+      "emphasis": "retirado",
+      "briefEmphasis": "Cambios",
       "strip": "Hemos retirado el rastreador de cubos ocultos y la detección de objetivos cercanos para mejorar mascotas",
       "short": "Cambios en cubos y mascotas",
       "dismiss": "Ocultar este aviso por ahora",
@@ -258,7 +276,10 @@
       "closing": "Hemos tomado esta medida por precaución para reducir los posibles riesgos. Seguiremos revisando las normas y los avisos del juego y los tendremos en cuenta al desarrollar NotMeter. Gracias por tu comprensión."
     },
     "pt-BR": {
-      "badge": "Aviso",
+      "badge": "Aviso importante",
+      "details": "Ver detalhes",
+      "emphasis": "Removemos",
+      "briefEmphasis": "Mudanças",
       "strip": "Removemos o rastreador de cubos ocultos e a detecção de alvos próximos para a evolução de pets",
       "short": "Mudanças em cubos e pets",
       "dismiss": "Ocultar este aviso por enquanto",
@@ -294,7 +315,10 @@
       "closing": "Tomamos essa medida preventiva para reduzir possíveis riscos. Continuaremos acompanhando as regras e os avisos do jogo e levando essas informações em conta no desenvolvimento do NotMeter. Agradecemos a compreensão."
     },
     "vi": {
-      "badge": "Thông báo",
+      "badge": "Thông báo quan trọng",
+      "details": "Xem chi tiết",
+      "emphasis": "Gỡ",
+      "briefEmphasis": "Ngừng",
       "strip": "Gỡ tính năng theo dõi khối ẩn và phát hiện mục tiêu tăng cấp thú cưng ở gần",
       "short": "Ngừng dò khối ẩn và thú cưng",
       "dismiss": "Đóng thông báo trên trang này",
@@ -330,7 +354,10 @@
       "closing": "Đây là biện pháp phòng ngừa nhằm giảm thiểu rủi ro. Chúng tôi sẽ tiếp tục theo dõi chính sách vận hành và các thông báo của trò chơi để thận trọng hơn khi phát triển các tính năng. Mong các bạn thông cảm."
     },
     "ru-RU": {
-      "badge": "Важно",
+      "badge": "Важное объявление",
+      "details": "Подробнее",
+      "emphasis": "Удалены",
+      "briefEmphasis": "поиск убран",
       "strip": "Удалены отслеживание скрытых кубов и поиск ближайших целей для развития питомцев",
       "short": "Кубы и питомцы · поиск убран",
       "dismiss": "Скрыть объявление на этой странице",
@@ -376,7 +403,6 @@
     "cube": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"></path><path d=\"m3.3 7 8.7 5 8.7-5\"></path><path d=\"M12 22V12\"></path>",
     "pet": "<circle cx=\"11\" cy=\"4\" r=\"2\"></circle><circle cx=\"18\" cy=\"8\" r=\"2\"></circle><circle cx=\"20\" cy=\"16\" r=\"2\"></circle><path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z\"></path>",
     "file": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10 9H8\"></path><path d=\"M16 13H8\"></path><path d=\"M16 17H8\"></path>",
-    "megaphone": "<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"></path><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"></path><path d=\"M8 6v8\"></path>",
     "back": "<path d=\"m12 19-7-7 7-7\"></path><path d=\"M19 12H5\"></path>",
     "next": "<path d=\"m9 18 6-6-6-6\"></path>",
     "x": "<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>",
@@ -402,11 +428,19 @@
 
   root.innerHTML = `
     <div class="np-topline">
-      <div>
+      <div class="np-signal" aria-hidden="true"><i></i><i></i></div>
+      <div class="np-row">
         <button type="button" class="np-trigger" aria-haspopup="dialog">
-          <b>${icon("megaphone", 16)}<span data-copy="badge"></span></b>
-          <span><span class="np-wide-words" data-copy="strip"></span><span class="np-short-words" data-copy="short"></span></span>
-          ${icon("next", 15)}
+          <b class="np-flag">
+            <svg aria-hidden="true" viewBox="2 0 28 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <g class="np-horn"><path stroke-width="1.6" d="M12 7c3 0 5-1 8-3v15c-3-2-5-3-8-3H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm-5 9 2 5h3l-1-5M10 7v9"/><path d="M12 8v7q4 0 7 2V6q-3 2-7 2" stroke="none" fill="currentColor"/></g>
+              <path class="np-wave" stroke-width="1.9" d="M23 8q2 3 0 6"/>
+              <path class="np-wave" stroke-width="1.9" d="M26 5q4.5 6 0 12"/>
+            </svg>
+            <span data-copy="badge"></span>
+          </b>
+          <span class="np-words"><span class="np-wide-words" data-copy="strip"></span><span class="np-short-words" data-copy="short"></span></span>
+          <span class="np-details"><span data-copy="details"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
         </button>
         <button type="button" class="np-skip">${icon("x", 16)}</button>
       </div>
@@ -483,7 +517,16 @@
     const copy = messages[locale] || messages.en;
     block.lang = locale;
     root.querySelectorAll("[data-copy]").forEach(node => { node.textContent = copy[node.dataset.copy]; });
-    trigger.setAttribute("aria-label", copy.badge + " · " + copy.strip);
+    for (const name of ["strip", "short"]) {
+      const phrase = name === "short" && copy.briefEmphasis || copy.emphasis;
+      const text = copy[name];
+      const start = text.indexOf(phrase);
+      if (start < 0) continue;
+      const mark = document.createElement("em");
+      mark.textContent = phrase;
+      $(`[data-copy="${name}"]`).replaceChildren(text.slice(0, start), mark, text.slice(start + phrase.length));
+    }
+    trigger.setAttribute("aria-label", copy.badge + " · " + copy.strip + " · " + copy.details);
     for (const [button, label] of [[$(".np-skip"), copy.dismiss], [$(".np-x"), copy.close]]) {
       button.setAttribute("aria-label", label);
       button.title = label;
