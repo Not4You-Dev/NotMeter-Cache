@@ -9044,7 +9044,7 @@
     return cp;
   }
 
-  function renderCombatDetail() {
+  function renderCombatDetail({ preserveGroggy = false } = {}) {
     if (!state.selectedDetail) {
       return;
     }
@@ -9206,7 +9206,7 @@
         el.append(mark, name, cp);
       },
     });
-    globalThis.NotMeterGroggyAnalysis?.sync({
+    if (!preserveGroggy) globalThis.NotMeterGroggyAnalysis?.sync({
       dungeonKey: state.selectedDetail.dungeonKey, mobCode: player.mobCode,
       metricVisible: isDetailMetricVisible, label: t, formatPercent,
       record, detail, locale: state.locale, unavailable: Boolean(unavailableReason), icon: applyDetailSkillIcon,
@@ -9332,7 +9332,7 @@
     detailStigmaLoad = import("./stigma-trait-data.js?v=20261230-client")
       .then(() => import("./stigma-traits.js?v=20261218-ww-traits"))
       .then(() => {
-        if (state.selectedDetail) renderCombatDetail();
+        if (state.selectedDetail) renderCombatDetail({ preserveGroggy: true });
       }, error => console.warn("combat specialization unavailable", error))
       .finally(() => { detailStigmaLoad = null; });
   }
