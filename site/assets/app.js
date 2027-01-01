@@ -9208,6 +9208,7 @@
     });
     globalThis.NotMeterGroggyAnalysis?.sync({
       dungeonKey: state.selectedDetail.dungeonKey, mobCode: player.mobCode,
+      metricVisible: isDetailMetricVisible, label: t, formatPercent,
       record, detail, locale: state.locale, unavailable: Boolean(unavailableReason), icon: applyDetailSkillIcon,
       skillRow: skill => buildDetailSkillRow(skill, buildDetailMetricColumns([skill]).filter(column => column.key !== "specialization"), true),
       skillName: skill => (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs.verifiedSkillName(skill, state.locale)) || localizeDetailGameName(

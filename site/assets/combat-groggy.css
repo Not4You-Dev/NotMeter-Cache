@@ -1,54 +1,150 @@
-#combat-detail-modal .detail-scope-tabs { display: flex; flex: 0 0 auto; margin: 0 16px; border-bottom: 1px solid var(--detail-line); }
-#combat-detail-modal .detail-scope-tab { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--detail-muted); background: transparent; white-space: normal; overflow-wrap: anywhere; }
-#combat-detail-modal .detail-scope-tab[aria-selected="true"] { color: var(--detail-text); font-weight: 700; background: var(--detail-panel); border-bottom-color: var(--detail-gold); }
-#combat-detail-modal .detail-groggy { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; min-width: 0; margin: 0; padding: 0; color: var(--detail-text); background: transparent; border: 0; border-radius: 0; }
-#combat-detail-modal .groggy-totals { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: baseline; gap: 5px 18px; margin: 10px 20px; color: var(--detail-muted); font-size: 11px; }
-#combat-detail-modal .groggy-totals > strong { font-weight: 600; }
-#combat-detail-modal .groggy-total-metrics { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 0; }
-#combat-detail-modal .groggy-total-metrics > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-#combat-detail-modal .groggy-total-metrics dd { margin: 0; color: var(--detail-text); }
-#combat-detail-modal .groggy-selected { flex: 0 0 auto; margin: 0 20px 10px; padding: 10px 12px; border-left: 2px solid var(--detail-gold); background: var(--detail-panel); }
-#combat-detail-modal .groggy-navigation { display: grid; grid-template-columns: minmax(0, 1fr) 38px 38px; gap: 6px; }
-#combat-detail-modal .groggy-picker { width: 100%; min-width: 0; min-height: 36px; padding: 6px 8px; font: inherit; font-size: 12px; color: var(--detail-text); background: var(--detail-bg); border: 1px solid var(--detail-line); border-radius: 3px; }
-#combat-detail-modal .groggy-picker:focus-visible { outline: 2px solid var(--detail-share); outline-offset: 2px; }
-#combat-detail-modal .groggy-navigation button { min-height: 36px; padding: 0; font-size: 22px; color: var(--detail-text); background: var(--detail-bg); border: 1px solid var(--detail-line); border-radius: 3px; }
-#combat-detail-modal .groggy-navigation button:disabled { opacity: .35; cursor: default; }
-#combat-detail-modal .groggy-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 0; }
-#combat-detail-modal .groggy-metrics > div { min-width: 0; }
-#combat-detail-modal .groggy-metrics dt { color: var(--detail-muted); font-size: 11px; overflow-wrap: anywhere; }
-#combat-detail-modal .groggy-metrics dd { margin: 3px 0 0; font-size: 17px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
-#combat-detail-modal .groggy-metrics > div:nth-child(2) dd { color: var(--detail-gold); }
-#combat-detail-modal .groggy-scroll { flex: 1 1 auto; min-height: 0; min-width: 0; padding: 0 20px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #555450 transparent; }
-#combat-detail-modal .groggy-skill-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 6px 0; color: var(--detail-gold); font-size: 11px; }
-#combat-detail-modal .groggy-skill-heading > span { text-align: right; color: var(--detail-muted); }
-#combat-detail-modal .groggy-skills { min-width: 0; }
-#combat-detail-modal .groggy-help { margin: 6px 0; color: var(--detail-muted); font-size: 12px; line-height: 1.5; }
-#combat-detail-modal .groggy-partial { margin: 4px 0; color: var(--detail-gold); font-size: 11px; }
-#combat-detail-modal .groggy-observation { flex: 0 0 auto; margin: 0 20px 8px; color: var(--detail-gold); font-size: 11px; line-height: 1.5; }
-#combat-detail-modal .groggy-empty { margin: 18px 20px; color: var(--detail-muted); }
-#combat-detail-modal .groggy-legacy-skill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 12px 0; border-bottom: 1px solid var(--detail-line); }
-#combat-detail-modal .groggy-skill-name { display: flex; align-items: center; gap: 9px; min-width: 0; overflow-wrap: anywhere; }
-#combat-detail-modal .groggy-skill-icon { flex: 0 0 24px; width: 24px; height: 24px; }
-#combat-detail-modal .groggy-legacy-value { text-align: right; color: var(--detail-gold); }
-#combat-detail-modal .groggy-legacy-skill .groggy-help { grid-column: 1 / -1; margin-left: 33px; }
-@media (max-width: 640px) {
-  #combat-detail-modal .detail-scope-tabs { margin: 0 12px; }
-  #combat-detail-modal .groggy-totals { margin: 10px 16px; }
-  #combat-detail-modal .groggy-selected { margin: 0 16px 10px; }
-  #combat-detail-modal .groggy-navigation { grid-template-columns: minmax(0, 1fr) 40px 40px; }
-  #combat-detail-modal .groggy-picker { grid-column: 1 / -1; }
-  #combat-detail-modal .groggy-navigation button { min-height: 36px; }
-  #combat-detail-modal .groggy-previous { grid-column: 2; }
-  #combat-detail-modal .groggy-next { grid-column: 3; }
-  #combat-detail-modal .groggy-metrics dd { font-size: 15px; }
-  #combat-detail-modal .groggy-scroll { flex: 0 0 auto; overflow: visible; padding: 0 16px 12px; scrollbar-gutter: auto; }
-  #combat-detail-modal .groggy-observation { margin: 0 16px 8px; }
-  #combat-detail-modal .groggy-legacy-skill { grid-template-columns: minmax(0, 1fr); }
-  #combat-detail-modal .groggy-legacy-value { text-align: left; margin-left: 33px; }
+#combat-detail-modal .detail-ledger { container: ledger / inline-size; }
+#combat-detail-modal .detail-scope-tabs, #combat-detail-modal .detail-groggy { --groggy-strip: #1a1d1d; --groggy-inset: 20px; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.4; color: var(--detail-text); }
+#combat-detail-modal .detail-scope-tabs[hidden], #combat-detail-modal .detail-groggy[hidden], #combat-detail-modal .groggy-navigation[hidden], #combat-detail-modal .groggy-row > [hidden], #combat-detail-modal .detail-ledger-header[hidden], #combat-detail-modal #detail-skill-rows[hidden] { display: none !important; }
+#combat-detail-modal .detail-scope-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 0 20px; padding: 0 var(--groggy-inset); flex: none; border-bottom: 1px solid var(--detail-line); background: var(--groggy-strip); }
+#combat-detail-modal .groggy-scope, #combat-detail-modal .groggy-quick, #combat-detail-modal .groggy-pager, #combat-detail-modal .groggy-clock, #combat-detail-modal .groggy-navigation { display: flex; align-items: center; gap: 4px; }
+#combat-detail-modal .groggy-scope { gap: 20px; max-width: 100%; align-items: stretch; }
+#combat-detail-modal .detail-scope-tabs button, #combat-detail-modal .detail-groggy button { margin: 0; padding: 0; font: inherit; font-weight: 600; min-width: 0; background: transparent; color: var(--detail-muted); border: 0; box-shadow: none; border-radius: 0; cursor: pointer; }
+#combat-detail-modal .detail-scope-tabs button:hover:not(:disabled), #combat-detail-modal .detail-groggy button:hover { color: var(--detail-text); }
+#combat-detail-modal .detail-scope-tabs button:focus-visible, #combat-detail-modal .detail-groggy button:focus-visible { outline: 2px solid var(--detail-gold); outline-offset: -2px; }
+#combat-detail-modal .groggy-scope .detail-scope-tab { position: relative; min-height: 45px; padding: 4px 3px; word-break: normal; overflow-wrap: anywhere; white-space: normal; }
+#combat-detail-modal .groggy-scope .detail-scope-tab[aria-selected=true] { color: var(--detail-gold); }
+#combat-detail-modal .detail-scope-tab[aria-selected=true]::after { content: ""; position: absolute; height: 2px; bottom: -1px; inset-inline: 0; background: var(--detail-gold); }
+#combat-detail-modal .detail-scope-tab b { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 11px; background: #ffffff0e; }
+#combat-detail-modal .detail-scope-tab[aria-selected=true] b { background: #e7be7625; }
+#combat-detail-modal .groggy-navigation { flex: 1 1 auto; min-width: 0; min-height: 41px; flex-wrap: wrap; gap: 2px 10px; }
+#combat-detail-modal .groggy-quick, #combat-detail-modal .groggy-pager { border-left: 1px solid #ffffff25; padding-left: 15px; }
+#combat-detail-modal .groggy-navigation .groggy-pager { display: none; }
+#combat-detail-modal .groggy-navigation.many .groggy-pager { display: flex; }
+#combat-detail-modal .groggy-navigation button { padding: 0 11px; min-height: 30px; border-radius: 4px; white-space: nowrap; }
+#combat-detail-modal .groggy-navigation button:hover:not(:disabled) { background: #ffffff09; }
+#combat-detail-modal .groggy-navigation button[aria-pressed=true] { background: #e7be7626; color: var(--detail-gold); box-shadow: inset 0 0 0 1px #e7be7680; }
+#combat-detail-modal .groggy-quick .groggy-picker { margin-left: 8px; padding-left: 17px; }
+#combat-detail-modal .groggy-quick .groggy-picker::before { content: ""; display: inline-block; width: 12px; height: 10px; margin-right: 8px; color: var(--detail-muted); background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 4px); mask: linear-gradient(90deg, black 2px, transparent 2px 4px, black 4px); }
+#combat-detail-modal .groggy-pager button { font-size: 21px; line-height: 1; }
+#combat-detail-modal .groggy-pager button:disabled { opacity: .38; cursor: default; }
+#combat-detail-modal .groggy-pager .groggy-picker { font-size: 13px; line-height: inherit; color: var(--detail-gold); background: #e7be7614; }
+#combat-detail-modal .groggy-pager .groggy-picker::after, #combat-detail-modal .groggy-chevron { content: ""; display: inline-block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); }
+#combat-detail-modal .groggy-pager .groggy-picker::after { margin-left: 9px; }
+#combat-detail-modal .groggy-clock { margin-left: auto; gap: 12px; font-size: 12px; color: var(--detail-muted); flex-wrap: wrap; justify-content: flex-end; }
+@container ledger (min-width: 881px) {
+  #combat-detail-modal .groggy-clock { min-width: 298px; }
+  #combat-detail-modal .groggy-phase-button { min-width: 34px; }
 }
-
-#combat-detail-modal .groggy-guard { margin-top: 10px; }
-#combat-detail-modal .groggy-guard .groggy-metrics { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); margin: 0 0 8px; }
-#combat-detail-modal .groggy-guard .groggy-picker { font-variant-numeric: tabular-nums; }
-#combat-detail-modal .detail-groggy:has(.groggy-guard) { overflow-y: auto; }
-#combat-detail-modal .groggy-guard ~ .groggy-scroll { min-height: 120px; }
+#combat-detail-modal .groggy-time { color: var(--detail-text); font-size: 13px; }
+#combat-detail-modal .groggy-time::before { content: ""; display: inline-block; vertical-align: -2px; margin-right: 8px; border: 1px solid var(--detail-muted); width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(var(--detail-muted) 0 0) 50% 25% / 1px 40% no-repeat, linear-gradient(35deg, transparent 41%, var(--detail-muted) 41% 57%, transparent 57%) 72% 72% / 37% 35% no-repeat; }
+#combat-detail-modal .groggy-duration { padding-left: 12px; border-left: 1px solid #ffffff30; }
+#combat-detail-modal .groggy-partial { display: inline-block; color: var(--detail-gold); font-size: 11px; font-weight: 500; }
+#combat-detail-modal .detail-groggy { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+#combat-detail-modal .groggy-summary { display: flex; align-items: center; flex: none; flex-wrap: wrap; gap: 6px 24px; padding: 9px var(--groggy-inset); min-height: 52px; color: var(--detail-muted); font-size: 12px; font-weight: 500; background: var(--detail-panel); border-bottom: 1px solid var(--detail-line); }
+#combat-detail-modal .groggy-summary > div, #combat-detail-modal .groggy-summary .groggy-guard { display: flex; align-items: center; gap: 3px 9px; flex-wrap: wrap; text-align: left; }
+#combat-detail-modal .groggy-summary strong { font-size: 18px; color: var(--detail-text); }
+#combat-detail-modal .groggy-summary .groggy-dps strong { color: var(--detail-gold); }
+#combat-detail-modal .groggy-summary .groggy-guard { margin-left: auto; font-weight: 500; }
+#combat-detail-modal .groggy-guard::after { content: "i"; font: 600 10px/11px Georgia, serif; width: 13px; height: 13px; text-align: center; border: 1px solid; border-radius: 50%; }
+#combat-detail-modal .groggy-summary .groggy-before { border-left: 1px solid #ffffff25; padding-left: 20px; }
+#combat-detail-modal .groggy-summary .groggy-before strong, #combat-detail-modal .groggy-summary .groggy-guard strong { color: var(--detail-green); font-size: 16px; }
+#combat-detail-modal .groggy-scroll { min-height: 0; overflow: auto; flex: 1 1 auto; scrollbar-width: thin; scrollbar-color: #686e69 transparent; }
+#combat-detail-modal .groggy-skill-heading, #combat-detail-modal .groggy-row .groggy-row-toggle { display: flex; align-items: center; width: 100%; padding: 0 var(--groggy-inset); }
+#combat-detail-modal .groggy-skill-heading { min-height: 36px; position: sticky; top: 0; z-index: 1; background: var(--groggy-strip); color: var(--detail-muted); font-size: 12px; border-bottom: 1px solid var(--detail-line); }
+#combat-detail-modal .groggy-skill-count, #combat-detail-modal .groggy-identity { flex: 1; min-width: 0; text-align: left; color: var(--detail-text); }
+#combat-detail-modal .groggy-skill-count b { color: var(--detail-gold); padding-left: 6px; }
+#combat-detail-modal .groggy-scroll .groggy-row { display: block; padding: 0; margin: 0; border-bottom: 1px solid var(--detail-line); }
+#combat-detail-modal .groggy-row .groggy-row-toggle { color: var(--detail-text); font-size: 13px; min-height: 45px; }
+#combat-detail-modal .groggy-row-toggle:hover, #combat-detail-modal .groggy-row-toggle[aria-expanded=true] { background: #ffffff06; }
+#combat-detail-modal .groggy-identity { display: flex; align-items: center; gap: 10px; }
+#combat-detail-modal .groggy-identity .detail-skill-icon { flex: none; }
+#combat-detail-modal .groggy-identity .detail-skill-title { flex: 1; min-width: 0; }
+#combat-detail-modal .groggy-identity .detail-skill-name { white-space: normal; overflow-wrap: anywhere; }
+#combat-detail-modal .groggy-scroll .groggy-cell { flex: 0 0 7.55%; text-align: right; padding-left: 5px; overflow-wrap: anywhere; }
+#combat-detail-modal .groggy-scroll .groggy-uses, #combat-detail-modal .groggy-scroll .groggy-hits { flex-basis: 5.6%; }
+#combat-detail-modal .groggy-scroll .groggy-damage { flex-basis: 12.8%; }
+#combat-detail-modal .groggy-scroll .groggy-share { flex-basis: 23%; padding-left: 12px; }
+#combat-detail-modal .groggy-skill-heading .groggy-cell { min-height: 34px; font-weight: 500; line-height: 1.25; white-space: normal; }
+#combat-detail-modal .groggy-skill-heading .groggy-cell[aria-pressed=true], #combat-detail-modal .groggy-row-toggle .groggy-critical { color: var(--detail-gold); }
+#combat-detail-modal .groggy-row-toggle .groggy-back { color: var(--detail-blue); }
+#combat-detail-modal .groggy-row-toggle .groggy-perfect { color: var(--detail-green); }
+#combat-detail-modal .groggy-row-toggle .groggy-double { color: var(--detail-purple); }
+#combat-detail-modal .groggy-row-toggle .groggy-share { display: flex; align-items: center; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-track { display: block; flex: 1; height: 5px; background: #3c4240; border-radius: 2px; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-bar { border-radius: 2px; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-share { width: 65px; font-size: 14px; color: var(--detail-gold); }
+#combat-detail-modal .groggy-row-toggle .detail-skill-damage { font-size: 14px; font-weight: 700; }
+#combat-detail-modal .groggy-skill-heading::after, #combat-detail-modal .groggy-chevron { content: ""; flex: 0 0 7px; margin-left: 18px; color: var(--detail-muted); }
+#combat-detail-modal .groggy-row-toggle[aria-expanded=true] .groggy-chevron { transform: translateY(2px) rotate(225deg); }
+#combat-detail-modal .groggy-row .detail-skill-chips, #combat-detail-modal .groggy-row .groggy-help { padding: 0 18px 10px calc(var(--groggy-inset) + 38px); }
+#combat-detail-modal .groggy-help, #combat-detail-modal .groggy-empty { font-size: 12px; color: var(--detail-muted); margin: 0; padding: 12px var(--groggy-inset); }
+#combat-detail-modal .groggy-dialog { color: var(--detail-text); background: var(--detail-bg); border: 1px solid #505852; padding: 0; border-radius: 7px; margin: auto; width: min(840px, 95vw); max-height: 85dvh; overflow: auto; font-size: 13px; box-shadow: 0 12px 32px #0005; }
+#combat-detail-modal .groggy-dialog:has(.groggy-breakdown) { width: min(520px, 95vw); }
+#combat-detail-modal .groggy-dialog::backdrop { background: #070b0cc2; }
+#combat-detail-modal .groggy-dialog-title { display: flex; position: sticky; top: 0; z-index: 1; align-items: center; justify-content: space-between; padding: 0 14px 0 18px; height: 48px; font-size: 15px; border-bottom: 1px solid var(--detail-line); background: var(--detail-panel); }
+#combat-detail-modal .groggy-dialog .groggy-close { width: 32px; height: 32px; font-size: 22px; font-weight: 400; }
+#combat-detail-modal .groggy-compare-head, #combat-detail-modal .groggy-compare .groggy-choice, #combat-detail-modal .groggy-breakdown > div { display: grid; align-items: center; grid-template-columns: 1.05fr 2.4fr 1fr 1.25fr 1.15fr 1.35fr; width: 100%; gap: 10px; text-align: right; white-space: normal; overflow-wrap: anywhere; padding: 9px 18px; min-height: 43px; font-weight: 500; border-bottom: 1px solid var(--detail-line); }
+#combat-detail-modal .groggy-compare-head { background: var(--groggy-strip); position: sticky; top: 48px; font-size: 12px; color: var(--detail-muted); }
+#combat-detail-modal .groggy-compare-head > :nth-child(-n+2), #combat-detail-modal .groggy-choice > :nth-child(-n+2), #combat-detail-modal .groggy-breakdown b { text-align: left; }
+#combat-detail-modal .groggy-compare .groggy-choice { color: var(--detail-text); }
+#combat-detail-modal .groggy-choice .groggy-partial { margin-left: 5px; }
+#combat-detail-modal .groggy-choice strong { color: var(--detail-gold); }
+#combat-detail-modal .groggy-choice > span:last-child, #combat-detail-modal .groggy-breakdown strong { color: var(--detail-green); }
+#combat-detail-modal .groggy-choice { scroll-margin-top: 110px; }
+#combat-detail-modal .groggy-compare .groggy-choice[aria-pressed=true] { background: #e7be7619; box-shadow: inset 3px 0 var(--detail-gold); }
+#combat-detail-modal .groggy-compare .groggy-choice:hover { background: #ffffff0d; }
+#combat-detail-modal .groggy-breakdown > div { grid-template-columns: 1fr 1fr 1.5fr .8fr; }
+@container ledger (max-width: 1100px) {
+#combat-detail-modal .detail-scope-tabs, #combat-detail-modal .detail-groggy { --groggy-inset: 14px; }
+#combat-detail-modal .detail-scope-tabs, #combat-detail-modal .groggy-scope, #combat-detail-modal .groggy-summary { column-gap: 12px; }
+#combat-detail-modal .groggy-quick, #combat-detail-modal .groggy-pager, #combat-detail-modal .groggy-summary .groggy-before { padding-left: 10px; }
+#combat-detail-modal .groggy-navigation button { padding-inline: 8px; }
+#combat-detail-modal .groggy-clock { gap: 6px; }
+#combat-detail-modal .groggy-scroll .groggy-share { flex-basis: 19%; }
+#combat-detail-modal .groggy-scroll .groggy-cell { font-size: 12px; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-damage, #combat-detail-modal .groggy-row-toggle .detail-skill-share { font-size: 13px; }
+}
+@container ledger (max-width: 880px) {
+#combat-detail-modal .groggy-navigation .groggy-quick { display: none; }
+#combat-detail-modal .groggy-navigation .groggy-pager { display: flex; }
+#combat-detail-modal .groggy-scroll .groggy-share { flex-basis: 13%; }
+#combat-detail-modal .groggy-scroll .groggy-damage { flex-basis: 14%; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-track, #combat-detail-modal .groggy-fraction { display: none; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-share { width: 100%; }
+#combat-detail-modal .groggy-summary strong, #combat-detail-modal .groggy-summary .groggy-guard strong, #combat-detail-modal .groggy-summary .groggy-before strong { font-size: 15px; }
+#combat-detail-modal .groggy-identity .detail-skill-level { display: none; }
+}
+@container ledger (max-width: 740px) {
+#combat-detail-modal .groggy-scroll .groggy-back, #combat-detail-modal .groggy-scroll .groggy-double, #combat-detail-modal .groggy-scroll .groggy-perfect { display: none; }
+#combat-detail-modal .groggy-scroll .groggy-uses, #combat-detail-modal .groggy-scroll .groggy-hits { flex-basis: 8%; }
+#combat-detail-modal .groggy-scroll .groggy-critical { flex-basis: 12%; }
+#combat-detail-modal .groggy-scroll .groggy-damage { flex-basis: 19%; }
+#combat-detail-modal .groggy-scroll .groggy-share { flex-basis: 15%; }
+#combat-detail-modal .groggy-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#combat-detail-modal .groggy-summary .groggy-guard { margin-left: 0; }
+#combat-detail-modal .groggy-summary .groggy-before, #combat-detail-modal .groggy-pager { border: 0; padding-left: 0; }
+#combat-detail-modal .groggy-navigation { justify-content: space-between; }
+#combat-detail-modal .groggy-pager { gap: 0; }
+}
+@container ledger (max-width: 530px) {
+#combat-detail-modal .detail-scope-tabs, #combat-detail-modal .detail-groggy { --groggy-inset: 10px; }
+#combat-detail-modal .groggy-scope { width: 100%; }
+#combat-detail-modal .groggy-scope .detail-scope-tab { min-height: 38px; font-size: 12px; }
+#combat-detail-modal .groggy-navigation { padding-block: 5px; gap: 4px; }
+#combat-detail-modal .groggy-navigation button { padding-inline: 6px; }
+#combat-detail-modal .groggy-clock { gap: 4px; flex: 1 1 160px; justify-content: flex-end; font-size: 11px; }
+#combat-detail-modal .groggy-time { font-size: 11px; }
+#combat-detail-modal .groggy-time::before { display: none; }
+#combat-detail-modal .groggy-duration { padding-left: 6px; }
+#combat-detail-modal .groggy-summary, #combat-detail-modal .groggy-summary .groggy-guard { font-size: 11px; gap: 5px; }
+#combat-detail-modal .groggy-scroll .groggy-critical, #combat-detail-modal .groggy-scroll .groggy-uses, #combat-detail-modal .groggy-scroll .groggy-hits { display: none; }
+#combat-detail-modal .groggy-scroll .groggy-damage { flex-basis: 27%; }
+#combat-detail-modal .groggy-scroll .groggy-share { flex-basis: 22%; padding-left: 3px; }
+#combat-detail-modal .groggy-row-toggle .detail-skill-damage, #combat-detail-modal .groggy-row-toggle .detail-skill-share, #combat-detail-modal .groggy-identity .detail-skill-name { font-size: 12px; }
+#combat-detail-modal .groggy-skill-heading::after, #combat-detail-modal .groggy-chevron { margin-left: 9px; }
+#combat-detail-modal .groggy-identity { gap: 6px; }
+#combat-detail-modal .groggy-row .detail-skill-chips, #combat-detail-modal .groggy-row .groggy-help { padding: 1px 10px 10px; }
+}
+@media(max-width: 640px) {
+#combat-detail-modal .detail-groggy, #combat-detail-modal .groggy-scroll { overflow: visible; flex: none; }
+#combat-detail-modal .groggy-compare-head, #combat-detail-modal .groggy-compare .groggy-choice { grid-template-columns: 1fr 1.25fr 1fr; gap: 5px; font-size: 12px; padding: 9px; }
+#combat-detail-modal .groggy-compare-head > :nth-child(2), #combat-detail-modal .groggy-choice > :nth-child(2) { text-align: center; }
+#combat-detail-modal .groggy-compare-head > :nth-child(4), #combat-detail-modal .groggy-choice > :nth-child(4) { text-align: left; }
+#combat-detail-modal .groggy-breakdown > div { font-size: 12px; gap: 4px; padding: 9px; }
+}
