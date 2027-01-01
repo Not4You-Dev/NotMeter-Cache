@@ -2887,7 +2887,7 @@ globalThis.NotMeterGlobalFieldBossCatalog = {
               "ru-RU": "Верхушка грибного дерева долины Кантаса",
               "ko": "칸타스 계곡 버섯나무 꼭대기",
               "en": "Cantas Valley Mushroom Tree Peak",
-              "zh-TW": "蘑菇樹頂部"
+              "zh-TW": "坎塔斯溪谷蘑菇樹頂部"
             }
           }
         },
@@ -3492,7 +3492,7 @@ globalThis.NotMeterGlobalFieldBossCatalog = {
               "fr-FR": "Site de Traitement des Déchets de Nahid",
               "ja-JP": "ナヒード廃棄物処理場",
               "pt-BR": "Usina de Resíduos de Nahid",
-              "ru-RU": "Свалка Нахида",
+              "ru-RU": "Очистные сооружения Нахида",
               "ko": "나히드 폐기물 처리장",
               "en": "Nahid Disposal Plant",
               "zh-TW": "納希德廢棄物處理場"
@@ -3619,7 +3619,7 @@ globalThis.NotMeterGlobalFieldBossCatalog = {
               "es-ES": "Albergue de Obreros",
               "fr-FR": "Halte des Ouvriers",
               "ja-JP": "労働者の休憩所",
-              "pt-BR": "Recanto do Trabalhadores Escravos",
+              "pt-BR": "Recanto dos Trabalhadores Escravos",
               "ru-RU": "Укрытие каторжников",
               "ko": "노역꾼 쉼터",
               "en": "Laborer's Rest Stop",
@@ -3855,7 +3855,7 @@ globalThis.NotMeterGlobalFieldBossCatalog = {
           "kibelisk": {
             "order": 27,
             "names": {
-              "de-DE": "Statue des Siegreichen Daeva",
+              "de-DE": "Steinstatue des Siegreichen Daeva",
               "es-ES": "Estatua del Daeva Victorioso",
               "fr-FR": "Statue de Daeva Victorieux",
               "ja-JP": "勝利したディーヴァの石像",
@@ -4278,7 +4278,7 @@ globalThis.NotMeterGlobalFieldBossCatalog = {
               "pt-BR": "Salão da Fama Desmoronado",
               "ru-RU": "Рухнувшие чертоги славы",
               "ko": "무너진 명예의 전당",
-              "en": "Collapsed Hall Of Fame",
+              "en": "Collapsed Hall of Fame",
               "zh-TW": "倒塌的名譽殿堂"
             }
           }
@@ -4336,7 +4336,7 @@ globalThis.NotMeterGlobalFieldBossCatalog = {
             "order": 20,
             "names": {
               "de-DE": "Rast der Elim",
-              "es-ES": "Albergue de los Elim",
+              "es-ES": "Albergue de Elim",
               "fr-FR": "Halte d'Élim",
               "ja-JP": "エリムの休憩所",
               "pt-BR": "Recanto dos Elins",

@@ -7,7 +7,7 @@
       empty: "표시할 출현 예정 정보가 없습니다.", note: "고정 일정은 게임 클라이언트 기준이며, 점검·실시간 변경으로 달라질 수 있습니다.",
     },
     "en": {
-      all: "All areas", search: "Search bosses or Kisk locations", more: "Show {n} more", fold: "Show less", noMatch: "No matches found.", close: "Close",
+      all: "All areas", search: "Boss or Kibelisk", more: "Show {n} more", fold: "Show less", noMatch: "No matches found.", close: "Close",
       server: "Server", local: "Your time", fixed: "Fixed schedule", remaining: "Remaining", wait: "Waiting for cycle", progress: "{pct}% of the 3-hour window",
       empty: "No upcoming spawn information.", note: "Fixed schedules may change with maintenance or live updates.",
     },
@@ -22,37 +22,37 @@
       empty: "次の出現情報はありません。", note: "固定スケジュールはメンテナンスなどで変更される場合があります。",
     },
     "de-DE": {
-      all: "Alle Gebiete", search: "Boss oder Ort suchen", more: "{n} weitere anzeigen", fold: "Weniger anzeigen", noMatch: "Keine Treffer.", close: "Schließen",
+      all: "Alle Gebiete", search: "Boss oder Kibelisk", more: "{n} weitere anzeigen", fold: "Weniger anzeigen", noMatch: "Keine Treffer.", close: "Schließen",
       server: "Server", local: "Ortszeit", fixed: "Fester Zeitplan", remaining: "Verbleibend", wait: "Wartezeit", progress: "{pct}% des 3-Stunden-Fensters",
       empty: "Keine bevorstehenden Spawn-Daten.", note: "Feste Zeiten können sich durch Wartung oder Updates ändern.",
     },
     "fr-FR": {
-      all: "Toutes les zones", search: "Rechercher un boss ou un lieu", more: "Afficher {n} de plus", fold: "Réduire", noMatch: "Aucun résultat.", close: "Fermer",
+      all: "Toutes les zones", search: "Boss ou Kibélisque", more: "Afficher {n} de plus", fold: "Réduire", noMatch: "Aucun résultat.", close: "Fermer",
       server: "Serveur", local: "Heure locale", fixed: "Horaire fixe", remaining: "Restant", wait: "Cycle en attente", progress: "{pct}% de la fenêtre de 3 heures",
       empty: "Aucune apparition à venir.", note: "Les horaires fixes peuvent changer avec la maintenance ou les mises à jour.",
     },
     "es-ES": {
-      all: "Todas las zonas", search: "Buscar jefe o ubicación", more: "Mostrar {n} más", fold: "Mostrar menos", noMatch: "Sin resultados.", close: "Cerrar",
+      all: "Todas las zonas", search: "Jefe o Kibelisk", more: "Mostrar {n} más", fold: "Mostrar menos", noMatch: "Sin resultados.", close: "Cerrar",
       server: "Servidor", local: "Hora local", fixed: "Horario fijo", remaining: "Restante", wait: "En espera", progress: "{pct}% de la ventana de 3 horas",
       empty: "No hay próximas apariciones.", note: "Los horarios fijos pueden cambiar por mantenimiento o actualizaciones.",
     },
     "pt-BR": {
-      all: "Todas as áreas", search: "Buscar chefe ou local", more: "Mostrar mais {n}", fold: "Mostrar menos", noMatch: "Nenhum resultado.", close: "Fechar",
+      all: "Todas as áreas", search: "Chefe ou Kibelisk", more: "Mostrar mais {n}", fold: "Mostrar menos", noMatch: "Nenhum resultado.", close: "Fechar",
       server: "Servidor", local: "Hora local", fixed: "Horário fixo", remaining: "Restante", wait: "Aguardando ciclo", progress: "{pct}% da janela de 3 horas",
       empty: "Sem próximas aparições.", note: "Os horários fixos podem mudar com manutenções ou atualizações.",
     },
     "ru-RU": {
-      all: "Все зоны", search: "Поиск по боссу или месту", more: "Показать ещё {n}", fold: "Свернуть", noMatch: "Ничего не найдено.", close: "Закрыть",
+      all: "Все зоны", search: "Босс или кибелиск", more: "Показать ещё {n}", fold: "Свернуть", noMatch: "Ничего не найдено.", close: "Закрыть",
       server: "Сервер", local: "Местное время", fixed: "Фиксированное расписание", remaining: "Осталось", wait: "Ожидание цикла", progress: "{pct}% трёхчасового окна",
       empty: "Нет данных о ближайших появлениях.", note: "Фиксированное расписание может меняться при обслуживании или обновлениях.",
     },
     "vi": {
-      all: "Tất cả khu vực", search: "Tìm trùm hoặc vị trí", more: "Xem thêm {n}", fold: "Thu gọn", noMatch: "Không có kết quả.", close: "Đóng",
+      all: "Tất cả khu vực", search: "Tìm trùm hoặc Kibelisk", more: "Xem thêm {n}", fold: "Thu gọn", noMatch: "Không có kết quả.", close: "Đóng",
       server: "Máy chủ", local: "Giờ địa phương", fixed: "Lịch cố định", remaining: "Còn lại", wait: "Chờ chu kỳ", progress: "Đã qua {pct}% cửa sổ 3 giờ",
       empty: "Chưa có lịch xuất hiện sắp tới.", note: "Lịch cố định có thể thay đổi do bảo trì hoặc cập nhật.",
     },
     "th": {
-      all: "ทุกพื้นที่", search: "ค้นหาบอสหรือสถานที่", more: "แสดงอีก {n} รายการ", fold: "ย่อ", noMatch: "ไม่พบผลลัพธ์", close: "ปิด",
+      all: "ทุกพื้นที่", search: "ค้นหาบอสหรือ Kibelisk", more: "แสดงอีก {n} รายการ", fold: "ย่อ", noMatch: "ไม่พบผลลัพธ์", close: "ปิด",
       server: "เซิร์ฟเวอร์", local: "เวลาท้องถิ่น", fixed: "กำหนดการคงที่", remaining: "เหลือ", wait: "รอรอบ", progress: "ผ่านไป {pct}% ของช่วง 3 ชั่วโมง",
       empty: "ไม่มีข้อมูลการเกิดที่กำลังจะมาถึง", note: "กำหนดการอาจเปลี่ยนได้จากการปิดปรับปรุงหรืออัปเดต",
     },
