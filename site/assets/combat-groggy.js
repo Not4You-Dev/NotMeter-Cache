@@ -333,67 +333,64 @@
       order.dataset.order = key;
       head.append(order);
     }
-    let expanded;
+    let hitId = 0;
+    function hitCounts(skill, caption, rate) {
+      if (!(skill.multiHitCount > 0 && skill.hitCount > 0)) return null;
+      const panel = element("div", "groggy-hit-counts");
+      panel.id = `groggy-hit-counts-${++hitId}`;
+      panel.hidden = true;
+      const count = (key, value) => {
+        const node = element("b", "", number.format(value));
+        node.dataset.count = key;
+        return node;
+      };
+      const percent = rate ?? options.formatPercent(skill.multiHitCount * 100 / skill.hitCount, 1);
+      panel.append(`${caption} `, count("procs", skill.multiHitCount), " / ", count("hits", skill.hitCount), ` · ${percent}`);
+      const toggle = button("detail-chip double multi-hit-toggle", "", () => {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute("aria-expanded", String(!panel.hidden));
+      });
+      toggle.setAttribute("aria-controls", panel.id);
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.append(element("span", "", caption), element("b", "", percent), element("span", "multi-hit-chevron"));
+      return { button: toggle, panel };
+    }
     const skills = options.detail.skills || [];
     const entries = phase.skills.map(skill => {
       const metadata = skills.find(row => Number(row.skillCode) === skill.skillCode && Number(row.rawSkillCode) === skill.rawSkillCode) ||
         skills.find(row => skill.skillCode && Number(row.skillCode) === skill.skillCode) || { ...skill, skillName: t.skill };
       const detail = skill.metrics ? measuredDetail(skill, metadata, phase.damage) : null;
-      const row = detail ? options.skillRow(detail) : element("article", "groggy-legacy-skill");
-      row.classList.add("groggy-row");
-      const more = row.querySelector(".detail-skill-chips") || element("p", "groggy-help", t.metricsUnavailable);
-      const summary = button("groggy-row-toggle", "", () => {
-        if (expanded && expanded !== summary) {
-          expanded.setAttribute("aria-expanded", "false");
-          expanded.nextElementSibling.hidden = true;
-        }
-        more.hidden = !more.hidden;
-        summary.setAttribute("aria-expanded", String(!more.hidden));
-        expanded = more.hidden ? null : summary;
-      });
-      summary.setAttribute("aria-expanded", "false");
-      more.hidden = true;
-      const identity = element("span", "groggy-identity");
-      if (detail) {
-        identity.append(row.querySelector(".detail-skill-icon"), row.querySelector(".detail-skill-title"));
-      } else {
-        const icon = element("span", "detail-skill-icon");
-        options.icon?.(icon, metadata, 28);
-        identity.append(icon, element("strong", "detail-skill-name", options.skillName?.(metadata) || metadata.skillName || t.skill));
-        more.append(element("span", "", ` ${t.hits} ${number.format(skill.hitCount)}`));
-      }
-      summary.append(identity);
       const share = phase.damage ? skill.damage * 100 / phase.damage : 0;
       const values = { ...detail, hitCount: skill.hitCount, damage: skill.damage, share };
-      for (const [key, name, field] of columns) {
-        const cell = element("span", `groggy-cell groggy-${key}`);
-        const value = values[field];
-        if (key === "share") {
-          cell.title = t.phaseShare;
-          const track = row.querySelector(".detail-skill-track") || element("span", "detail-skill-track");
-          if (!track.firstChild) {
-            const bar = element("span", "detail-skill-bar");
-            bar.style.width = `${share}%`;
-            track.append(bar);
-          }
-          const percent = row.querySelector(".detail-skill-share") || element("strong", "detail-skill-share", options.formatPercent(share, 1));
-          track.title = percent.title = t.phaseShare;
-          cell.append(track, percent);
-        } else if (key === "damage") {
-          cell.append(row.querySelector(".detail-skill-damage") || element("strong", "detail-skill-damage", number.format(skill.damage)));
-        } else {
-          cell.textContent = key === "uses" || key === "hits"
-            ? value == null || key === "uses" && !value ? "—" : number.format(value)
-            : more.querySelector(`[data-detail-metric="${key}"] b`)?.textContent || "—";
-          if (cell.textContent === "—") values[field] = null;
-          cell.title = `${name} ${cell.textContent}`;
-        }
-        summary.append(cell);
+      if (!values.useCount) values.useCount = null;
+      if (!skill.hitCount) {
+        for (const [, , field] of columns) if (field.endsWith("Rate")) values[field] = null;
       }
-      summary.append(element("span", "groggy-chevron"));
-      row.replaceChildren(summary, more);
-      return { row, values };
+      return { skill, metadata, detail, values };
     });
+    const measured = entries.flatMap(entry => entry.detail ? [entry.detail] : []);
+    const rendered = measured.length ? options.skillRows(measured, hitCounts) : [];
+    let next = 0;
+    for (const entry of entries) {
+      const { skill, metadata, detail, values } = entry;
+      const row = detail ? rendered[next++] : element("article", "groggy-legacy-skill");
+      if (!detail) {
+        const icon = element("span", "detail-skill-icon");
+        options.icon?.(icon, metadata, 28);
+        const name = element("strong", "detail-skill-name", options.skillName?.(metadata) || metadata.skillName || t.skill);
+        const track = element("span", "detail-skill-track");
+        const bar = element("span", "detail-skill-bar");
+        bar.style.width = `${Math.min(100, values.share)}%`;
+        track.append(bar);
+        row.append(icon, name, element("strong", "detail-skill-damage", number.format(skill.damage)),
+          element("strong", "detail-skill-share", options.formatPercent(values.share, 1)), track,
+          element("p", "groggy-help", `${t.hits} ${number.format(skill.hitCount)} · ${t.metricsUnavailable}`));
+      }
+      for (const node of row.querySelectorAll(".detail-skill-share, .detail-skill-track")) node.title = t.phaseShare;
+      row.classList.add("groggy-row");
+      entry.row = row;
+    }
+
     function sort() {
       for (const [key, name] of columns) {
         const order = head.querySelector(`[data-order="${key}"]`);
@@ -496,12 +493,14 @@
         populate();
         populated = true;
       }
-      if (active && save && matchMedia("(max-width: 640px)").matches) {
-        const first = host.querySelector(".groggy-row");
-        if (first && first.getBoundingClientRect().bottom > innerHeight)
-          tabs.scrollIntoView({ block: "start", behavior: "instant" });
-      }
+      if (active && save) revealFirstSkill();
       if (!active) full.scrollTop = view.fullOffset;
+    }
+    function revealFirstSkill() {
+      if (!matchMedia("(max-width: 640px)").matches) return;
+      const first = host.querySelector(".groggy-row");
+      if (first && first.getBoundingClientRect().bottom > innerHeight)
+        tabs.scrollIntoView({ block: "start", behavior: "instant" });
     }
     scope.onkeydown = event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -519,6 +518,7 @@
       const target = navigation.querySelector(focus);
       if (target?.offsetWidth && !target.disabled) target.focus({ preventScroll: true });
       else [...navigation.querySelectorAll(".groggy-picker")].find(item => item.offsetWidth)?.focus({ preventScroll: true });
+      revealFirstSkill();
     }
     function flag(node) {
       const badge = element("span", "groggy-partial", partial);

@@ -9210,7 +9210,11 @@
       dungeonKey: state.selectedDetail.dungeonKey, mobCode: player.mobCode,
       metricVisible: isDetailMetricVisible, label: t, formatPercent,
       record, detail, locale: state.locale, unavailable: Boolean(unavailableReason), icon: applyDetailSkillIcon,
-      skillRow: skill => buildDetailSkillRow(skill, buildDetailMetricColumns([skill]).filter(column => column.key !== "specialization"), true),
+      skillRows: (skills, hitCounts) => {
+        const columns = buildDetailMetricColumns(skills, state.locale === "ko"
+          ? { critical: "치명타", perfect: "완벽", doubleDamage: "강타", maximumDamage: "최고" } : null);
+        return skills.map(skill => buildDetailSkillRow(skill, columns, hitCounts));
+      },
       skillName: skill => (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs.verifiedSkillName(skill, state.locale)) || localizeDetailGameName(
         (isGlobalCombatDetail() ? "" : globalThis.NotMeterCombatDetailBuffs?.skillDisplayName?.(skill, state.locale)) || String(skill.skillName || "—"),
         "skill", skill.rawSkillCode, skill.skillCode),
@@ -9433,7 +9437,7 @@
     for (const [element, text] of changes) element.textContent = text;
   }
 
-  function buildDetailMetricColumns(skills) {
+  function buildDetailMetricColumns(skills, shortLabels = null) {
     const hasHits = skills.some(skill => Number(skill.hitCount) > 0);
     const has = key => skills.some(skill => Number(skill[key]) > 0);
     const rate = key => skill => Number(skill.hitCount) > 0 ? formatPercent(skill[key]) : "—";
@@ -9446,10 +9450,11 @@
     function add(key, label, color, available, value, group = 0, flag = key) {
       if (!available || (flag && !isDetailMetricVisible(flag))) return;
       const textWidth = text => canvas?.measureText(text).width ?? text.length * 13;
+      const caption = shortLabels?.[label] ?? t(label);
       const width = key === "specialization"
-        ? Math.max(104, textWidth(t(label)) + 65)
-        : Math.max(68, ...skills.map(skill => textWidth(`${t(label)} ${value(skill)}`) + 16));
-      columns.push({ key, label, color, value, group, flag, width: Math.ceil(width) });
+        ? Math.max(104, textWidth(caption) + 65)
+        : Math.max(68, ...skills.map(skill => textWidth(`${caption} ${value(skill)}`) + 16));
+      columns.push({ key, caption, color, value, group, flag, width: Math.ceil(width) });
     }
     add("critical", "critical", "critical", hasHits, rate("criticalRate"));
     add("front", "front", "position", hasHits, position("frontAttackRate"));
@@ -9501,15 +9506,24 @@
       : !["—", "-", "-%"].includes(column.value(skill));
   }
 
-  function buildDetailSkillRow(skill, columns = buildDetailMetricColumns([skill]), groggy = false) {
+  function buildDetailSkillRow(skill, columns = buildDetailMetricColumns([skill]), hitCounts = null) {
     skill = normalizeDetailSkill(skill);
-    const multiHit = !groggy && isDetailMetricVisible("multiHit")
-      ? globalThis.NotMeterMultiHit?.create(skill, t("multiHit"), state.locale, state.selectedDetail) : null;
-    const stigma = !groggy && globalThis.NotMeterStigmaTraits?.model(skill, isGlobalCombatDetail() ? "ww" : "kr", state.locale);
+    const multiHit = !isDetailMetricVisible("multiHit") ? null : hitCounts
+      ? hitCounts(skill, t("multiHit"), globalThis.NotMeterMultiHit?.rate(skill, state.locale))
+      : globalThis.NotMeterMultiHit?.create(skill, t("multiHit"), state.locale, state.selectedDetail);
+    const isStigma = () => globalThis.NotMeterStigmaTraits?.model(skill, isGlobalCombatDetail() ? "ww" : "kr", state.locale);
+    const stigma = isStigma();
+    if (hitCounts && !globalThis.NotMeterStigmaTraits && isDetailMetricVisible("specialization")) {
+      detailStigmaLoad?.then(() => {
+        if (!row.isConnected || !isStigma()) return;
+        row.querySelector('[data-detail-metric="specialization"]')?.remove();
+        appendStigma(row);
+      });
+    }
     function appendStigma(row) {
       const actorId = state.selectedDetail?.actorId;
       const actor = state.selectedDetail?.record?.players?.find(player => Number(player.actorId) === Number(actorId));
-      if (stigma && isDetailMetricVisible("specialization")) row.append(globalThis.NotMeterStigmaTraits.create(skill, {
+      if (isDetailMetricVisible("specialization")) row.append(globalThis.NotMeterStigmaTraits.create(skill, {
         region: isGlobalCombatDetail() ? "ww" : "kr", locale: state.locale, owner: state.selectedDetail,
         buffs: Array.isArray(actor?.buffs) ? actor.buffs : [], actorId,
         skills: Array.isArray(actor?.skills) ? actor.skills : [],
@@ -9593,7 +9607,7 @@
         for (const column of buildDetailMetricColumns([skill]).filter(column =>
           !["uses", "specialization", "healing"].includes(column.key) && hasDetailMetricValue(skill, column)))
           strip.append(column.key === "multiHit" && multiHit ? multiHit.button
-            : buildDetailChip(t(column.label), column.value(skill), column.color));
+            : buildDetailChip(column.caption, column.value(skill), column.color));
       }
       if (healingAmount > 0 && isDetailMetricVisible("healing")) strip.append(buildDetailChip(t("healing"), formatInteger(healingAmount)));
       if (!stigma && skill.specializationFlags?.length && isDetailMetricVisible("specialization"))
@@ -9601,7 +9615,7 @@
       chips.append(strip);
       row.append(icon, title, damage, share, track, chips);
       if (multiHit) row.append(multiHit.panel);
-      appendStigma(row);
+      if (stigma) appendStigma(row);
       return row;
     }
     for (const group of [0, 1]) {
@@ -9613,7 +9627,7 @@
         const chip = column.key === "multiHit" && multiHit ? multiHit.button
           : column.key === "specialization" && skill.specializationFlags?.length
           ? buildSpecializationChip(skill.specializationFlags, undefined, skill)
-          : buildDetailChip(t(column.label), column.value(skill), column.color);
+          : buildDetailChip(column.caption, column.value(skill), column.color);
         chip.dataset.detailMetric = column.flag || column.key;
         chip.style.minWidth = `min(${column.width}px, 100%)`;
         strip.append(chip);
@@ -9622,7 +9636,7 @@
     }
     row.append(icon, title, damage, share, track, chips);
     if (multiHit) row.append(multiHit.panel);
-    appendStigma(row);
+    if (stigma) appendStigma(row);
     return row;
   }
 
@@ -9882,7 +9896,8 @@
 
   function applyDetailMetricVisibility() {
     document.querySelectorAll("#combat-detail-modal [data-detail-metric]").forEach(element => {
-      element.hidden = element.dataset.metricUnavailable === "true" || !isDetailMetricVisible(element.dataset.detailMetric);
+      const key = element.dataset.detailMetric;
+      element.hidden = element.dataset.metricUnavailable === "true" || (key !== "uses" && key !== "interval" && !isDetailMetricVisible(key));
     });
     if (isGlobalCombatDetail()) elements["detail-ndps-row"].hidden = true;
   }
