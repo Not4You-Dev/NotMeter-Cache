@@ -41,6 +41,7 @@
   const PROFILE_REVALIDATE_MS = 12 * 3600_000;
   const PROFILE_COOLDOWN_MS = 5 * 60_000;
   const PROFILE_RETRY_DELAYS_MS = [3000, 7000, 15000, 15000, 20000, 30000, 30000];
+  const PROFILE_REQUEST_GAP_MS = 350;
   const SESSION_PROFILE_LIMIT = 4;
   const PROFILE_SESSION_INDEX_KEY = "notmeter-character-profile-session-index-v1";
   let discoveredCharacterApiRoots = [];
@@ -608,7 +609,7 @@
       state.searchRace = button.dataset.searchRace || "all";
       renderSearchRows(state.searchResults, false);
     });
-    elements["character-retry-button"]?.addEventListener("click", () => void loadProfile(true, false));
+    elements["character-retry-button"]?.addEventListener("click", () => activate(true));
     document.addEventListener("pointerdown", event => {
       if (!event.target.closest("#global-character-search, #homepage-redesign")) setPopover(false);
       if (!event.target.closest(".character-server-field")) setServerPickerOpen(false);
@@ -942,7 +943,7 @@
     window.location.assign(url.href);
   }
 
-  function activate() {
+  function activate(force = false) {
     const params = new URLSearchParams(window.location.search);
     const serverId = Number(params.get("serverId"));
     const characterId = params.get("characterId") || "";
@@ -951,7 +952,7 @@
       void resolveLinkedCharacter(name, serverId);
       return;
     }
-    void loadProfile(false, false);
+    void loadProfile(force, false);
   }
 
   const rankingPortraits = new Map();
@@ -1055,27 +1056,48 @@
   }
 
   async function resolveLinkedCharacter(name, serverId) {
+    const requestId = ++state.profileRequest;
+    const original = window.location.search;
+    const current = () => state.profileRequest === requestId && window.location.search === original;
     showProfileState("loading");
     try {
       const region = currentOfficialRegion();
       const globalRegion = currentGlobalRegion();
-      const data = await fetchCharacterJson(
-        `/search?name=${encodeURIComponent(name)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}&fast=1`);
-      const candidates = Array.isArray(data.results) ? data.results : [];
+      const path = `/search?name=${encodeURIComponent(name)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}&fast=1`;
       const normalizedName = name.normalize("NFC").toLocaleLowerCase();
-      const match = candidates.find(item =>
-        Number(item.serverId) === Number(serverId) &&
-        String(item.name || "").normalize("NFC").toLocaleLowerCase() === normalizedName) ||
-        candidates.find(item => Number(item.serverId) === Number(serverId));
-      if (!match?.characterId) throw new Error(currentCopy().noResults);
-      const url = new URL(window.location.href);
-      url.searchParams.set("characterId", String(match.characterId));
-      url.searchParams.set("name", String(match.name || name));
-      window.history.replaceState({}, "", url.href);
-      await loadProfile(true, false);
+      const deadline = Date.now() + SEARCH_POLL_TIMEOUT_MS;
+      for (let attempt = 0; current() && Date.now() < deadline; attempt++) {
+        const data = await fetchCharacterJson(path + (attempt ? "&_=" + Date.now() : ""), {
+          cache: "no-store", requestTimeoutMs: SEARCH_REQUEST_TIMEOUT_MS,
+          timeoutMs: Math.min(SEARCH_TOTAL_TIMEOUT_MS, deadline - Date.now()),
+        });
+        if (!current()) return;
+        const candidates = Array.isArray(data.results) ? data.results : [];
+        const match = candidates.find(item => item?.characterId && Number(item.serverId) === Number(serverId) &&
+          String(item.name || "").normalize("NFC").toLocaleLowerCase() === normalizedName);
+        if (match) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("characterId", String(match.characterId));
+          url.searchParams.set("name", String(match.name));
+          window.history.replaceState({}, "", url.href);
+          return loadProfile(true, false);
+        }
+        if (data.complete !== false) throw new Error(currentCopy().noResults);
+        await waitForCharacterDelay(attempt < 4 ? 1500 : 3000);
+      }
+      if (current()) showProfileState("error", currentCopy().searchPending);
     } catch (error) {
-      showProfileState("error", error?.message || currentCopy().loadError);
+      if (current()) showProfileState("error", error?.message || currentCopy().loadError);
     }
+  }
+
+  function matchesProfile(data, serverId, characterId) {
+    const profile = data?.info?.profile;
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) return false;
+    if (profile.serverId != null && Number(profile.serverId) !== serverId) return false;
+    if (!profile.characterId || profile.characterId === characterId) return true;
+    try { return decodeURIComponent(profile.characterId) === decodeURIComponent(characterId); }
+    catch { return false; }
   }
 
   function currentProfileKey(params, serverId, characterId) {
@@ -1096,9 +1118,8 @@
     state.profileLoadKey = sessionKey;
     const retained = state.profileKey === currentProfileKey(params, serverId, characterId);
     const termsReady = loadProfileTerms();
-    const sessionPayload = !force
-      ? readSessionPayload(sessionKey, PROFILE_SESSION_TTL_MS)
-      : null;
+    const stored = !force && readSessionPayload(sessionKey, PROFILE_SESSION_TTL_MS);
+    const sessionPayload = matchesProfile(stored, serverId, characterId) ? stored : null;
     if (sessionPayload) void termsReady.then(() => {
       if (requestId === state.profileRequest && !retained) applyProfilePayload(sessionPayload, params, serverId, characterId);
     });
@@ -1108,6 +1129,8 @@
     let automatic = false;
     let serverTimed = false;
     let retryAt = 0;
+    let nextRequestAt = 0;
+    let awaitingCompletion = false;
     const clockKey = sessionKey + ":clock";
     state.profileClockOffset = Number(readSessionPayload(clockKey, PROFILE_COOLDOWN_MS)) || 0;
     state.profileRetryAt = 0;
@@ -1117,6 +1140,7 @@
     function onHeaders(headers) {
       if (requestId !== state.profileRequest) return;
       const now = Date.now();
+      nextRequestAt = now + PROFILE_REQUEST_GAP_MS;
       const serverTime = Date.parse(headers.get("Date"));
       if (Number.isFinite(serverTime)) {
         serverTimed = true;
@@ -1128,6 +1152,9 @@
         after > 0 ? now + after * 1000 : 0);
     }
     function acceptProfile(data) {
+      if (!matchesProfile(data, serverId, characterId)) {
+        throw Object.assign(new Error(currentCopy().loadError), { status: 502 });
+      }
       if (state.profileKey === currentProfileKey(params, serverId, characterId) && keepProfile(state.profile, data)) return;
       if ((refreshOfficial || automatic) && data?.complete !== false && state.profile?.complete !== false &&
           Date.parse(data?.fetchedAt) <= Date.parse(previousFetchedAt)) return;
@@ -1138,49 +1165,65 @@
       writeProfileSessionPayload(sessionKey, data);
       applyProfilePayload(data, params, serverId, characterId);
     }
-    async function requestProfile(official) {
+    async function requestProfile(official, deadline) {
       const data = await fetchCharacterJson(path + (official ? "&refresh=1" : "&fast=1"), {
         cache: "no-store", onHeaders, profileRefresh: official,
-      }).catch(error => {
-        if (!refreshOfficial || !isTransientCharacterError(error)) throw error;
-        return null;
+        timeoutMs: Math.max(1, deadline - Date.now()),
       });
-      if (!data) return null;
       await termsReady;
       if (requestId !== state.profileRequest) return false;
+      if (!official && state.profileKey === currentProfileKey(params, serverId, characterId) &&
+          state.profile?.complete !== false && Date.parse(state.profile?.fetchedAt) > Date.parse(data?.fetchedAt)) return true;
       acceptProfile(data);
       if (data?.complete === false) {
-        const completion = pollProfile(params, region, serverId, characterId, requestId, acceptProfile, onHeaders);
-        if (official) return completion;
-        return false;
+        awaitingCompletion = true;
+        return pollProfile(params, region, serverId, characterId, requestId, acceptProfile, onHeaders, deadline);
       }
       return true;
     }
-    async function loadRequestedProfile() {
-      if (!refreshOfficial) return requestProfile(false);
+    async function loadRequestedProfile(official) {
       const previousTime = Date.parse(previousFetchedAt);
       const wasPartial = state.profile?.complete === false;
       const deadline = Date.now() + 130_000;
+      if (official && nextRequestAt > Date.now()) await waitForCharacterDelay(nextRequestAt - Date.now());
       for (let attempt = 0; ; attempt++) {
+        if (requestId !== state.profileRequest || !isCharacterView()) return false;
         retryAt = 0;
-        const loaded = await requestProfile(true);
+        awaitingCompletion = false;
+        let loaded = null;
+        let failure;
+        try {
+          loaded = await requestProfile(official, deadline);
+        } catch (error) {
+          if (!isTransientCharacterError(error)) throw error;
+          failure = error;
+          retryAt = Math.max(retryAt, Date.now() + (error.retryAfterMs || 0));
+        }
         if (loaded === false || requestId !== state.profileRequest) return false;
+        if (loaded && !official) return true;
         const current = Date.parse(state.profile?.fetchedAt);
         if (loaded && Number.isFinite(current) && (!Number.isFinite(previousTime) || current > previousTime ||
             (wasPartial && current === previousTime && state.profile?.complete !== false))) return true;
-        if (attempt >= PROFILE_RETRY_DELAYS_MS.length || !isCharacterView()) return false;
-        const delay = Math.max(PROFILE_RETRY_DELAYS_MS[attempt], retryAt - Date.now());
-        if (Date.now() + delay > deadline) return false;
+        if (automatic && loaded && !retryAt && !awaitingCompletion) return false;
+        const delay = Math.max(PROFILE_RETRY_DELAYS_MS[attempt] || 0, retryAt - Date.now());
+        if (attempt >= PROFILE_RETRY_DELAYS_MS.length || Date.now() + delay >= deadline || !isCharacterView()) {
+          if (failure) throw failure;
+          return false;
+        }
         state.profileRetryAt = Date.now() + delay;
-        const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
-        if (refresh) updateProfileRefresh(refresh);
+        const refresh = state.profileKey === currentProfileKey(params, serverId, characterId) &&
+          elements["character-profile-content"]?.querySelector(".character-profile-refresh");
+        if (refresh) {
+          state.profileRefreshPending = true;
+          updateProfileRefresh(refresh);
+        }
         await new Promise(resolve => window.setTimeout(resolve, delay));
         if (requestId !== state.profileRequest || !isCharacterView()) return false;
         state.profileRetryAt = 0;
         if (refresh?.isConnected) updateProfileRefresh(refresh);
       }
     }
-    state.profileLoad = loadRequestedProfile().then(async loaded => {
+    state.profileLoad = loadRequestedProfile(refreshOfficial).then(async loaded => {
       if (!loaded || requestId !== state.profileRequest) return loaded;
       if (!refreshOfficial) {
         const age = Date.now() - Date.parse(state.profile?.fetchedAt);
@@ -1194,8 +1237,7 @@
         state.profileRefreshPending = true;
         const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
         if (refresh) updateProfileRefresh(refresh);
-        const refreshed = await requestProfile(true);
-        return refreshed && Date.parse(state.profile?.fetchedAt) > Date.parse(previousFetchedAt);
+        return loadRequestedProfile(true);
       }
       return loaded;
     }).catch(error => {
@@ -1215,9 +1257,9 @@
           writeSessionPayload(clockKey, offset);
         }
       }
-      if (refreshOfficial || automatic || (serverTimed && succeeded)) {
+      if (state.profileKey === currentProfileKey(params, serverId, characterId)) {
         const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
-        const partial = state.profile?.complete === false && state.profile.fetchedAt !== previousFetchedAt;
+        const partial = state.profile?.complete === false && (!refreshOfficial || state.profile.fetchedAt !== previousFetchedAt);
         const copy = currentCopy();
         if (refresh) updateProfileRefresh(refresh, succeeded ? "" : partial ? copy.refreshPartial : copy.refreshFailed);
       }
@@ -1226,18 +1268,22 @@
     return state.profileLoad;
   }
 
-  async function pollProfile(params, region, serverId, characterId, requestId, acceptProfile, onHeaders) {
+  async function pollProfile(params, region, serverId, characterId, requestId, acceptProfile, onHeaders, requestDeadline) {
     const globalRegion = currentGlobalRegion(params);
-    const deadline = Date.now() + 110_000;
+    const deadline = Math.min(requestDeadline, Date.now() + 110_000);
     let unchanged = 0;
+    let retryAfterMs = 0;
     for (let attempt = 0; attempt < 90 && Date.now() < deadline && requestId === state.profileRequest; attempt += 1) {
-      const delay = unchanged >= 4 ? Math.min(6000, unchanged * 700) : attempt < 6 ? 600 : 1250;
+      const delay = Math.max(retryAfterMs, unchanged >= 4 ? Math.min(6000, unchanged * 700) : attempt < 6 ? 600 : 1250);
+      if (Date.now() + delay >= deadline) break;
       await new Promise(resolve => window.setTimeout(resolve, delay));
-      if (requestId !== state.profileRequest) return;
+      if (requestId !== state.profileRequest || !isCharacterView()) return false;
+      if (Date.now() >= deadline) break;
+      retryAfterMs = 0;
       try {
         const data = await fetchCharacterJson(
           `/profile?serverId=${encodeURIComponent(serverId)}&characterId=${encodeURIComponent(characterId)}&region=${region}&lang=${officialLanguage(region)}${globalRegionQuery(region, globalRegion)}&fast=1&_=${Date.now()}`,
-          { cache: "no-store", timeoutMs: 12_000, prefetch: true, onHeaders },
+          { cache: "no-store", timeoutMs: Math.min(12_000, deadline - Date.now()), requestTimeoutMs: 5500, profilePoll: true, onHeaders },
         );
         if (requestId !== state.profileRequest) return;
         if (keepProfile(state.profile, data) ||
@@ -1249,20 +1295,19 @@
         unchanged = 0;
         acceptProfile(data);
         if (data?.complete !== false) return true;
-      } catch {
+      } catch (error) {
+        if (!isTransientCharacterError(error)) break;
+        retryAfterMs = error.retryAfterMs || (error.status === 429 ? 3000 : 0);
         unchanged++;
       }
     }
     if (requestId === state.profileRequest) {
-      state.profileRefreshPending = false;
       state.profileDetailsUnavailable = true;
       if (state.profile?.complete === false) {
         for (const pending of elements["character-profile-content"].querySelectorAll(".equipment-pending")) {
           pending.setAttribute("aria-busy", "false");
         }
       }
-      const refresh = elements["character-profile-content"]?.querySelector(".character-profile-refresh");
-      if (refresh) updateProfileRefresh(refresh, currentCopy().refreshFailed);
     }
     return false;
   }
@@ -1285,7 +1330,7 @@
     state.profile = data;
     const profile = data?.info?.profile || {};
     saveRecent({
-      characterId: profile.characterId || characterId,
+      characterId,
       name: profile.characterName || params.get("name") || "",
       serverId: profile.serverId || serverId,
       serverName: profile.serverName || "",
@@ -1686,7 +1731,8 @@
     const refreshButton = node("button", "character-profile-refresh-button");
     refreshButton.type = "button";
     refresh.append(refreshStatus, note, refreshButton);
-    updateProfileRefresh(refresh, state.profileDetailsUnavailable ? currentCopy().refreshFailed : "");
+    updateProfileRefresh(refresh, state.profileDetailsUnavailable ?
+      (state.profile?.complete === false ? currentCopy().refreshPartial : currentCopy().refreshFailed) : "");
     refreshButton.addEventListener("click", async () => {
       if (refreshButton.disabled || state.profileRefreshPending) return;
       globalThis.NotMeterDaevanion?.refresh?.();
@@ -4696,7 +4742,12 @@
         } catch (error) {
           options.signal.throwIfAborted();
           lastError = error;
-          if (options.profileRefresh && (error?.retryAfterMs || error?.status === 429)) throw error;
+          if (error?.invalidCharacter && path.startsWith("/profile?") && path.includes("%2B")) {
+            await waitForCharacterDelay(PROFILE_REQUEST_GAP_MS, options.signal);
+            return fetchJson(`${root}${path.replaceAll("%2B", "%252B")}`, options);
+          }
+          if ((options.profilePoll || options.profileRefresh !== undefined) &&
+              (error?.retryAfterMs || error?.status === 429)) throw error;
           if (options.prefetch || (options.portrait && error?.status === 429) || !isTransientCharacterError(error)) throw error;
           if (error?.status === 429) {
             await waitForCharacterRetry(error, options.signal);
@@ -4715,6 +4766,7 @@
 
     const initial = await attempt(currentCharacterApiRoots());
     if (initial !== null) return initial;
+    if (options.profilePoll) throw lastError || new Error(currentCopy().loadError);
     const refreshed = await attempt(await refreshCharacterApiRoots(true));
     if (refreshed !== null) return refreshed;
     options.signal.throwIfAborted();
@@ -4771,6 +4823,10 @@
       if (!response.ok) {
         const error = new Error(response.status === 404 ? currentCopy().noResults : currentCopy().loadError);
         error.status = response.status;
+        if (response.status === 400 && url.includes("/profile?") && url.includes("%2B")) {
+          const issue = await response.json().catch(() => null);
+          error.invalidCharacter = issue?.error === "invalid_character";
+        }
         const retryAfterSeconds = Number(response.headers.get("Retry-After"));
         if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
           error.retryAfterMs = retryAfterSeconds * 1000;
