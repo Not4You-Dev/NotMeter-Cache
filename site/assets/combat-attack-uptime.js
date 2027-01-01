@@ -33,124 +33,315 @@
     if (cls) el.className = cls;
     return el;
   }
-  function clock(ms) {
-    return Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0") + "." + Math.floor(ms / 100) % 10;
-  }
-  function track(data, t, from, to, select) {
-    const el = node("div", null, "attack-uptime-track");
-    // A single painted track keeps long fights and large parties cheap. Buttons below provide keyboard access.
-    const stops = [], colors = ["#5bd2bb", "#ab7954", "#596576"];
-    for (const s of data.spans) {
-      const a = Math.max(from, s.a), b = Math.min(to, s.b);
-      if (a >= b) continue;
-      stops.push(colors[s.kind] + " " + (100 * (a-from)/(to-from)) + "% " + (100*(b-from)/(to-from)) + "%");
+  const comparisonLabels = {
+    ko: {
+      party: "파티원", duration: "전투 시간", active: "공격 시간", gap: "총 공백", rate: "전체 가동률",
+      first: "첫 공격", count: "공백 횟수", opening: "첫 1초", full: "전체 전투", sec: "초",
+      attacking: "공격 중인 인원", noHits: "공격 없음", current: "시점", shortRate: "가동률", shortGap: "공백"
+    },
+    en: {
+      party: "Party", duration: "Fight duration", active: "Active time", gap: "Total gap", rate: "Overall uptime",
+      first: "First hit", count: "Gaps", opening: "First second", full: "Full fight", sec: "s",
+      attacking: "Attacking", noHits: "No hits", current: "Time", shortRate: "Uptime", shortGap: "Gap"
+    },
+    "zh-TW": {
+      party: "隊員", duration: "戰鬥時間", active: "攻擊時間", gap: "總空檔", rate: "整體覆蓋率",
+      first: "首次命中", count: "空檔次數", opening: "前 1 秒", full: "整場戰鬥", sec: "秒",
+      attacking: "攻擊人數", noHits: "未命中任何攻擊", current: "時間點", shortRate: "覆蓋率", shortGap: "空檔"
+    },
+    "ja-JP": {
+      party: "パーティメンバー", duration: "戦闘時間", active: "攻撃時間", gap: "合計空白時間", rate: "全体稼働率",
+      first: "初撃", count: "空白回数", opening: "最初の1秒", full: "戦闘全体", sec: "秒",
+      attacking: "攻撃中の人数", noHits: "攻撃なし", current: "時点", shortRate: "稼働率", shortGap: "空白"
+    },
+    "de-DE": {
+      party: "Gruppe", duration: "Kampfdauer", active: "Angriffszeit", gap: "Pausenzeit", rate: "Aktivitätsanteil",
+      first: "Erster Treffer", count: "Pausen", opening: "Erste Sekunde", full: "Gesamter Kampf", sec: "\u00A0s",
+      attacking: "Angreifer", noHits: "Keine Treffer", current: "Zeitpunkt", shortRate: "Aktiv", shortGap: "Pause"
+    },
+    "fr-FR": {
+      party: "Groupe", duration: "Durée du combat", active: "Temps actif", gap: "Temps de pause", rate: "Activité totale",
+      first: "Premier coup", count: "Pauses", opening: "Première seconde", full: "Combat entier", sec: "\u00A0s",
+      attacking: "Attaquants", noHits: "Aucun coup", current: "Instant", shortRate: "Activité", shortGap: "Pause"
+    },
+    "es-ES": {
+      party: "Grupo", duration: "Duración del combate", active: "Tiempo activo", gap: "Pausa total", rate: "Actividad total",
+      first: "Primer golpe", count: "Pausas", opening: "Primer segundo", full: "Combate completo", sec: "\u00A0s",
+      attacking: "Atacantes", noHits: "Sin impactos", current: "Instante", shortRate: "Actividad", shortGap: "Pausa"
+    },
+    "pt-BR": {
+      party: "Grupo", duration: "Duração do combate", active: "Tempo ativo", gap: "Pausa total", rate: "Atividade total",
+      first: "Primeiro acerto", count: "Pausas", opening: "Primeiro segundo", full: "Combate inteiro", sec: "\u00A0s",
+      attacking: "Atacantes", noHits: "Sem acertos", current: "Instante", shortRate: "Atividade", shortGap: "Pausa"
+    },
+    "ru-RU": {
+      party: "Группа", duration: "Длительность боя", active: "Время атак", gap: "Время пауз", rate: "Активность в бою",
+      first: "Первый удар", count: "Число пауз", opening: "Первая секунда", full: "Весь бой", sec: "\u00A0с",
+      attacking: "Атакуют", noHits: "Нет попаданий", current: "Момент", shortRate: "Активность", shortGap: "Пауза"
+    },
+    "th-TH": {
+      party: "สมาชิกปาร์ตี้", duration: "เวลาต่อสู้", active: "เวลาโจมตี", gap: "เวลาว่างรวม", rate: "สัดส่วนเวลาโจมตี",
+      first: "โจมตีครั้งแรก", count: "จำนวนช่วงว่าง", opening: "1 วินาทีแรก", full: "ตลอดการต่อสู้", sec: "\u00A0วิ",
+      attacking: "จำนวนผู้โจมตี", noHits: "ไม่มีการโจมตี", current: "เวลา", shortRate: "เวลาโจมตี", shortGap: "ช่วงว่าง"
+    },
+    "vi-VN": {
+      party: "Tổ đội", duration: "Thời gian giao tranh", active: "Thời gian đánh", gap: "Tổng thời gian ngắt", rate: "Tỷ lệ thời gian đánh",
+      first: "Đòn đầu", count: "Số lần ngắt", opening: "Giây đầu tiên", full: "Toàn bộ trận", sec: "\u00A0s",
+      attacking: "Số người tấn công", noHits: "Không có đòn trúng", current: "Thời điểm", shortRate: "Tỷ lệ", shortGap: "Khoảng trống"
     }
-    el.style.background = stops.length === 1 ? stops[0].split(" ")[0] : "linear-gradient(to right," + stops.join(",") + ")";
-    if (select) {
-      el.tabIndex = 0;
-      el.setAttribute("role", "button");
-      el.setAttribute("aria-label", t[8]);
-      el.onclick = e => {
-        const bounds = el.getBoundingClientRect();
-        const at = from + (e.clientX - bounds.left) / bounds.width * (to - from);
-        const s = data.spans.find(s => s.kind === 1 && at >= s.a && at < s.b);
-        if (s) select(s);
-      };
-    }
+  };
+
+  function button(text, cls) {
+    const el = node("button", text, cls);
+    el.type = "button";
     return el;
   }
-  let previousRecord, previousActor, focus = null, expanded = false;
-  function sync({record, detail, locale, unavailable, identity, selectPlayer, durationSeconds}) {
+
+  function paint(track, data, from, to) {
+    const stops = [], colors = ["var(--uptime-hit)", "var(--uptime-gap)", "transparent"];
+    for (const { a, b, kind } of data.spans) {
+      if (b <= from) continue;
+      if (a >= to) break;
+      const left = (Math.max(a, from) - from) / (to - from);
+      const right = (Math.min(b, to) - from) / (to - from);
+      const color = colors[kind];
+      stops.push(`${color} ${100 * left}% ${100 * right}%`);
+    }
+    track.style.backgroundImage = `linear-gradient(to right,${stops.join(",")}),var(--uptime-immune)`;
+  }
+
+  function segmentAt(data, at) {
+    if (!data) return null;
+    let low = 0, high = data.spans.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (data.spans[mid].b <= at) low = mid + 1;
+      else high = mid;
+    }
+    return data.spans[low] || null;
+  }
+
+  function timeMarks(from, to) {
+    const ideal = (to - from) / (to - from <= 1000 ? 5 : 6);
+    const unit = 10 ** Math.floor(Math.log10(ideal));
+    const step = Math.max(1, Math.round(unit * [1, 1.5, 2, 3, 5, 10].reduce((a, b) =>
+      Math.abs(a * unit - ideal) < Math.abs(b * unit - ideal) ? a : b)));
+    const ticks = [from];
+    for (let x = from + step; x <= to - step * 0.86; x += step) ticks.push(x);
+    ticks.push(to);
+    return ticks;
+  }
+
+  let previousRecord, previousActor, expanded = false, opening = false, focus = null;
+
+  function sync({ record, detail, locale, unavailable, identity, selectPlayer, durationSeconds }) {
     const host = document.getElementById("detail-attack-uptime");
     if (!host) return;
-    const t = labels[locale] || labels[Object.keys(labels).find(k => k.split("-")[0] === String(locale).split("-")[0])] || labels.en;
-    const sameRecord = record === previousRecord;
-    if (!sameRecord || detail?.actorId !== previousActor) focus = null;
-    if (!sameRecord) expanded = false;
-    previousRecord = record; previousActor = detail?.actorId;
+    if (previousRecord !== record) expanded = opening = false;
+    if (previousRecord !== record || previousActor !== detail?.actorId) focus = null;
+    previousRecord = record;
+    previousActor = detail?.actorId;
     host.hidden = unavailable;
     if (unavailable) { host.replaceChildren(); return; }
 
-    let toggle = host.querySelector(".attack-uptime-toggle");
-    let panel = host.querySelector(".attack-uptime-content");
-    if (!toggle) {
-      toggle = node("button", null, "attack-uptime-toggle");
-      toggle.type = "button";
-      panel = node("div", null, "attack-uptime-content");
-      panel.id = "detail-attack-uptime-content";
-      toggle.setAttribute("aria-controls", panel.id);
-      host.replaceChildren(toggle, panel);
-    }
-    toggle.setAttribute("aria-label", t[0]);
-    function setOpen(open) {
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.replaceChildren(node("strong", t[0]));
-      panel.hidden = !open;
+    const lang = Object.keys(labels).find(k => k === locale || k.split("-")[0] === String(locale).split("-")[0]) || "en";
+    const t = labels[lang], text = comparisonLabels[lang];
+    const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 3, useGrouping: false });
+    const precise = new Intl.NumberFormat(lang, { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
+    const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
+    const seconds = ms => number.format(ms / 1000) + text.sec;
+    const rate = data => data?.available ? percent.format(data.active / data.available) : "—";
+    const selected = model(detail?.attackUptime, durationSeconds);
+    const participants = record?.players?.length ? record.players : [detail];
+    const member = participant => {
+      const el = node("span");
+      identity(el, participant);
+      const name = el.querySelector(".attack-uptime-name");
+      if (name?.title && !name.childElementCount) name.textContent = name.title.replace(/\[[^\]]+\]$/, "");
+      return el;
+    };
+
+    const toggle = button(null, "attack-uptime-toggle");
+    const panel = node("div", null, "attack-uptime-content");
+    panel.id = "detail-attack-uptime-content";
+    toggle.setAttribute("aria-controls", panel.id);
+    toggle.onclick = () => { expanded = !expanded; draw(); };
+    host.replaceChildren(toggle, panel);
+
+    function draw() {
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.replaceChildren(node("strong", t[0], "attack-uptime-title"), member(detail));
+      if (selected) toggle.append(node("strong", rate(selected), "attack-uptime-percent"));
+      panel.hidden = !expanded;
       panel.replaceChildren();
-      if (open) renderTimeline(panel, toggle, t, {record, detail, locale, identity, selectPlayer, durationSeconds});
-    }
-    toggle.onclick = () => setOpen(toggle.getAttribute("aria-expanded") !== "true");
-    setOpen(sameRecord && toggle.getAttribute("aria-expanded") === "true");
-  }
-  function renderTimeline(host, head, t, {record, detail, locale, identity, selectPlayer, durationSeconds}) {
-    const data = model(detail?.attackUptime, durationSeconds);
-    host.title = data ? t[8] : "";
-    if (!data) { host.append(node("small", t[9])); return; }
-    const pct = d => d.available ? (d.active / d.available).toLocaleString(locale, {style:"percent",maximumFractionDigits:1}) : "—";
-    head.append(node("strong", pct(data), "attack-uptime-percent"));
-    host.append(node("small", t[data.immune ? 2 : 1] + "  ·  " + data.active/1000 + " / " + data.available/1000 + " s"));
-    const legend = node("div",null,"attack-uptime-legend");
-    for (const k of (data.immune ? [0,1,2] : [0,1])) legend.append(node("span",t[3+k],"kind-"+k));
-    host.append(legend);
-    const body = node("div", null, "attack-uptime-timeline"); host.append(body);
-    const gaps = data.spans.filter(s => s.kind === 1);
-    const longest = gaps.reduce((p, g) => !p || g.b - g.a > p.b - p.a ? g : p, null);
-    function draw(gap, keyboard = false) {
-      focus = gap; body.replaceChildren();
-      const start = gap ? Math.max(0, gap.a - 5000) : 0, end = gap ? Math.min(data.duration, gap.b + 5000) : data.duration;
-      const bar = track(data,t,start,end,g => draw(g)); body.append(bar);
-      bar.onkeydown = e => {
-        if (e.key === "Escape") { e.preventDefault(); draw(null,true); return; }
-        if (!["ArrowLeft","ArrowRight","Enter"," "].includes(e.key) || !gaps.length) return;
-        e.preventDefault(); const i = gaps.findIndex(s => s.a === gap?.a);
-        draw(gaps[e.key === "ArrowLeft" ? (i <= 0 ? gaps.length-1 : i-1) : (i+1)%gaps.length],true);
+      panel.onkeydown = null;
+      if (!expanded) return;
+      const rows = participants.map(player => ({
+        player, data: player === detail ? selected : model(player.attackUptime, durationSeconds)
+      }));
+      if (!rows.some(r => r.data)) {
+        panel.append(node("div", t[9], "attack-uptime-empty"));
+        return;
+      }
+      const duration = selected?.duration ?? rows.find(r => r.data).data.duration;
+      const durationLabel = node("span", text.duration, "attack-uptime-duration");
+      durationLabel.append(node("b", seconds(duration)));
+      if (selected?.immune) durationLabel.append(node("span", t[2]), node("b", seconds(selected.available)));
+      const legend = node("span", null, "attack-uptime-legend");
+      const kinds = rows.some(r => r.data?.immune) ? 3 : 2;
+      for (let i = 0; i < kinds; ++i) legend.append(node("span", t[i + 3], "kind-" + i));
+      toggle.append(durationLabel, legend);
+
+      const gaps = selected?.spans.filter(s => s.kind === 1) || [];
+      const longest = gaps.reduce((best, s) => !best || s.b - s.a > best.b - best.a ? s : best, null);
+      focus = gaps.find(s => s.a === focus?.a && s.b === focus?.b) || null;
+      const columns = node("div", null, "attack-uptime-columns");
+      const party = node("span", text.party);
+      party.append(node("b", rows.length));
+      const axis = node("span", null, "attack-uptime-axis");
+      const gapHeader = node("span", text.gap.length > 10 ? text.shortGap : text.gap);
+      const rateHeader = node("span", text.rate.length > 10 ? text.shortRate : text.rate);
+      columns.append(party, axis, node("span", text.active, "attack-uptime-active"), gapHeader, rateHeader);
+      const table = node("div", null, "attack-uptime-rows");
+      const ruler = node("div", null, "attack-uptime-ruler");
+      ruler.setAttribute("aria-hidden", "true");
+      const guide = node("span", null, "attack-uptime-guide");
+      const tag = node("b");
+      guide.append(tag);
+      const footer = node("div", null, "attack-uptime-bottom");
+      const summary = node("div", null, "attack-uptime-summary");
+      const probe = node("div", null, "attack-uptime-probe");
+      const scope = node("div", null, "attack-uptime-scope");
+      const full = button(text.full), first = button(text.opening);
+      first.hidden = duration <= 1000;
+      scope.append(full, first);
+      scope.hidden = first.hidden && !gaps.length;
+      footer.append(summary, probe, scope);
+      panel.append(columns, table, footer);
+
+      let from, to;
+      const resetProbe = () => {
+        guide.hidden = probe.hidden = true;
+        summary.hidden = false;
       };
-      const details = node("div",null,"attack-uptime-axis");
-      details.append(node("span",clock(start)), node("span", gap ? t[4]+"  "+clock(gap.a)+" – "+clock(gap.b)+"  ·  "+(gap.b-gap.a)/1000+" s" : t[4]+" "+(data.available-data.active)/1000+" s"+(data.immune ? " · "+t[5]+" "+data.immune/1000+" s" : "")), node("span",clock(end)));
-      body.append(details);
-      if (gap) {
-        const picker = node("select");
-        picker.setAttribute("aria-label", t[4]);
-        for (const g of gaps) {
-          const option = node("option", clock(g.a)+" – "+clock(g.b));
-          option.value = String(g.a); option.selected = g.a === gap.a; picker.append(option);
+      const atPointer = (event, rail) => {
+        const bounds = rail.getBoundingClientRect();
+        if (!bounds.width || event.clientX < bounds.left || event.clientX > bounds.right) return null;
+        return Math.min(to - 1, from + Math.floor((event.clientX - bounds.left) / bounds.width * (to - from)));
+      };
+      function showProbe(event, rail) {
+        const at = atPointer(event, rail);
+        if (at === null || focus) { resetProbe(); return; }
+        const x = 100 * (at - from) / (to - from);
+        guide.hidden = probe.hidden = false;
+        guide.style.left = x + "%";
+        tag.style.transform = x < 12 ? "none" : x > 88 ? "translateX(-100%)" : "translateX(-50%)";
+        tag.textContent = seconds(at);
+        const state = segmentAt(selected, at);
+        const count = rows.filter(r => segmentAt(r.data, at)?.kind === 0).length;
+        probe.textContent = [text.current + " " + seconds(at), state ? t[3 + state.kind] : "—", text.attacking + " " + count].join("  ·  ");
+        summary.hidden = true;
+      }
+
+      function drawRange(gap, useOpening = false) {
+        focus = gap;
+        opening = !gap && useOpening && duration > 1000;
+        from = gap ? Math.max(0, gap.a - 5000) : 0;
+        to = gap ? Math.min(duration, gap.b + 5000) : opening ? 1000 : duration;
+        resetProbe();
+        full.setAttribute("aria-pressed", String(!gap && !opening));
+        first.setAttribute("aria-pressed", String(opening));
+        axis.replaceChildren();
+        axis.classList.toggle("wide", seconds(to).length > 7 || seconds(from).length > 7);
+        ruler.replaceChildren(guide);
+        for (const mark of timeMarks(from, to)) {
+          const tick = node("span", seconds(mark)), rule = node("i");
+          tick.style.left = rule.style.left = (mark - from) / (to - from) * 100 + "%";
+          axis.append(tick);
+          ruler.append(rule);
         }
-        picker.onchange = () => { draw(gaps[picker.selectedIndex]); body.querySelector("select")?.focus(); };
-        body.append(picker);
-        const reset=node("button",t[6]); reset.type="button"; reset.onclick=()=>draw(null,true); body.append(reset);
+        for (const r of rows) if (r.data) paint(r.rail, r.data, from, to);
+        summary.replaceChildren();
+        if (!selected) { summary.textContent = t[9]; return; }
+        if (gap) {
+          const picker = node("select");
+          picker.setAttribute("aria-label", t[4]);
+          for (const s of gaps) {
+            const option = node("option", seconds(s.a) + " – " + seconds(s.b));
+            option.selected = gap === s;
+            picker.append(option);
+          }
+          picker.onchange = () => { drawRange(gaps[picker.selectedIndex]); summary.querySelector("select").focus(); };
+          summary.append(picker, node("span", t[4] + " " + seconds(gap.b - gap.a)));
+          return;
+        }
+        const start = selected.spans.find(s => s.kind === 0);
+        const metric = (label, value, el = node("span")) => {
+          el.append(label, node("b", value));
+          summary.append(el);
+        };
+        metric(text.first, start ? seconds(start.a) : text.noHits);
+        metric(lang === "ko" ? t[4] : text.count, gaps.length + (lang === "ko" ? "회" : ""));
+        const longestLabel = longest ? button(null, "attack-uptime-longest") : node("span");
+        if (longest) longestLabel.onclick = () => { drawRange(longest); summary.querySelector("select").focus(); };
+        metric(t[10], seconds(longest ? longest.b - longest.a : 0), longestLabel);
       }
-      if (!gap && longest) {
-        const jump = node("button",t[10]+"  "+(longest.b-longest.a)/1000+" s");
-        jump.type = "button"; jump.onclick = () => draw(longest,true); body.append(jump);
+
+      full.onclick = () => drawRange(null);
+      first.onclick = () => drawRange(null, true);
+      for (const r of rows) {
+        const { player, data } = r;
+        const current = player === detail;
+        const row = button(null, "attack-uptime-party");
+        row.setAttribute("aria-pressed", String(current));
+        const track = node("span", null, "attack-uptime-track");
+        r.rail = node("span", null, "attack-uptime-rail");
+        track.append(r.rail);
+        const idle = data ? data.available - data.active : null;
+        row.append(member(player), track,
+          node("span", data ? precise.format(data.active / 1000) + text.sec : "—", "attack-uptime-active"),
+          node("span", data ? seconds(idle) : "—", idle ? "attack-uptime-gap" : "attack-uptime-muted"),
+          node("strong", rate(data), "attack-uptime-rate"));
+        if (!data) {
+          track.classList.add("missing");
+          track.title = t[9];
+        }
+        if (current && gaps.length) {
+          track.title = t[8];
+          row.onkeydown = e => {
+            if (!["ArrowLeft", "ArrowRight", "Enter", " "].includes(e.key) || e.target !== row) return;
+            e.preventDefault();
+            const i = gaps.indexOf(focus);
+            drawRange(e.key === "ArrowLeft" ? gaps[Math.max(0, i - 1)] :
+              e.key === "ArrowRight" ? gaps[Math.min(gaps.length - 1, i + 1)] : focus || longest);
+          };
+        }
+        row.onclick = e => {
+          if (e.target.closest(".nmask")) return;
+          if (!current) {
+            selectPlayer(player.actorId);
+            if (!e.detail) host.querySelector('.attack-uptime-party[aria-pressed="true"]')?.focus({preventScroll:true});
+            return;
+          }
+          if (!track.contains(e.target)) return;
+          const at = atPointer(e, r.rail);
+          const hit = at !== null ? segmentAt(data, at) : null;
+          if (hit?.kind === 1) drawRange(hit);
+        };
+        track.onpointermove = track.onpointerdown = e => showProbe(e, r.rail);
+        track.onpointerleave = e => { if (e.pointerType !== "touch") resetProbe(); };
+        table.append(row);
       }
-      if (keyboard) bar.focus();
+      table.append(ruler);
+      panel.onkeydown = e => {
+        if (e.key !== "Escape" || (!focus && !opening) || e.target.tagName === "SELECT") return;
+        e.preventDefault();
+        e.stopPropagation();
+        drawRange(null);
+      };
+      drawRange(focus, opening);
     }
-    draw(focus && gaps.find(s => s.a === focus.a));
-    if (record.players?.length > 1) {
-      const party = node("details");
-      party.open = expanded; party.ontoggle = () => { if (party.isConnected) expanded = party.open; };
-      party.append(node("summary",t[7]));
-      for (const p of record.players) {
-        const row = node("button",null,"attack-uptime-party"); row.type="button";
-        row.setAttribute("aria-pressed",String(p.actorId === detail.actorId));
-        row.onclick=e=>{ if(!e.target.closest(".nmask")) selectPlayer(p.actorId); };
-        const name = node("span"); identity(name,p); row.append(name);
-        const other = model(p.attackUptime, durationSeconds);
-        row.append(other ? track(other,t,0,other.duration) : node("span"), node("strong",other ? pct(other) : "—"));
-        party.append(row);
-      }
-      host.append(party);
-    }
+    draw();
   }
   globalThis.NotMeterAttackUptime = { model, sync };
 })();
