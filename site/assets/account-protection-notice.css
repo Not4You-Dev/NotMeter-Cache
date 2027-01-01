@@ -2,6 +2,10 @@
   position: relative;
   z-index: 1;
   display: block;
+  box-sizing: border-box;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--home-gutter);
   font: 500 15px/1.5 var(--sans);
   font-synthesis: none;
   letter-spacing: -.02em;
@@ -137,14 +141,12 @@ p {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 1284px;
-  width: 89.2%;
-  margin: auto;
 }
 .np-trigger {
   min-width: 0;
   flex: 1;
   min-height: 44px;
+  padding-left: 14px;
   justify-content: flex-start;
   gap: 28px;
   font-size: 15px;
@@ -182,7 +184,7 @@ p {
   transform: skewX(-18deg);
 }
 .np-flag::before {
-  inset: 0 -10px 0 -100vw;
+  inset: 0 -10px 0 -24px;
   z-index: -1;
   background: var(--flag);
 }
@@ -314,9 +316,9 @@ p {
   100% { opacity: .45; transform: none; }
 }
 @keyframes np-sweep {
-  0% { opacity: 0; transform: skewX(-18deg) translateX(-9vw); }
+  0% { opacity: 0; transform: skewX(-18deg) translateX(max(-116px, -9vw)); }
   32% { opacity: .67; }
-  100% { opacity: 0; transform: skewX(-18deg) translateX(9vw); }
+  100% { opacity: 0; transform: skewX(-18deg) translateX(min(116px, 9vw)); }
 }
 .np-modal {
   --inset:28px;
@@ -851,11 +853,6 @@ p {
     animation: none;
   }
 }
-@media (max-width: 1259px) {
-  .np-row {
-    width: 94%;
-  }
-}
 @media (max-width: 780px) {
   .np-details {
     margin-left: 0;
@@ -879,14 +876,13 @@ p {
     display: inline;
   }
   .np-row {
-    width: calc(100% - 24px);
     gap: 0;
   }
   .np-skip {
     width: 40px;
-    margin-right: -4px;
   }
   .np-trigger {
+    padding-left: 8px;
     gap: 20px;
     font-size: 13.5px;
   }
@@ -920,13 +916,14 @@ p {
     32% { opacity: .53; }
     100% { opacity: 0; transform: skewX(-18deg) translateX(15px); }
   }
-}
-@media (max-width: 480px) {
   :host(:not(:lang(ko))) .np-flag span {
     display: none;
   }
 }
-@media (min-width: 390px) and (max-width: 440px) {
+@media (max-width: 460px) {
+  .np-details {
+    margin-left: -14px;
+  }
   :host(:lang(ko)) .np-trigger {
     gap: min(20px, 2.3ch);
   }
