@@ -613,7 +613,7 @@
     return parse(decoded);
   }
   globalThis.NotMeterGlobalCpRanking = { state, load, select, rows, summary, detail, resolveExternalDetail, createDetailReader, characterRows, validateBoard, validMinimum, text,
-    active: key => Boolean(state.bundle) && !globalThis.NotMeterGlobalRankingCatalog.dungeons.some(d => d.key === key && d.available === false) &&
+    active: key => Boolean(state.bundle) && globalThis.NotMeterGlobalRankingCatalog.dungeons.some(d => d.key === key && d.available !== false) &&
       (key !== "global-training-dummy-60s" || state.bundle.index.trainingDummyCp === true),
     options: (allLabel = "All CP") => [{ value: "preset:0", label: allLabel, minCombatPower: 0, quick: true },
       ...Array.from({ length: 34 }, (_, i) => ({ value: `preset:${150000 + i * 25000}`,

@@ -415,7 +415,8 @@
       const dungeon = catalog.dungeons.find(d => d.bosses.some(b => b.key === row.bossKey));
       if ((dungeon?.targets || row.bossKey === nightmareKey) && Number(doc.record.mobCode) !== Number(row.mobCode))
         throw new Error("Global detail target does not match ranking");
-      doc.record.bossName = targetName(row);
+      const localizedName = targetName(row);
+      if (localizedName) doc.record.bossName = localizedName;
       return doc;
     } finally { clearTimeout(timeout); }
   }
@@ -466,10 +467,10 @@
   }
   function dungeon(key) { return catalog.dungeons.find(d => d.key === key) || catalog.dungeons.find(d => d.key === catalog.defaultDungeonKey) || catalog.dungeons[0]; }
   function rows(key, bossIndex, period) {
-    if (sourceCatalog.dungeons.some(d => d.available === false && d.key === key)) return [];
-    const target = dungeon(key);
+    const target = catalog.dungeons.find(d => d.key === key);
+    if (!target || (bossIndex !== 0 && !target.bosses[bossIndex - 1])) return [];
     if (period === "Weekly" && !isCurrentWeek()) return [];
-    const bosses = new Set((bossIndex === 0 ? target.bosses : [target.bosses[bossIndex - 1] || target.bosses[0]]).map(boss => boss.key));
+    const bosses = new Set((bossIndex === 0 ? target.bosses : [target.bosses[bossIndex - 1]]).map(boss => boss.key));
     const selected = (state.data?.rows || []).filter(r => bosses.has(r.bossKey) && r.period === (period === "Weekly" ? "weekly" : "all"));
     return bossIndex === 0 ? catalog.jobs.flatMap(job => rankedRows(selected, job)) : selected;
   }

@@ -2501,7 +2501,7 @@
       "이단처형관 라우르": ["Heretic Executioner Raur", "異端處刑官勞爾"],
       "부활한 아울도르": ["Resurrected Auldor", "復活的奧多勒"]
     };
-    if (locale !== "ko" && dungeonNames[original]) return dungeonNames[original][locale === "zh-TW" ? 1 : 0];
+    if (locale !== "ko" && Object.hasOwn(dungeonNames, original)) return dungeonNames[original][locale === "zh-TW" ? 1 : 0];
     if (isGlobalRanking() && ["skill","buff"].includes(type)) {
       return globalThis.NotMeterGlobalRanking.detailName(type,...codes) || globalThis.NotMeterI18n.game(original,locale);
     }
@@ -2538,8 +2538,9 @@
     if (locale !== "ko" && locale !== "zh-TW") {
       return state.locale === "vi" ? globalThis.NotMeterI18n.game(original, "vi") : original;
     }
+    const lookup = names => names && Object.hasOwn(names, original) ? names[original] : "";
     if (!state.zhTwGameData) {
-      if (locale === "zh-TW") return GAME_NAME_OVERRIDES_ZH_TW[original] || original;
+      if (locale === "zh-TW") return lookup(GAME_NAME_OVERRIDES_ZH_TW) || original;
       return original;
     }
 
@@ -2552,6 +2553,7 @@
           ? korean ? state.zhTwGameData.koBuffs : state.zhTwGameData.buffs
           : null;
     for (const code of codes) {
+      if (!Number.isFinite(Number(code))) continue;
       let normalizedCode = Math.abs(Math.trunc(Number(code) || 0));
       while (normalizedCode > 0) {
         const byCode = String(collection?.[String(normalizedCode)] || "").trim();
@@ -2567,8 +2569,8 @@
     if (korean) {
       return String(state.koreanGameNamesByTraditionalChinese?.get(original) || original);
     }
-    return String(state.zhTwGameData.aliases?.[original] ||
-      GAME_NAME_OVERRIDES_ZH_TW[original] || state.zhTwGameData.names?.[original] || original);
+    return String(lookup(state.zhTwGameData.aliases) ||
+      lookup(GAME_NAME_OVERRIDES_ZH_TW) || lookup(state.zhTwGameData.names) || original);
   }
 
   globalThis.NotMeterStatsLocalization = Object.freeze({
@@ -8319,6 +8321,8 @@
 
   function rankingDetail(player) {
     const global = isGlobalRanking() ? globalThis.NotMeterGlobalRanking : null;
+    const bossIndex = player.B ?? player.bossIndex ?? state.bossIndex;
+    const selectedJob = state.selectedJob;
     const detailContext = {
       dungeonKey: String(state.dungeonKey || "").trim(),
       generation: String((player._cp ? player._cpGeneratedAt : global ? global.state.data?.generatedAt : state.data?.generatedAt) || "").trim(),
@@ -8336,7 +8340,8 @@
       (hasPublishedDetail && Boolean(globalThis.crypto?.subtle));
     let detailLookupPromise = null;
     const getDetailLookupKey = () => {
-      detailLookupPromise ||= detailContext.globalPlayer ? Promise.resolve(String(player.actorId)) : resolveDetailLookupKey(player);
+      detailLookupPromise ||= detailContext.globalPlayer ? Promise.resolve(String(player.actorId))
+        : resolveDetailLookupKey(player, detailContext.dungeonKey, bossIndex, selectedJob);
       return detailLookupPromise;
     };
     const open = async trigger => {
@@ -8522,7 +8527,7 @@
       null;
   }
 
-  async function resolveDetailLookupKey(player) {
+  async function resolveDetailLookupKey(player, rowDungeonKey, rowBossIndex, selectedJob) {
     const value = String(player.Q ?? player.detailLookupKey ?? "").trim().toLowerCase();
     if (/^[0-9a-f]{64}$/.test(value)) {
       return value;
@@ -8531,11 +8536,9 @@
       return "";
     }
 
-    const dungeonKey = String(state.dungeonKey || "").trim().toLowerCase();
-    const bossIndex = Math.max(
-      0,
-      Math.trunc(Number(player.B ?? player.bossIndex ?? state.bossIndex) || 0));
-    const job = String(state.selectedJob || "").trim().normalize("NFC");
+    const dungeonKey = rowDungeonKey.toLowerCase();
+    const bossIndex = Math.max(0, Math.trunc(Number(rowBossIndex) || 0));
+    const job = String(selectedJob || "").trim().normalize("NFC");
     const name = String(player.name || "").trim().normalize("NFC");
     const serverId = Math.max(0, Math.trunc(Number(player.serverId) || 0));
     const combatPower = Math.max(
