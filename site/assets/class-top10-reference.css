@@ -1,6 +1,6 @@
 /* TOP 10 view styles from the NotMeter v2 reference, isolated in its shadow root. */
 @import url("./private-name.css?v=20261104-1");
-@import url("./profile-rankings.css?v=20261231-1");
+@import url("./profile-rankings.css?v=20270102-rank-filters");
 
 :host {
   --bg: #080c12;

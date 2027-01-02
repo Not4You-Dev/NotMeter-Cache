@@ -5364,12 +5364,16 @@
       options[0].click();
     }
   }
-  function globalServerMatches(server, query) {
+  function serverNameMatches(names, query) {
     const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/\s+/g, "");
     const initials = value => Array.from(String(value || ""), character => {
       const code = character.charCodeAt(0) - 0xac00;
       return code >= 0 && code <= 11171 ? "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor(code / 588)] : character;
     }).join("");
+    const needle = normalize(query);
+    return names.some(name => normalize(name).includes(needle) || normalize(initials(name)).includes(needle));
+  }
+  function globalServerMatches(server, query) {
     const globalNames = globalThis.NotMeterGlobalFieldBossCatalog?.serviceRegions
       .flatMap(region => region.servers).find(item => item.id === Number(server.serverId))?.names;
     const names = [server.serverName, globalServerName(server), ...Object.values(globalNames || {})];
@@ -5377,8 +5381,7 @@
     if (globalThis.NotMeterServerName?.(localizedId, "en") === server.serverName) {
       for (const locale of Object.keys(COPY)) names.push(globalThis.NotMeterServerName(localizedId, locale));
     }
-    const needle = normalize(query);
-    return names.some(name => normalize(name).includes(needle) || normalize(initials(name)).includes(needle));
+    return serverNameMatches(names, query);
   }
   function renderServerOptions() {
     const container = elements["character-server-options"];
@@ -5654,8 +5657,15 @@
     activate,
     rankingPortrait,
     characterServerName,
+    globalServerName,
     globalRegionName,
     rankingLabel: key => currentCopy()[key] || COPY.en[key],
+    rankingServerMatches(server, region, query) {
+      if (!query) return true;
+      if (region === "ww") return globalServerMatches(server, query);
+      const names = Object.keys(COPY).map(locale => globalThis.NotMeterServerName?.(server.serverId, locale));
+      return serverNameMatches([server.serverName, ...names], query);
+    },
     profileRankings(params, signal) {
       return fetchCharacterJson("/rankings?" + params, { signal, timeoutMs: 16000, cache: "no-store" });
     },
