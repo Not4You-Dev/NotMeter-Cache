@@ -10007,7 +10007,7 @@
 
   async function loadIconAtlases() {
     await Promise.all([
-      ["skill", "20261230-client"], ["buff", "20261230-client"],
+      ["skill", "20261230-client"], ["buff", "20270102-salvation"],
     ].map(([type, version]) => {
       if (state.iconAtlases[type]) return;
       if (iconAtlasLoads.has(type)) return iconAtlasLoads.get(type);

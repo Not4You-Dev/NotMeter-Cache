@@ -38,7 +38,8 @@
 
   function load(file) {
     if (!cache.has(file)) {
-      const version = file === "character-qr-details/catalog" || file === "icons/buff-icons" ? "?v=20261230-client"
+      const version = file === "icons/buff-icons" ? "?v=20270102-salvation"
+        : file === "character-qr-details/catalog" ? "?v=20261230-client"
         : file.startsWith("character-qr-details/") ? "?v=20261223-pantheon-wings" : "";
       const url = new URL(file + ".json" + version, file.startsWith("global-details/") ? pinned : base);
       cache.set(file, fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" })
