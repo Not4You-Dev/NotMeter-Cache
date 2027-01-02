@@ -30,6 +30,7 @@
   }
   const regions = ["kr", "tw", "ww"];
   const worlds = ["nae", "naw", "eu", "la", "as"];
+  const memberThresholds = ["5", "10", "20", "30"];
   const roster = ["검성", "수호성", "살성", "궁성", "마도성", "정령성", "치유성", "호법성", "권성"];
   const pageSize = 25;
   const node = (tag, cls, text) => {
@@ -89,7 +90,7 @@
       job: metric === "legion" ? "" : choice(params.get("job"), roster),
       faction: choice(params.get("faction"), ["elyos", "asmodian"]),
       q: textParam(params.get("q")),
-      minMembers: metric === "legion" ? choice(params.get("minMembers"), ["5","10","20","30"]) : "",
+      minMembers: metric === "legion" ? choice(params.get("minMembers"), memberThresholds) : "",
       legion: metric === "legion" || !serverId ? "" : textParam(params.get("legion")),
       page: Math.min(5000 / pageSize, Math.max(1, parseInt(params.get("page"), 10) || 1)),
     };
@@ -211,6 +212,22 @@
       control.onchange = () => onChange(control.value);
       box.append(control, glyph("down"));
       return box;
+    }
+    function memberButtons() {
+      const group = node("div", "pr-minMembers");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", t("members"));
+      group.append(node("span", "", t("members")));
+      for (const minMembers of ["", ...memberThresholds]) {
+        const pick = button("", minMembers ? minMembers + "+" : copy("searchAll"), () => {
+          if (state.minMembers !== minMembers) navigate({ minMembers });
+        });
+        pick.dataset.minMembers = minMembers;
+        pick.setAttribute("aria-pressed", String(state.minMembers === minMembers));
+        if (minMembers) pick.setAttribute("aria-label", t("min").replace("{n}", minMembers));
+        group.append(pick);
+      }
+      return group;
     }
     function jobButtons() {
       const jobs = node("div", "pr-jobs");
@@ -378,10 +395,6 @@
       serverMenu = serverPicker();
       serverMenu.update(lastResult?.servers || []);
       toolbar.append(serverMenu.box);
-      if (isLegion()) {
-        toolbar.append(select("minMembers", t("members"), [5,10,20,30].map(n => [n, t("min").replace("{n}", n)]),
-          minMembers => navigate({ minMembers })));
-      }
       const field = node("label", "pr-search");
       search = node("input");
       search.type = "search";
@@ -405,8 +418,13 @@
       }), "reset");
       clear.setAttribute("aria-label", t("clear"));
       clear.title = t("clear");
-      toolbar.append(field, clear);
-      if (!isLegion()) toolbar.append(jobButtons());
+      if (isLegion()) {
+        const filters = node("div", "pr-legion-filters");
+        filters.append(memberButtons(), field, clear);
+        toolbar.append(filters);
+      } else {
+        toolbar.append(field, clear, jobButtons());
+      }
       return toolbar;
     }
     function memberList(row) {
@@ -650,7 +668,7 @@
       const focusKey = focused?.name;
       const navFocus = focused && tabs.contains(focused);
       const serviceFocus = focused && services.contains(focused);
-      const focusFilter = focused?.closest(".pr-areas, .pr-jobs, .pr-factions");
+      const focusFilter = focused?.closest(".pr-areas, .pr-jobs, .pr-factions, .pr-minMembers");
       const serverFocus = serverMenu?.box.contains(focused);
       dismissServers?.();
       clearTimeout(searchTimer);
