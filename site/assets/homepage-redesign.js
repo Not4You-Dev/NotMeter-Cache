@@ -42,7 +42,7 @@
   const menu = [
     ["랭킹 · 통계", "Rankings · Stats", [
       item("ranking", "던전 랭킹", "bars", "보스·직업·CP 구간별 DPS TOP 20과 상위 %"),
-      item("class-top10", "직업 종합 TOP 10", "stack", "여러 던전·CP 구간 성적을 합산한 직업별 종합 순위"),
+      item("class-top10", "랭킹", "stack", "직업 종합 TOP 10 · CP · 아이템 레벨 · 레기온 평균 CP"),
       item("class-performance", "직업 DPS 비교", "dot-line", "CP 보정 · 중앙값 100 기준 직업 성능과 신뢰도"),
     ]],
     ["빌드 · 도구", "Builds · Tools", [
@@ -257,10 +257,13 @@
   const headerIcon = name => `<svg class="panorama-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/ranking-icons.svg?v=20261228-panorama#${name}"/></svg>`;
   const brand = '<a class="nm-logo" href="./"><img src="./assets/notmeter-icon.png" alt=""><span>NotMeter</span></a>';
   const download = (withIcon = false) => `<a class="hd-dl" href="?download=1" data-action="download">${withIcon ? headerIcon("download") : ""}${esc(label("미터기 다운로드", "Download NotMeter"))}</a>`;
+  const dungeonShort = { ko: "던전", en: "Dungeons", "zh-TW": "副本", "ja-JP": "ダンジョン", "de-DE": "Dungeons",
+    "fr-FR": "Donjons", "es-ES": "Mazmorras", "pt-BR": "Masmorras", "ru-RU": "Подземелья", vi: "Phó bản" };
+  const rankingsShort = { "fr-FR": "Classement", "es-ES": "Ranking", "pt-BR": "Ranking" };
   const navLabel = route => route.key === "character-qr" ? qrName[locale] || qrName.en : locale === "ko" ? route.label : route.key === "ranking" ? words()[2] :
     (navKeys[route.key] && tr(navKeys[route.key])) ||
     shellText({
-      "class-top10": "Class TOP 10", "class-performance": "Class DPS Comparison",
+      "class-top10": "Rankings", "class-performance": "Class DPS Comparison",
       "setup-guide": "Build Guide", "stat-efficiency": "Stat Efficiency Calculator", "pet-tracker": "Pet Tracker",
       "field-boss": "Field Boss", artifact: "Artifact Status", "meter-sharing": "Meter Sharing",
     }[route.key] || route.label);
@@ -269,7 +272,8 @@
     contribution: "setup-guide", statEfficiency: "stat-efficiency", fieldBoss: "field-boss", meterSharing: "meter-sharing", characterQr: "character-qr" };
   const sameNav = route => route.key === (routeKeys[surface] || surface);
   const currentLink = route => sameNav(route) ? ' aria-current="page"' : "";
-  const hasRankingScope = () => ["ranking", "classPerformance", "classTop10"].includes(surface);
+  const hasRankingScope = () => ["ranking", "classPerformance"].includes(surface) ||
+    (surface === "classTop10" && !api?.isProfileRanking?.());
   const rankingService = () => surface === "classPerformance" ? globalThis.NotMeterClassPerformance?.service :
     surface === "classTop10" ? globalThis.NotMeterClassTop10?.service :
     surface === "statEfficiency" ? globalThis.NotMeterStatEfficiency?.service : globalThis.NotMeterGlobalRanking?.state.service;
@@ -508,8 +512,9 @@
     }
     $(".mtabs").innerHTML = navigationSlot("mobile", ["ranking", "class-top10", "field-boss", "setup-guide"].map((key, index) => {
       const route = routes.find(item => item.key === key);
-      const text = [label("랭킹", "Rankings"), "TOP 10", navLabel(route), label("세팅", "Builds")][index];
-      return `<a class="${sameNav(route) ? "on" : ""}" href="${route.href}"${currentLink(route)}>${navIcon(route.icon)}<span>${esc(text)}</span></a>`;
+      const full = navLabel(route);
+      const text = [dungeonShort[locale] || dungeonShort.en, rankingsShort[locale] || full, full, label("세팅", "Builds")][index];
+      return `<a class="${sameNav(route) ? "on" : ""}" href="${route.href}" aria-label="${esc(full)}"${currentLink(route)}>${navIcon(route.icon)}<span>${esc(text)}</span></a>`;
     }).join("")) + `<button type="button" data-action="menu">${gridIcon}<span>${esc(label("전체", "All"))}</span></button>`;
     $(".hs-input").placeholder = label("캐릭터 이름 검색", "Search character name");
     $(".hs-input").setAttribute("aria-label", words()[8]);
@@ -534,16 +539,16 @@
       "ru-RU": "DPS по боссам, классам и CP",
     },
     "class-top10": {
-      "ko": "여러 던전의 직업별 종합 순위",
-      "en": "Combined ranks across dungeons",
-      "zh-TW": "跨副本職業綜合排行",
-      "ja-JP": "複数ダンジョンのクラス別総合順位",
-      "de-DE": "Gesamtrang über alle Dungeons",
-      "fr-FR": "Classement cumulé des donjons",
-      "es-ES": "Clasificación conjunta de mazmorras",
-      "pt-BR": "Ranking geral das masmorras",
-      "vi": "Tổng hạng các phó bản theo class",
-      "ru-RU": "Общий зачёт по подземельям",
+      "ko": "직업 종합 TOP 10 · CP · 아이템 레벨 · 레기온 평균 CP",
+      "en": "Class Top 10 · CP · Item level · Average Legion CP",
+      "zh-TW": "職業綜合 TOP 10 · 戰鬥力 · 道具等級 · 軍團平均戰鬥力",
+      "ja-JP": "職業別総合 TOP 10 · CP · アイテムレベル · レギオン平均 CP",
+      "de-DE": "Klassen-Top-10 · CP · Gegenstandsstufe · Durchschnittliche Legions-CP",
+      "fr-FR": "Top 10 par classe · CP · Niveau d’objet · CP moyens de légion",
+      "es-ES": "Top 10 por clase · CP · Nivel de objeto · CP medio de la legión",
+      "pt-BR": "Top 10 por classe · CP · Nível de item · CP médio da legião",
+      "vi": "Top 10 theo lớp · CP · Cấp vật phẩm · CP trung bình của quân đoàn",
+      "ru-RU": "Топ-10 по классам · CP · Уровень предметов · Средняя CP легиона",
     },
     "class-performance": {
       "ko": "CP를 보정한 직업별 성능 차이",
@@ -2525,7 +2530,7 @@
       sponsor.removeAttribute("slot");
       host.querySelector(".app-shell").insertBefore(sponsor, source("optimization-surface"));
     }
-    const signature = [surface, locale, rankingService()].join("|");
+    const signature = [surface, locale, rankingService(), hasRankingScope()].join("|");
     if (chromeSignature !== signature) {
       chromeSignature = signature;
       renderHeader();
@@ -2730,6 +2735,7 @@
     },
     region(value) {
       if (surface === "classTop10") {
+        if (menuOpen) actions["close-menu"]();
         api.selectTop10Service(value);
         return;
       }
@@ -2911,6 +2917,7 @@
     const link = event.target.closest("a[href]");
     if (link && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
     if (link?.closest(".nm-navigation-links")) {
+      if (api?.isProfileRanking?.() && new URL(link.href).searchParams.get("view") === "class-top10") return;
       const current = link.getAttribute("aria-current") === "page" || link.href === location.href;
       const home = link.classList.contains("nm-logo") && surface === "ranking";
       if ((!link.target || link.target === "_self") && (current || home)) {

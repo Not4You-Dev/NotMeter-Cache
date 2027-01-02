@@ -424,7 +424,7 @@
       setupGuideArcanaCompass: "나침반", setupGuideArcanaBell: "종", setupGuideArcanaMirror: "거울",
       setupGuideArcanaScales: "천칭", setupGuideArcanaKey: "열쇠", setupGuideArcanaHourglass: "모래시계",
       setupGuideArcanaDice: "주사위", setupGuideArcanaLantern: "등불",
-      classTop10: "클래스 TOP 10",
+      classTop10: "랭킹",
       fieldBoss: "필드보스",
       optimization: "최적화",
       optimizationPageTitle: "NotMeter 그래픽 최적화",
@@ -569,8 +569,8 @@
       classPerformanceCharacters: "캐릭터 {value}명",
       classPerformanceSamples: "대표 기록 {value}개",
       classPerformanceCoverage: "콘텐츠 {value}/{total}",
-      classTop10PageTitle: "NotMeter 클래스별 종합 TOP 10",
-      classTop10PageSubtitle: "모든 CP·모든 콘텐츠 TOP 20 성적을 합산한 클래스별 종합 랭킹",
+      classTop10PageTitle: "NotMeter 랭킹",
+      classTop10PageSubtitle: "직업 종합 TOP 10 · CP · 아이템 레벨 · 레기온 평균 CP",
       classTop10Title: "클래스별 종합 TOP 10",
       classTop10Description: "모든 CP의 던전·악몽·허수아비 TOP 20 성적을 합산한 클래스별 종합 랭킹입니다.",
       classTop10ScoreTitle: "점수 계산",
@@ -963,7 +963,7 @@
       setupGuideArcanaCompass: "Compass", setupGuideArcanaBell: "Bell", setupGuideArcanaMirror: "Mirror",
       setupGuideArcanaScales: "Scales", setupGuideArcanaKey: "Key", setupGuideArcanaHourglass: "Hourglass",
       setupGuideArcanaDice: "Dice", setupGuideArcanaLantern: "Lantern",
-      classTop10: "Class TOP 10",
+      classTop10: "Rankings",
       fieldBoss: "Field Boss",
       optimization: "Optimization",
       optimizationPageTitle: "NotMeter Optimizer",
@@ -1108,8 +1108,8 @@
       classPerformanceCharacters: "{value} characters",
       classPerformanceSamples: "{value} representative runs",
       classPerformanceCoverage: "{value}/{total} encounters",
-      classTop10PageTitle: "NotMeter Class Overall TOP 10",
-      classTop10PageSubtitle: "Class rankings combining all-CP Top 20 results across all content",
+      classTop10PageTitle: "NotMeter Rankings",
+      classTop10PageSubtitle: "Class Top 10 · CP · Item level · Average Legion CP",
       classTop10Title: "Class Overall TOP 10",
       classTop10Description: "A class leaderboard combining all-CP Top 20 results from every dungeon, Nightmare, and the training dummy.",
       classTop10ScoreTitle: "Scoring",
@@ -1597,6 +1597,15 @@
 
   Object.assign(COPY["zh-TW"], { setupGuideSealPending: "正在準備黃色品質以上印章的統計資料。" });
   globalThis.NotMeterI18n?.extend(COPY, "app");
+  for (const [locale, [name, subtitle]] of Object.entries({
+    "ja-JP": ["ランキング", "職業別総合 TOP 10 · CP · アイテムレベル · レギオン平均 CP"],
+    "de-DE": ["Ranglisten", "Klassen-Top-10 · CP · Gegenstandsstufe · Durchschnittliche Legions-CP"],
+    "fr-FR": ["Classements", "Top 10 par classe · CP · Niveau d’objet · CP moyens de légion"],
+    "es-ES": ["Clasificaciones", "Top 10 por clase · CP · Nivel de objeto · CP medio de la legión"],
+    "pt-BR": ["Classificações", "Top 10 por classe · CP · Nível de item · CP médio da legião"],
+    "ru-RU": ["Рейтинги", "Топ-10 по классам · CP · Уровень предметов · Средняя CP легиона"],
+    vi: ["Xếp hạng", "Top 10 theo lớp · CP · Cấp vật phẩm · CP trung bình của quân đoàn"],
+  })) Object.assign(COPY[locale] ||= {}, { classTop10: name, classTop10PageTitle: name + " | NotMeter", classTop10PageSubtitle: subtitle });
   globalThis.NotMeterWeeklyRankerCopy?.(COPY);
   for (const [locale, values] of Object.entries({
     ko: ["지난주", "지난주 통계 게시를 기다리고 있습니다. 다른 기간의 기록은 대신 표시하지 않습니다."],
@@ -1873,7 +1882,7 @@
     });
     // Select the page before choosing Global or KR/TW cache inputs.
     const rankingPage = ["ranking", "classTop10", "classPerformance"].includes(state.surfaceMode);
-    if (rankingPage) void loadCache();
+    if (rankingPage && !isProfileRanking()) void loadCache();
     void fetchDailyUsers(false, rankingPage).catch(error => console.warn("daily user count unavailable", error));
     window.setInterval(updateCacheAge, 60_000);
     scheduleRankingCacheSync();
@@ -2325,7 +2334,6 @@
     }
     if (view === "class-top10") {
       openClassTop10View(false);
-      if (isGlobalClassTop10() ? !globalThis.NotMeterGlobalRanking?.state.data : !state.data) void loadCache();
       return;
     }
     if (view === "contribution" || view === "setup-guide") {
@@ -2904,6 +2912,7 @@
   }
 
   async function loadCache(force = false, preserveView = false, background = false) {
+    if (isProfileRanking()) return;
     if (archivedRanking() && state.data && (force || background)) return;
     if (domesticChapterPaused()) {
       state.loading = false;
@@ -3119,7 +3128,7 @@
   }
 
   async function syncLatestCache(force = false) {
-    if (document.hidden || state.loading || archivedRanking() || domesticChapterPaused()) return;
+    if (document.hidden || state.loading || isProfileRanking() || archivedRanking() || domesticChapterPaused()) return;
     const globalCharacter = state.surfaceMode === "character" &&
       new URLSearchParams(window.location.search).get("region") === "ww";
     if (isGlobalRanking()) {
@@ -3261,6 +3270,25 @@
     });
   }
 
+  function isProfileRanking() {
+    if (state.surfaceMode !== "classTop10" || !globalThis.NotMeterProfileRankings?.render) return false;
+    const params = new URLSearchParams(globalThis.location?.search);
+    return params.get("view") === "class-top10" && ["cp", "itemLevel", "legion"].includes(params.get("metric"));
+  }
+
+  function ensureClassTop10Data() {
+    if (isProfileRanking()) return;
+    if (isGlobalClassTop10() ? !globalThis.NotMeterGlobalRanking?.state.data : !state.data?.classOverallGeneratedAt) {
+      void loadCache();
+    }
+  }
+
+  function syncRankingRoute() {
+    if (state.surfaceMode !== "classTop10") return;
+    if (homepage) notifyHomepageSurface();
+    ensureClassTop10Data();
+  }
+
   function openClassTop10View(pushHistory) {
     closeFieldBossView();
     closeArtifactView();
@@ -3277,9 +3305,7 @@
     elements["class-top10-button"].setAttribute("aria-current", "page");
     updatePageIdentity();
     renderClassTop10();
-    if (isGlobalClassTop10() ? !globalThis.NotMeterGlobalRanking?.state.data : !state.data?.classOverallGeneratedAt) {
-      void loadCache();
-    }
+    ensureClassTop10Data();
     if (pushHistory) {
       history.pushState({ notMeterStatsView: "class-top10" }, "");
     }
@@ -10974,7 +11000,7 @@
     const sharingText = state.surfaceMode === "characterQr" ? window.NotMeterCharacterQr.pageText(state.locale) : optimization ? window.NotMeterSharing?.pageText(state.locale) : null;
     const pageView = Object.keys(pageSurfaces).find(view => pageSurfaces[view] === state.surfaceMode);
     const pageTitle = globalThis.NotMeterPageMetadata?.(state.locale, pageView);
-    document.title = (state.locale === "en" && pageTitle) || sharingText?.title || globalRankingText?.title || title;
+    document.title = ((state.locale === "en" || classTop10 && ["ko", "zh-TW"].includes(state.locale)) && pageTitle) || sharingText?.title || globalRankingText?.title || title;
     elements["page-title"].textContent = sharingText?.title || globalRankingText?.title || title;
     elements["page-subtitle"].textContent = sharingText?.subtitle || globalRankingText?.subtitle || subtitle;
     const cacheNotice = document.querySelector('[data-i18n="cacheNotice"]');
@@ -11076,6 +11102,8 @@
     combatPower: formatCombatPower,
     parseCombatPower: parseCpFinderValue,
     surface: () => state.surfaceMode,
+    isProfileRanking,
+    syncRankingRoute,
     selectFieldBossScope,
     koreanServers(locale = state.locale) {
       return [SERVER_NAMES_ELYOS, SERVER_NAMES_ASMODIAN].flatMap((names, group) => names.map((name, index) => {
@@ -11091,7 +11119,7 @@
     },
     selectCp(value) { return applyCpFilterSelection(value); },
     selectTop10Service(value) {
-      if (state.surfaceMode !== "classTop10" || !globalThis.NotMeterClassTop10?.selectService(value)) return;
+      if (state.surfaceMode !== "classTop10" || isProfileRanking() || !globalThis.NotMeterClassTop10?.selectService(value)) return;
       if (isGlobalClassTop10() && leaveArchivedRanking("class-top10")) return;
       updatePageIdentity();
       renderClassTop10();
@@ -11954,7 +11982,7 @@
     let text = globalThis.NotMeterClassTop10Design?.text(key, state.locale) ||
       globalThis.NotMeterSetupGuideDesign?.text(key, state.locale) ||
       (state.surfaceMode === "classPerformance" ? globalThis.NotMeterClassPerformance?.text(key, state.locale, state.performanceMinimumCombatPower / 1000) : null) ||
-      (state.surfaceMode === "classTop10" ? globalThis.NotMeterClassTop10?.text(key, state.locale) : null) ||
+      (state.surfaceMode === "classTop10" && key !== "classTop10PageSubtitle" ? globalThis.NotMeterClassTop10?.text(key, state.locale) : null) ||
       COPY[state.locale]?.[key] || COPY.ko[key] || key;
     for (const [name, value] of Object.entries(values)) {
       text = text.replaceAll(`{${name}}`, String(value));

@@ -5653,6 +5653,12 @@
   window.NotMeterCharacter = {
     activate,
     rankingPortrait,
+    characterServerName,
+    globalRegionName,
+    rankingLabel: key => currentCopy()[key] || COPY.en[key],
+    profileRankings(params, signal) {
+      return fetchCharacterJson("/rankings?" + params, { signal, timeoutMs: 16000, cache: "no-store" });
+    },
     gameText: localizeOfficialText,
     homepageSearch(name) {
       elements["character-search-input"].value = name;

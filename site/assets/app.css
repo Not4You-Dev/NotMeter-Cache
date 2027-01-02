@@ -7970,15 +7970,6 @@ tr:nth-child(3) .rank-badge {
     white-space: nowrap;
   }
 
-  .class-top10-link .service-link-label {
-    font-size: 0;
-  }
-
-  .class-top10-link .service-link-label::after {
-    content: "TOP 10";
-    font-size: 10.5px;
-  }
-
   .class-top10-heading {
     align-items: stretch;
     gap: 12px;

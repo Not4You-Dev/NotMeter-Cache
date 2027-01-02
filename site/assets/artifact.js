@@ -356,7 +356,7 @@
   const MENU = [
     ["rankings", [
       ["ranking", "bars", "", "던전 랭킹", "Dungeon rankings"],
-      ["class-top10", "stack", "class-top10-button", "직업 종합 TOP 10"],
+      ["class-top10", "stack", "class-top10-button", "랭킹", "Rankings"],
       ["class-performance", "dot-line", "class-performance-button", "직업 DPS 비교"],
     ]],
     ["tools", [
@@ -389,7 +389,7 @@
     if (variant === "sheet") return `<a class="sheet-item${active ? " on" : ""}" href="${escapeHtml(href)}"${current}>
       ${glyph}<span><b>${textLabel}${live ? '<em class="live-tag">LIVE</em>' : ""}</b>${description ? `<small>${escapeHtml(description)}</small>` : ""}</span></a>`;
     if (variant === "mobile") {
-      const short = { ranking: state.locale === "ko" ? "랭킹" : state.locale === "zh-TW" ? "排名" : label, "class-top10": "TOP 10", "setup-guide": state.locale === "ko" ? "세팅" : label };
+      const short = { ranking: state.locale === "ko" ? "던전" : state.locale === "zh-TW" ? "副本" : label, "setup-guide": state.locale === "ko" ? "세팅" : label };
       return `<a href="${escapeHtml(href)}">${glyph}<span>${escapeHtml(short[id] || label)}</span></a>`;
     }
     return `<a class="nv${active ? " on" : ""}" href="${escapeHtml(href)}"${current}>${glyph}<span>${textLabel}</span>${live ? '<span class="nv-live"></span>' : ""}</a>`;

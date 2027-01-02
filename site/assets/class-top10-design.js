@@ -219,11 +219,11 @@
     return svg;
   }
 
-  function podiumPlace(rank) {
+  function podiumPlace(rank, locale = context.locale) {
     const place = element("span", "h-place");
     if (rank === 1) place.append(podiumIcon(true));
-    const suffix = { ko: "위", "ja-JP": "位", "zh-TW": "名" }[context.locale];
-    if (context.locale === "zh-TW") place.append("第");
+    const suffix = { ko: "위", "ja-JP": "位", "zh-TW": "名" }[locale];
+    if (locale === "zh-TW") place.append("第");
     else if (!suffix) place.append("#");
     place.append(element("b", "mono", rank));
     if (suffix) place.append(suffix);
@@ -298,6 +298,10 @@
     return identity;
   }
 
+  function rankingCp(value, ctx = context) {
+    return value > 0 ? ctx.formatCombatPower(value).replace(/^(\d{4,})(?=M$)/, n => ctx.formatInteger(Number(n))) : "—";
+  }
+
   function playerMeta(player, tag = "span") {
     const featured = tag === "span";
     const server = context.serverName(player, featured);
@@ -310,8 +314,7 @@
       icon.src = "./assets/combat-power.png";
       icon.alt = "CP";
       badge.title = context.t("classTop10ObservedCp", { value: context.formatInteger(cp) });
-      const formatted = context.formatCombatPower(cp).replace(/^(\d{4,})(?=M$)/, n => context.formatInteger(Number(n)));
-      badge.append(icon, formatted);
+      badge.append(icon, rankingCp(cp));
       if (server) meta.append(featured ? element("i") : " · ");
       meta.append(badge);
     }
@@ -687,7 +690,15 @@
       surface.append(host);
       surface.dataset.redesign = "";
     }
-    const previous = context;
+    const navigation = globalThis.NotMeterProfileRankings;
+    if (navigation?.render(root, { ...next, podiumPlace, rankingCp: value => rankingCp(value, next) },
+        () => render(next), (layoutCopy[next.locale] || layoutCopy.en)[1])) {
+      portraits?.stop();
+      portraits = null;
+      context = { ...next, suspended: true };
+      return;
+    }
+    const previous = context?.suspended ? null : context;
     if (next.snapshot?.contents && (next.service === "Global" ||
         next.chapter !== "1-1" && next.snapshot.contents.some(c => !countsForTopTen(next.service, c.dungeonKey)))) {
       const snapshot = previous && previous.data === next.data && previous.service === next.service &&

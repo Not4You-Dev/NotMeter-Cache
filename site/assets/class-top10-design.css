@@ -21,7 +21,7 @@
   box-shadow: none !important;
 }
 
-#class-top10-surface[data-redesign] > :not(.t10-host) { display: none !important; }
+#notmeter-site #class-top10-surface[data-redesign] > :not(.t10-host) { display: none !important; }
 
 body#notmeter-site.class-top10-view:has(#class-top10-surface[data-redesign]) {
   background:
