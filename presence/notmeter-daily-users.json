@@ -1,1 +1,1 @@
-{"schema":"notmeter-daily-users-v1","version":1,"generatedAt":"2027-01-02T23:30:15.074Z","views":[{"dungeonKey":"__notmeter_daily_active_users__","periodLabel":"2027-01-03","generatedAt":"2027-01-02T23:30:15.074Z","recordCount":56558}]}
+{"schema":"notmeter-daily-users-v1","version":1,"generatedAt":"2027-01-03T00:00:09.284Z","views":[{"dungeonKey":"__notmeter_daily_active_users__","periodLabel":"2027-01-03","generatedAt":"2027-01-03T00:00:09.284Z","recordCount":57590}]}
